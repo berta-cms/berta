@@ -7,7 +7,7 @@ import { PageLayoutService as MainPageLayoutService } from '../common/page-layou
   providedIn: 'root',
 })
 export class PageLayoutService extends MainPageLayoutService {
-  handle(iframe: HTMLIFrameElement, viewData) {
+  override handle(iframe: HTMLIFrameElement, viewData) {
     if (viewData.sectionType === 'mash_up') {
       PageLayoutService.handlePLayoutChangesMashSection(iframe, viewData);
       return;

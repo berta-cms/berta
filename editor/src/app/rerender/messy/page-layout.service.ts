@@ -32,7 +32,7 @@ export class PageLayoutService extends MainPageLayoutService {
       .find((item) => item.slug === 'entryLayout').settings;
   }
 
-  handle(iframe: HTMLIFrameElement, viewData) {
+  override handle(iframe: HTMLIFrameElement, viewData) {
     this.getSettingsFromState();
 
     const dom = iframe.contentDocument;

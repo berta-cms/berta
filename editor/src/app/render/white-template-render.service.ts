@@ -68,7 +68,7 @@ export class WhiteTemplateRenderService extends TemplateRenderService {
     );
   }
 
-  getViewData(): { [key: string]: any } {
+  override getViewData(): { [key: string]: any } {
     const commonViewData = super.getViewData();
 
     if (!commonViewData.currentSection) {

@@ -5,7 +5,7 @@ import { GalleryRenderService } from './gallery-render.service';
   providedIn: 'root',
 })
 export class GalleryGridRenderService extends GalleryRenderService {
-  getGalleryClassList(
+  override getGalleryClassList(
     galleryItemsData,
     galleryType,
     gridShowCaptions?,

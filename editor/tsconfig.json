@@ -6,7 +6,7 @@
     "baseUrl": "./",
     "sourceMap": true,
     "strict": false,
-    "noImplicitOverride": false,
+    "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": false,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
