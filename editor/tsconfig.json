@@ -22,7 +22,7 @@
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "typeCheckHostBindings": true,
-    "strictTemplates": false
+    "strictTemplates": true
   },
   "files": [],
   "references": [

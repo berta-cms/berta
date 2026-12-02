@@ -70,7 +70,7 @@ export interface SettingConfigModel {
   validation?: string;
   link?: boolean;
   validator?: 'GoogleAnalytics' | string;
-  children?: Array<{ [k: string]: SettingConfigModel }>;
+  children?: { [k: string]: SettingConfigModel };
   requires_feature?: string;
   [k: string]: any;
 }
@@ -119,6 +119,6 @@ export interface SettingConfigResponse {
   validation?: string;
   link?: boolean;
   validator?: 'GoogleAnalytics' | string;
-  children?: Array<{ [k: string]: SettingConfigModel }>;
+  children?: { [k: string]: SettingConfigModel };
   [k: string]: any;
 }

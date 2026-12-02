@@ -93,7 +93,7 @@ export class FileInputComponent implements OnInit {
   @Input() property: string;
   @Input() value: string | File;
   @Input() accept: string;
-  @Input() disabled: string;
+  @Input() disabled: boolean;
   @Input() disableRemove?: boolean;
   @Input() error: string;
   @Output() update = new EventEmitter();

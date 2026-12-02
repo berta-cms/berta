@@ -544,7 +544,6 @@ import { SiteSettingsState } from '../settings/site-settings.state';
           <berta-files-input
             [accept]="'image/*, video/mp4'"
             [label]="'add items'"
-            [disabled]="disabled"
             [errors]="uploadFilesErrors"
             (update)="uploadFiles($event)"
           ></berta-files-input>

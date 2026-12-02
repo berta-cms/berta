@@ -41,7 +41,7 @@ import {
         <div class="setting">
           <berta-text-input
             label="VAT (%)"
-            [value]="region.vat"
+            value="{{ region.vat }}"
             (update)="updateRegion('vat', $event, region.id)"
             (inputFocus)="updateInputFocus($event)"
           ></berta-text-input>
@@ -57,7 +57,7 @@ import {
             <div class="setting">
               <div class="input-row">
                 <berta-text-input
-                  [value]="cost.weight"
+                  value="{{ cost.weight }}"
                   [placeholder]="weightLabel$ | async"
                   [title]="weightTitle$ | async"
                   (update)="
@@ -66,7 +66,7 @@ import {
                   (inputFocus)="updateInputFocus($event)"
                 ></berta-text-input>
                 <berta-text-input
-                  [value]="cost.price"
+                  value="{{ cost.price }}"
                   [placeholder]="priceLabel$ | async"
                   [title]="priceTitle$ | async"
                   (update)="
@@ -182,8 +182,8 @@ export class ShopRegionalCostsComponent implements OnInit {
     vat: '',
   };
   newCost = {
-    weight: 0,
-    price: 0,
+    weight: '',
+    price: '',
   };
 
   constructor(
@@ -292,7 +292,7 @@ export class ShopRegionalCostsComponent implements OnInit {
     this.addCostDisabled = true;
 
     this.store.dispatch(new AddShopRegionCostAction(id, data)).subscribe(() => {
-      this.newCost = { weight: 0, price: 0 };
+      this.newCost = { weight: '', price: '' };
       this.addCostDisabled = false;
     });
   }

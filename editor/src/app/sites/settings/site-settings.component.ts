@@ -19,7 +19,6 @@ import {
   SettingChildModel,
   SettingConfigModel,
   SettingGroupConfigModel,
-  SettingsGroupModel,
 } from '../../shared/interfaces';
 
 @Component({
@@ -68,7 +67,7 @@ import {
                     [config]="setting.config"
                     [disabled]="
                       isDisabled(
-                        settingGroup,
+                        settingGroup.slug,
                         setting.setting,
                         setting.config,
                         user$ | async
@@ -342,13 +341,13 @@ export class SiteSettingsComponent implements OnInit {
   }
 
   isDisabled(
-    settingGroup: SettingsGroupModel,
+    settingGroupSlug: string,
     setting: SettingModel,
     config: SettingConfigModel,
     user: UserStateModel,
   ) {
     return (
-      this.settingUpdate[settingGroup.slug + ':' + setting.slug] ||
+      this.settingUpdate[settingGroupSlug + ':' + setting.slug] ||
       (config.requires_feature &&
         user.features.indexOf(config.requires_feature) === -1)
     );

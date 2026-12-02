@@ -15,7 +15,7 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
           [label]="config.title"
           [tip]="config.tip"
           [placeholder]="config.placeholder"
-          [value]="setting.value"
+          [value]="textValue"
           [disabled]="disabled"
           [disabledReason]="disabledReason"
           [allowBlank]="config.allow_blank"
@@ -30,7 +30,7 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
         <berta-url-input
           [label]="config.title"
           [placeholder]="config.placeholder"
-          [value]="setting.value"
+          [value]="textValue"
           [allowBlank]="config.allow_blank"
           [enabledOnUpdate]="config.enabledOnUpdate"
           (inputFocus)="updateComponentFocus($event)"
@@ -40,7 +40,7 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
       @case ('color') {
         <berta-color-input
           [label]="config.title"
-          [value]="setting.value"
+          [value]="textValue"
           [enabledOnUpdate]="config.enabledOnUpdate"
           (inputFocus)="updateComponentFocus($event)"
           (update)="updateComponentField(setting.slug, $event)"
@@ -51,25 +51,25 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
           [label]="config.title"
           [property]="setting.slug"
           [accept]="'image/png'"
-          [value]="setting.value"
+          [value]="textValue"
           [disabled]="disabled"
           [error]="error"
           (update)="updateComponentField(setting.slug, $event)"
         ></berta-file-input>
       }
       @case ('icon-readonly') {
-        <berta-icon-readonly [value]="setting.value"></berta-icon-readonly>
+        <berta-icon-readonly [value]="textValue"></berta-icon-readonly>
       }
       @case ('route') {
         <berta-route-button
           [label]="config.title"
-          [route]="setting.value"
+          [route]="textValue"
         ></berta-route-button>
       }
       @case ('action') {
         <berta-action-button
           [label]="config.title"
-          [action]="config.default"
+          [action]="actionName"
           (emitAction)="runAction($event)"
         ></berta-action-button>
       }
@@ -78,7 +78,7 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
           [label]="config.title"
           [property]="setting.slug"
           [accept]="'image/*'"
-          [value]="setting.value"
+          [value]="textValue"
           [disabled]="disabled"
           [disableRemove]="config.disableRemove"
           [error]="error"
@@ -89,7 +89,7 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
         <berta-long-text-input
           [label]="config.title"
           [placeholder]="config.placeholder"
-          [value]="setting.value"
+          [value]="textValue"
           [disabled]="disabled"
           [disabledReason]="disabledReason"
           [enabledOnUpdate]="config.enabledOnUpdate"
@@ -101,7 +101,7 @@ import { UpdateInputFocus } from '../../app-state/app.actions';
         <berta-rich-text-input
           [label]="config.title"
           [placeholder]="config.placeholder"
-          [value]="setting.value"
+          [value]="textValue"
           [disabled]="disabled"
           [disabledReason]="disabledReason"
           [enabledOnUpdate]="config.enabledOnUpdate"
@@ -177,6 +177,18 @@ export class SettingComponent implements OnInit {
   @Output('emitAction') emitAction = new EventEmitter<{ action: string }>();
 
   description: SafeHtml;
+
+  /**
+   * Array values only occur on settings with children, which are rendered as
+   * setting rows; the formats rendered here hold string values.
+   */
+  get textValue(): string {
+    return this.setting.value as string;
+  }
+
+  get actionName(): string {
+    return this.config.default as string;
+  }
 
   private syncEvents$ = new Subject<[string, any]>();
 

@@ -53,7 +53,7 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 export class FilesInputComponent implements OnInit {
   @Input() label: string;
   @Input() accept: string;
-  @Input() disabled: string;
+  @Input() disabled: boolean;
   @Input() errors: string[];
   @Output() update = new EventEmitter();
 
