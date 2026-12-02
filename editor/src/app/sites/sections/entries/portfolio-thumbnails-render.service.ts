@@ -5,6 +5,7 @@ import { SectionEntry } from './entries-state/section-entries-state.model';
 import { GalleryRenderService } from './galleries/gallery-render.service';
 import { SectionEntriesService } from './section-entries.service';
 import { TwigTemplateRenderService } from '../../../render/twig-template-render.service';
+import { SettingsMap } from '../../../render/render.types';
 
 @Injectable({
   providedIn: 'root',
@@ -16,7 +17,11 @@ export class PortfolioThumbnailsRenderService {
     private twigTemplateRenderService: TwigTemplateRenderService,
   ) {}
 
-  getFirstEntryImage(siteSlug: string, siteSettings, entry: SectionEntry) {
+  getFirstEntryImage(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    entry: SectionEntry,
+  ) {
     if (
       !entry.mediaCacheData ||
       !entry.mediaCacheData.file ||
@@ -65,7 +70,11 @@ export class PortfolioThumbnailsRenderService {
     };
   }
 
-  getViewData(siteSlug: string, siteSettings, entries: SectionEntry[]) {
+  getViewData(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    entries: SectionEntry[],
+  ) {
     return {
       entries: entries.map((entry) => {
         return {
@@ -86,7 +95,7 @@ export class PortfolioThumbnailsRenderService {
 
   render(
     siteSlug: string,
-    siteSettings,
+    siteSettings: SettingsMap,
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
     tagSlug: string,

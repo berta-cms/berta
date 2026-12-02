@@ -1,6 +1,13 @@
 import { Injectable } from '@angular/core';
 import { toHtmlAttributes } from '../../../../../app/shared/helpers';
 import { TwigTemplateRenderService } from '../../../../render/twig-template-render.service';
+import { SettingsMap } from '../../../../render/render.types';
+import {
+  SectionEntry,
+  SectionEntryGalleryFile,
+} from '../entries-state/section-entries-state.model';
+
+export type GalleryItem = ReturnType<GalleryRenderService['getGalleryItem']>;
 
 @Injectable({
   providedIn: 'root',
@@ -8,13 +15,18 @@ import { TwigTemplateRenderService } from '../../../../render/twig-template-rend
 export class GalleryRenderService {
   constructor(public twigTemplateRenderService: TwigTemplateRenderService) {}
 
-  getGalleryItemsData(entry) {
+  getGalleryItemsData(entry: SectionEntry) {
     return entry.mediaCacheData && entry.mediaCacheData.file
       ? entry.mediaCacheData.file
       : [];
   }
 
-  getGalleryItem(siteSlug, image, entry, siteSettings) {
+  getGalleryItem(
+    siteSlug: string,
+    image: SectionEntryGalleryFile,
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
+  ) {
     const isImage = image['@attributes'].type === 'image';
     const isPoster =
       image['@attributes'].poster_frame &&
@@ -91,7 +103,11 @@ export class GalleryRenderService {
   ): string {
     return `_${size.width}x${size.height}_${imageName}`;
   }
-  getItemSizes(image, entry, siteSettings) {
+  getItemSizes(
+    image: SectionEntryGalleryFile,
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
+  ) {
     let width,
       height,
       imageTargetWidth2x,
@@ -224,7 +240,12 @@ export class GalleryRenderService {
     return [newW, newH];
   }
 
-  generateGalleryItems(siteSlug, galleryItemsData, entry, siteSettings) {
+  generateGalleryItems(
+    siteSlug: string,
+    galleryItemsData: SectionEntryGalleryFile[],
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
+  ) {
     const items = galleryItemsData.map((item) => {
       return this.getGalleryItem(siteSlug, item, entry, siteSettings);
     });
@@ -232,7 +253,10 @@ export class GalleryRenderService {
     return items;
   }
 
-  getGalleryClassList(galleryItemsData, galleryType): string[] | string {
+  getGalleryClassList(
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryType: string,
+  ): string[] | string {
     let classes = ['xGalleryContainer'];
     if (galleryItemsData.length) {
       classes.push('xGalleryHasImages');
@@ -242,9 +266,15 @@ export class GalleryRenderService {
     return classes;
   }
 
-  getNavigationItems(galleryItemsData, galleryItems) {
-    const data = galleryItemsData.map((item, i) => {
-      item = { ...item, ...galleryItems[i] };
+  getNavigationItems(
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryItems: GalleryItem[],
+  ) {
+    const data = galleryItemsData.map((galleryItemData, i) => {
+      const item: { [key: string]: any } = {
+        ...galleryItemData,
+        ...galleryItems[i],
+      };
       item.index = i + 1;
 
       if (item.type === 'video') {
@@ -288,10 +318,10 @@ export class GalleryRenderService {
   }
 
   getViewData(
-    entry,
-    galleryItemsData,
-    galleryItems,
-    galleryType,
+    entry: SectionEntry,
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryItems: GalleryItem[],
+    galleryType: string,
   ): { [key: string]: any } {
     return {
       isEditMode: true,

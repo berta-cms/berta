@@ -2,8 +2,22 @@ import { Injectable } from '@angular/core';
 import { shuffleArray, toHtmlAttributes } from '../../../shared/helpers';
 import { SiteSectionStateModel } from '../sections-state/site-sections-state.model';
 import { SectionEntry } from './entries-state/section-entries-state.model';
-import { GalleryRenderService } from './galleries/gallery-render.service';
+import {
+  GalleryItem,
+  GalleryRenderService,
+} from './galleries/gallery-render.service';
 import { TwigTemplateRenderService } from '../../../render/twig-template-render.service';
+import { SettingsMap } from '../../../render/render.types';
+import { SiteTemplateSectionTypesModel } from '../../template-settings/site-templates.interface';
+
+/**
+ * What a mash-up shows of an entry: its first gallery item, or else its text
+ */
+interface MashupContentItem {
+  content?: string;
+  url: string | null;
+  galleryItem: GalleryItem | null;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -19,10 +33,10 @@ export class MashupEntriesRenderService {
   getContent(
     siteSlug: string,
     entry: SectionEntry,
-    siteSettings,
-    siteTemplateSettings,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
     isRandom: boolean,
-  ) {
+  ): MashupContentItem {
     if (
       !entry.mediaCacheData ||
       !entry.mediaCacheData.file ||
@@ -77,7 +91,11 @@ export class MashupEntriesRenderService {
     };
   }
 
-  getStyles(entry: SectionEntry, contentItem, isResponsive: boolean) {
+  getStyles(
+    entry: SectionEntry,
+    contentItem: MashupContentItem,
+    isResponsive: boolean,
+  ) {
     if (isResponsive) {
       return null;
     }
@@ -105,9 +123,9 @@ export class MashupEntriesRenderService {
 
   getAttributes(
     entry: SectionEntry,
-    contentItem,
+    contentItem: MashupContentItem,
     siteSlug: string,
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     isResponsive: boolean,
   ) {
     let classes = [
@@ -143,9 +161,9 @@ export class MashupEntriesRenderService {
     siteSlug: string,
     entries: SectionEntry[],
     currentSection: SiteSectionStateModel,
-    siteTemplateSectionTypes,
-    siteSettings,
-    siteTemplateSettings,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
   ) {
     const order = currentSection.marked_items_imageselect
       ? currentSection.marked_items_imageselect
@@ -169,7 +187,7 @@ export class MashupEntriesRenderService {
     const isResponsive = siteTemplateSettings.pageLayout.responsive === 'yes';
 
     mashupEntries = mashupEntries
-      .slice(0, parseInt(markedItemsCount, 10))
+      .slice(0, parseInt(String(markedItemsCount), 10))
       .map((entry) => {
         const contentItem = this.getContent(
           siteSlug,
@@ -197,7 +215,7 @@ export class MashupEntriesRenderService {
   }
 
   getWrapperAttributes(
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     currentSection: SiteSectionStateModel,
     tagSlug: string,
   ) {
@@ -225,9 +243,9 @@ export class MashupEntriesRenderService {
   getViewData(
     siteSlug: string,
     currentSection: SiteSectionStateModel,
-    siteSettings,
-    siteTemplateSettings,
-    siteTemplateSectionTypes,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
     entries: SectionEntry[],
     tagSlug: string,
   ) {
@@ -254,9 +272,9 @@ export class MashupEntriesRenderService {
     templateName: string,
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    siteSettings,
-    siteTemplateSettings,
-    siteTemplateSectionTypes,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
     entries: SectionEntry[],
     tagSlug: string,
   ) {

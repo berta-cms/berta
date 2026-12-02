@@ -20,6 +20,7 @@ import {
   SettingConfigModel,
   SettingGroupConfigModel,
 } from '../../shared/interfaces';
+import { SettingUpdate } from '../shared/setting.component';
 
 @Component({
   selector: 'berta-site-settings',
@@ -216,14 +217,16 @@ export class SiteSettingsComponent implements OnInit {
                     config[settingGroup.slug][setting.slug].children;
 
                   if (childrenConfig) {
-                    const children = (setting.value as any).map((row) => {
-                      return row.map((child) => {
-                        return {
-                          setting: child,
-                          config: childrenConfig[child.slug],
-                        };
-                      });
-                    });
+                    const children = (setting.value as SettingModel[][]).map(
+                      (row) => {
+                        return row.map((child) => {
+                          return {
+                            setting: child,
+                            config: childrenConfig[child.slug],
+                          };
+                        });
+                      },
+                    );
 
                     settingObj = { ...settingObj, ...{ children: children } };
                   }
@@ -316,8 +319,8 @@ export class SiteSettingsComponent implements OnInit {
 
     this.route.paramMap.subscribe((params) => {
       this.currentGroup =
-        params['params']['group'] ||
-        (params['params']['group'] === undefined ? this.defaultGroup : '');
+        params.get('group') ||
+        (params.get('group') === null ? this.defaultGroup : '');
     });
   }
 
@@ -375,7 +378,7 @@ export class SiteSettingsComponent implements OnInit {
     return `(Upgrade to ${requiredPlan.name} plan)`;
   }
 
-  updateSetting(settingGroup: string, updateEvent) {
+  updateSetting(settingGroup: string, updateEvent: SettingUpdate) {
     const data = { [updateEvent.field]: updateEvent.value };
     this.settingError[`${settingGroup}:${updateEvent.field}`] = '';
     this.settingUpdate[`${settingGroup}:${updateEvent.field}`] = true;
@@ -397,7 +400,11 @@ export class SiteSettingsComponent implements OnInit {
       );
   }
 
-  addChildren(settingGroup: string, slug: string, updateEvent) {
+  addChildren(
+    settingGroup: string,
+    slug: string,
+    updateEvent: { [slug: string]: string },
+  ) {
     const hasSomeValue = Object.keys(updateEvent).some(
       (item) => updateEvent[item].trim().length > 0,
     );
@@ -422,7 +429,7 @@ export class SiteSettingsComponent implements OnInit {
     settingGroup: string,
     slug: string,
     index: number,
-    updateEvent,
+    updateEvent: SettingUpdate,
   ) {
     const data = { [updateEvent.field]: updateEvent.value };
     this.store.dispatch(
@@ -435,7 +442,7 @@ export class SiteSettingsComponent implements OnInit {
       slug === 'links' &&
       updateEvent.field === 'url'
     ) {
-      const iconName = getIconFromUrl(updateEvent.value);
+      const iconName = getIconFromUrl(updateEvent.value as string);
       this.store.dispatch(
         new UpdateSiteSettingChildrenAction(settingGroup, slug, index, {
           icon: iconName,

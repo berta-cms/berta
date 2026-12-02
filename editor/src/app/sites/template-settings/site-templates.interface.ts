@@ -5,11 +5,11 @@ import {
   SettingConfigResponse,
 } from '../../shared/interfaces';
 
+/**
+ * Keyed by template slug, e.g. `default` or `messy-0.4.2`.
+ */
 export interface SiteTemplatesStateModel {
-  default?: TemplateSiteModel;
-  'mashup-0.3.5'?: TemplateSiteModel;
-  'messy-0.4.2'?: TemplateSiteModel;
-  'white-0.3.5'?: TemplateSiteModel;
+  [templateSlug: string]: TemplateSiteModel;
 }
 
 export interface TemplateSiteModel {
@@ -37,11 +37,11 @@ export interface SiteTemplateSectionTypesModel {
 }
 
 /* Response: */
+/**
+ * Keyed by template slug, e.g. `default` or `messy-0.4.2`.
+ */
 export interface SiteTemplatesResponseModel {
-  default?: TemplateModelResponse;
-  'mashup-0.3.5'?: TemplateModelResponse;
-  'messy-0.4.2'?: TemplateModelResponse;
-  'white-0.3.5'?: TemplateModelResponse;
+  [templateSlug: string]: TemplateModelResponse;
 }
 
 export interface TemplateModelResponse {

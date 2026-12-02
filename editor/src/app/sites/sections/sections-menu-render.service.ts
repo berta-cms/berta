@@ -3,12 +3,21 @@ import { toHtmlAttributes } from '../../shared/helpers';
 import { SectionRenderService } from './section-render.service';
 import { SiteSectionStateModel } from './sections-state/site-sections-state.model';
 import { TwigTemplateRenderService } from '../../render/twig-template-render.service';
+import { SettingsMap } from '../../render/render.types';
+import {
+  SectionTag,
+  SectionTagsInterface,
+} from './tags/section-tags-state.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SectionsMenuRenderService {
-  DRAGGABLE_MENU_CLASSES = ['mess', 'xNgEditableDragXY', 'xProperty-positionXY'];
+  DRAGGABLE_MENU_CLASSES = [
+    'mess',
+    'xNgEditableDragXY',
+    'xProperty-positionXY',
+  ];
 
   constructor(
     public sectionRenderService: SectionRenderService,
@@ -17,9 +26,9 @@ export class SectionsMenuRenderService {
 
   getSectionClassList(
     section: SiteSectionStateModel,
-    currentSection,
+    currentSection: SiteSectionStateModel,
     templateName: string,
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     isResponsive: boolean,
   ): string {
     let classes: string[] = [];
@@ -52,7 +61,7 @@ export class SectionsMenuRenderService {
     section: SiteSectionStateModel,
     isResponsive: boolean,
     templateName: string,
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
   ): string {
     if (templateName !== 'messy' || isResponsive) {
       return '';
@@ -102,9 +111,9 @@ export class SectionsMenuRenderService {
 
   getSubmenuItemClassList(
     section: SiteSectionStateModel,
-    tag,
-    currentSection,
-    tagSlug,
+    tag: SectionTag,
+    currentSection: SiteSectionStateModel,
+    tagSlug: string,
   ) {
     let classList = [`xTag-${tag['@attributes'].name}`];
 
@@ -118,26 +127,29 @@ export class SectionsMenuRenderService {
     return classList.join(' ');
   }
 
-  getTags(sectionTags) {
+  getTags(sectionTags: SectionTagsInterface[]) {
     return (
       sectionTags &&
-      sectionTags.reduce((sections, section) => {
-        sections[section['@attributes'].name] = section.tag;
+      sectionTags.reduce<{ [sectionName: string]: SectionTag[] }>(
+        (sections, section) => {
+          sections[section['@attributes'].name] = section.tag;
 
-        return sections;
-      }, {})
+          return sections;
+        },
+        {},
+      )
     );
   }
 
   getSectionTags(
-    siteSlug,
-    tags,
-    tagSlug,
+    siteSlug: string,
+    tags: { [sectionName: string]: SectionTag[] },
+    tagSlug: string,
     section: SiteSectionStateModel,
-    currentSection,
-    templateName,
-    siteTemplateSettings,
-    isResponsive,
+    currentSection: SiteSectionStateModel,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    isResponsive: boolean,
   ) {
     const sectionTags = tags ? tags[section.name] || [] : [];
 
@@ -192,7 +204,7 @@ export class SectionsMenuRenderService {
     return filteredTags;
   }
 
-  submenuAttributes(section: SiteSectionStateModel, sectionTags) {
+  submenuAttributes(section: SiteSectionStateModel, sectionTags: unknown[]) {
     let classList = ['subMenu', `xSection-${section.name}`];
 
     if (sectionTags.length > 1) {
@@ -205,12 +217,12 @@ export class SectionsMenuRenderService {
   }
 
   getViewData(
-    siteSlug,
+    siteSlug: string,
     sections: SiteSectionStateModel[],
-    sectionSlug,
-    templateName,
-    siteTemplateSettings,
-    sectionTags,
+    sectionSlug: string,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    sectionTags: SectionTagsInterface[],
     tagSlug: string | null,
   ) {
     const currentSection = this.sectionRenderService.getCurrentSection(
@@ -310,13 +322,13 @@ export class SectionsMenuRenderService {
   }
 
   render(
-    siteSlug,
-    sections,
-    sectionSlug,
-    templateName,
-    siteTemplateSettings,
-    sectionTags,
-    tagSlug,
+    siteSlug: string,
+    sections: SiteSectionStateModel[],
+    sectionSlug: string,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    sectionTags: SectionTagsInterface[],
+    tagSlug: string,
   ) {
     if (!sections) {
       return '';

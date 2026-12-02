@@ -4,6 +4,7 @@ import { HandleSiteSettingsChildrenChangesAction } from '../../sites/settings/si
 import { PageLayoutService as MainPageLayoutService } from '../common/page-layout.service';
 import { Store } from '@ngxs/store';
 import { SiteTemplateSettingsState } from '../../sites/template-settings/site-template-settings.state';
+import { SettingModel } from '../../shared/interfaces';
 
 @Injectable({
   providedIn: 'root',
@@ -16,8 +17,8 @@ export class PageLayoutService extends MainPageLayoutService {
   private static readonly SELECTORS_FOR_CONTENT_CENTERING_ROW_GALLERY =
     '.bt-responsive.bt-centered-content #pageEntries .xEntry .xGalleryContainer .xGallery .xGalleryItem';
 
-  private pageLayoutSettings;
-  private entryLayoutSettings;
+  private pageLayoutSettings: SettingModel[];
+  private entryLayoutSettings: SettingModel[];
 
   constructor(private store: Store) {
     super();
@@ -32,7 +33,7 @@ export class PageLayoutService extends MainPageLayoutService {
       .find((item) => item.slug === 'entryLayout').settings;
   }
 
-  override handle(iframe: HTMLIFrameElement, viewData) {
+  override handle(iframe: HTMLIFrameElement, viewData: { [key: string]: any }) {
     this.getSettingsFromState();
 
     const dom = iframe.contentDocument;
@@ -80,7 +81,7 @@ export class PageLayoutService extends MainPageLayoutService {
 
       const spaceBetweenImages = this.entryLayoutSettings.find(
         (s) => s.slug === 'spaceBetweenImages',
-      ).value;
+      ).value as string;
 
       dom
         .querySelectorAll(
@@ -99,16 +100,15 @@ export class PageLayoutService extends MainPageLayoutService {
 
   private handleCenteredPart(
     iframe: HTMLIFrameElement,
-    contentContainer,
-    body,
-    viewData,
+    contentContainer: HTMLElement,
+    body: HTMLElement,
+    viewData: { [key: string]: any },
   ) {
     const dom = iframe.contentDocument;
     const bottom = dom.getElementById('bottom');
     const centeredWidth = Number.parseInt(
-      this.pageLayoutSettings
-        .find((s) => s.slug === 'centeredWidth')
-        .value.trim('px'),
+      this.pageLayoutSettings.find((s) => s.slug === 'centeredWidth')
+        .value as string,
     );
     const screenWidth = iframe.contentWindow.innerWidth - 15;
     const centeringBlockWidth = (screenWidth - centeredWidth) / 2;
@@ -151,7 +151,7 @@ export class PageLayoutService extends MainPageLayoutService {
   handleSettings(
     iframe: HTMLIFrameElement,
     action: HandleSiteSettingsChildrenChangesAction,
-    viewData,
+    viewData: { [key: string]: any },
   ) {
     const dom = iframe.contentDocument;
 

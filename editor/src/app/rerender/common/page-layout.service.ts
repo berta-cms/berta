@@ -5,7 +5,7 @@ import { notifyEntriesRerendered, replaceContent } from '../utilities/content';
   providedIn: 'root',
 })
 export class PageLayoutService {
-  handle(iframe: HTMLIFrameElement, viewData) {
+  handle(iframe: HTMLIFrameElement, viewData: { [key: string]: any }) {
     const dom = iframe.contentDocument;
 
     const allContainer = dom.getElementById('allContainer');
@@ -40,7 +40,7 @@ export class PageLayoutService {
     dom: Document,
     sideColumn: HTMLElement,
     mainColumn: HTMLElement,
-    viewData,
+    viewData: { [key: string]: any },
   ) {
     const body = dom.getElementById('body');
     const contentContainer = dom.getElementById('contentContainer');
@@ -68,7 +68,10 @@ export class PageLayoutService {
     }
   }
 
-  protected static replaceCommonContent(dom: Document, viewData) {
+  protected static replaceCommonContent(
+    dom: Document,
+    viewData: { [key: string]: any },
+  ) {
     replaceContent(dom, 'sitesMenu', viewData.sitesMenu);
     replaceContent(dom, 'siteHeader', viewData.siteHeader);
     replaceContent(dom, 'additionalTextBlock', viewData.additionalTextBlock);

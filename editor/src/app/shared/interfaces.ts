@@ -5,11 +5,10 @@ export interface SettingsGroupModel {
 
 export interface SettingModel {
   slug: string;
-  value:
-    | string
-    | number
-    | boolean
-    | Array<{ [k: string]: string | number | boolean }>;
+  /**
+   * Settings with children hold their rows, each row a list of child settings.
+   */
+  value: string | number | boolean | SettingModel[][];
 }
 
 export interface SettingChildModel {

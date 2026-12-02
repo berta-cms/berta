@@ -142,13 +142,15 @@ export class SiteSectionsComponent implements OnInit {
                   return true;
                 })
                 .map((param) => {
+                  // A section stores its section type's params under their own names
+                  const value = (
+                    section as unknown as { [param: string]: string | number }
+                  )[param];
+
                   return {
                     setting: {
                       slug: param,
-                      value:
-                        !section[param] && section[param] !== 0
-                          ? ''
-                          : section[param],
+                      value: !value && value !== 0 ? '' : value,
                     },
                     config: params[param],
                   };
@@ -203,7 +205,7 @@ export class SiteSectionsComponent implements OnInit {
     });
 
     this.route.paramMap.subscribe((params) => {
-      this.currentSection = params['params']['section'];
+      this.currentSection = params.get('section');
 
       if (
         this.currentSection &&
@@ -215,7 +217,7 @@ export class SiteSectionsComponent implements OnInit {
     });
   }
 
-  updateComponentFocus(isFocused) {
+  updateComponentFocus(isFocused: boolean) {
     this.store.dispatch(new UpdateInputFocus(isFocused));
   }
 
@@ -236,7 +238,7 @@ export class SiteSectionsComponent implements OnInit {
   private getLastSection(): SiteSectionStateModel {
     const currentSite = this.store.selectSnapshot(AppState.getSite);
     return this.store
-      .selectSnapshot((state) => state.siteSections)
+      .selectSnapshot((state): SiteSectionStateModel[] => state.siteSections)
       .filter((section) => section.site_name === currentSite)
       .reduce((prev, current) => {
         return prev.order > current.order ? prev : current;
@@ -264,7 +266,10 @@ export class SiteSectionsComponent implements OnInit {
     );
   }
 
-  updateSection(sectionData, updateEvent) {
+  updateSection(
+    sectionData: SectionData,
+    updateEvent: { section: string | number; data: { [k: string]: any } },
+  ) {
     const field = Object.keys(updateEvent.data)[0];
 
     if (field === 'title') {
@@ -272,25 +277,32 @@ export class SiteSectionsComponent implements OnInit {
         .dispatch(
           new RenameSiteSectionAction(
             sectionData.section,
-            parseInt(updateEvent.section, 10),
+            parseInt(String(updateEvent.section), 10),
             updateEvent.data,
           ),
         )
         .subscribe({
-          next: (state) => {
+          next: () => {
             const currentSite = this.store.selectSnapshot(AppState.getSite);
-            const updatedSection = state['siteSections'].find((section) => {
-              return (
-                section.site_name === currentSite &&
-                section.order === sectionData.section.order
-              );
-            });
+            const updatedSection = this.store
+              .selectSnapshot(
+                (state): SiteSectionStateModel[] => state.siteSections,
+              )
+              .find((section) => {
+                return (
+                  section.site_name === currentSite &&
+                  section.order === sectionData.section.order
+                );
+              });
 
             this.route.queryParams
               .pipe(
                 take(1),
                 map((query) => {
-                  const obj = {};
+                  const obj: {
+                    query?: { section: string };
+                    params?: string[];
+                  } = {};
 
                   if (
                     query.section &&
@@ -325,7 +337,7 @@ export class SiteSectionsComponent implements OnInit {
       this.store.dispatch(
         new UpdateSiteSectionAction(
           sectionData.section.site_name,
-          parseInt(updateEvent.section, 10),
+          parseInt(String(updateEvent.section), 10),
           updateEvent.data,
         ),
       );

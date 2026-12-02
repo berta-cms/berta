@@ -3,6 +3,10 @@ import { State, StateContext, NgxsOnInit, Action, Store } from '@ngxs/store';
 import { ShopStateService } from '../shop-state.service';
 import { initSettingConfigGroup } from '../../shared/helpers';
 import {
+  SettingConfigGroupResponse,
+  SettingGroupConfigModel,
+} from '../../shared/interfaces';
+import {
   ResetShopSettingsConfigAction,
   InitShopSettingsConfigAction,
 } from './shop-settings.actions';
@@ -88,8 +92,10 @@ export class ShopSettingsConfigState implements NgxsOnInit {
     setState(defaultState);
   }
 
-  private configGroups(settingsConfig) {
-    const settingGroups = {};
+  private configGroups(settingsConfig: {
+    [groupSlug: string]: SettingConfigGroupResponse;
+  }) {
+    const settingGroups: { [groupSlug: string]: SettingGroupConfigModel } = {};
 
     for (const groupSlug in settingsConfig) {
       settingGroups[groupSlug] = initSettingConfigGroup(

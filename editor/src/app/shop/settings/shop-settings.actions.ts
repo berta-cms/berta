@@ -6,7 +6,7 @@ export class UpdateShopSettingsAction {
     public groupSlug: string,
     public payload: {
       field: string;
-      value: SettingModel['value'];
+      value: SettingModel['value'] | File;
     },
   ) {}
 }

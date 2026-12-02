@@ -82,12 +82,12 @@ export class LongTextInputComponent implements OnInit {
     this.inputFocus.emit(true);
   }
 
-  onBlur(event) {
+  onBlur(event: FocusEvent) {
     this.textInputService.onComponentBlurred(event);
     this.inputFocus.emit(false);
   }
 
-  onKeyDown(event) {
+  onKeyDown(event: KeyboardEvent) {
     this.textInputService.updateField(event);
   }
 }

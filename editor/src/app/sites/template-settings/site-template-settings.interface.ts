@@ -4,11 +4,11 @@ export interface SitesTemplateSettingsStateModel {
   [siteName: string]: TemplateSettingsSiteModel;
 }
 
+/**
+ * Keyed by template slug, e.g. `default` or `messy-0.4.2`.
+ */
 export interface TemplateSettingsSiteModel {
-  default?: SettingsGroupModel[];
-  'mashup-0.3.5'?: SettingsGroupModel[];
-  'messy-0.4.2'?: SettingsGroupModel[];
-  'white-0.3.5'?: SettingsGroupModel[];
+  [templateSlug: string]: SettingsGroupModel[];
 }
 
 /* Response */
@@ -16,11 +16,11 @@ export interface SitesTemplateSettingsResponse {
   [siteName: string]: SitesTemplateSettingsSiteResponse;
 }
 
+/**
+ * Keyed by template slug, e.g. `default` or `messy-0.4.2`.
+ */
 export interface SitesTemplateSettingsSiteResponse {
-  default?: TemplateSettingsTemplateResponse;
-  'mashup-0.3.5'?: TemplateSettingsTemplateResponse;
-  'messy-0.4.2'?: TemplateSettingsTemplateResponse;
-  'white-0.3.5'?: TemplateSettingsTemplateResponse;
+  [templateSlug: string]: TemplateSettingsTemplateResponse;
 }
 
 export type FontFamilyDf =
@@ -43,17 +43,9 @@ export type CssUnitDf = string | number;
 export type FontStyleDf = 'normal' | 'italic' | 'oblique' | 'inherit';
 export type FontVariantDf = 'small-caps' | 'inherit' | 'normal';
 export type FontWeightDf =
-  | 'normal'
-  | 'bold'
-  | 'bolder'
-  | 'light'
-  | 'lighter'
-  | 'inherit';
+  'normal' | 'bold' | 'bolder' | 'light' | 'lighter' | 'inherit';
 export type TextDecorationDf =
-  | 'none'
-  | 'underline'
-  | 'overline'
-  | 'line-through';
+  'none' | 'underline' | 'overline' | 'line-through';
 
 export interface TemplateSettingsTemplateResponse {
   background?: {
@@ -105,9 +97,7 @@ export interface TemplateSettingsTemplateResponse {
     galleryMargin?: string | number;
     galleryNavMargin?: string | number;
     galleryPosition?:
-      | 'between title/description'
-      | 'above title'
-      | 'below description';
+      'between title/description' | 'above title' | 'below description';
     margin?: CssUnitDf;
     spaceBetween?: CssUnitDf;
     spaceBetweenImages?: CssUnitDf;

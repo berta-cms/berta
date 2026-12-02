@@ -193,7 +193,7 @@ describe('InlineEditService (field value transforms)', () => {
           'updateSize',
         ]),
         positionStrategy: jasmine.createSpyObj('Strategy', ['setOrigin']),
-        legacyHideContainer: null,
+        legacyHideContainer: null as HTMLElement | null,
         suppressLegacyHideClose: () => {},
         syncSizeOnRefresh: true,
         path,

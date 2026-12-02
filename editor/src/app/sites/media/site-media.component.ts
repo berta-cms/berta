@@ -6,7 +6,7 @@ import { map, takeUntil } from 'rxjs/operators';
 import { SiteSectionStateModel } from '../sections/sections-state/site-sections-state.model';
 import { AppState } from '../../app-state/app.state';
 import { SiteSectionsState } from '../sections/sections-state/site-sections.state';
-import { SectionTagsInterface } from '../sections/tags/section-tags-state.model';
+import { SectionTag } from '../sections/tags/section-tags-state.model';
 import { SectionTagsState } from '../sections/tags/section-tags.state';
 import { SectionEntriesState } from '../sections/entries/entries-state/section-entries.state';
 import { ActivatedRoute } from '@angular/router';
@@ -97,7 +97,7 @@ export class SiteMediaComponent implements OnInit, OnDestroy {
 
   sectionsList: {
     section: SiteSectionStateModel;
-    tags: SectionTagsInterface[];
+    tags: SectionTag[];
   }[];
 
   activeNav: {
@@ -108,10 +108,10 @@ export class SiteMediaComponent implements OnInit, OnDestroy {
 
   selectedSections: {
     section: SiteSectionStateModel;
-    tags: any;
+    tags: SectionTag[];
     entries: SectionEntry[];
   }[];
-  selectedTag: string | null;
+  selectedTag: SectionTag | null;
   showAllSections: boolean;
   private destroy$ = new Subject<void>();
 

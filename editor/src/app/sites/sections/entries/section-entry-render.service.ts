@@ -14,6 +14,8 @@ import { GalleryPileRenderService } from './galleries/gallery-pile-render.servic
 import { GalleryRowRenderService } from './galleries/gallery-row-render.service';
 import { GallerySlideshowRenderService } from './galleries/gallery-slideshow-render.service';
 import { TwigTemplateRenderService } from '../../../render/twig-template-render.service';
+import { SettingsMap } from '../../../render/render.types';
+import { AppStateModel } from '../../../app-state/app-state.interface';
 
 @Injectable({
   providedIn: 'root',
@@ -71,7 +73,7 @@ export class SectionEntryRenderService {
     templateName: string,
     isResponsive: boolean,
     currentSectionType: string,
-    shopSettings,
+    shopSettings: SettingsMap,
   ): string {
     if (templateName !== 'messy' || isResponsive) {
       return '';
@@ -109,17 +111,17 @@ export class SectionEntryRenderService {
 
   getViewData(
     user: UserStateModel,
-    appState,
-    siteSettings,
+    appState: AppStateModel,
+    siteSettings: SettingsMap,
     siteSlug: string,
     entry: SectionEntry,
     templateName: string,
     sections: SiteSectionStateModel[],
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     isResponsive: boolean,
-    shopSettings,
+    shopSettings: SettingsMap,
   ) {
     const apiPath = `${siteSlug}/entry/${currentSection.name}/${entry.id}/`;
     let entryTitle, addToCart, productAttributesEditor;
@@ -394,17 +396,17 @@ export class SectionEntryRenderService {
 
   render(
     user: UserStateModel,
-    appState,
-    siteSettings,
+    appState: AppStateModel,
+    siteSettings: SettingsMap,
     siteSlug: string,
     entry: SectionEntry,
     templateName: string,
     sections: SiteSectionStateModel[],
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     isResponsive: boolean,
-    shopSettings,
+    shopSettings: SettingsMap,
   ) {
     const viewData = this.getViewData(
       user,

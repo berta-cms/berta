@@ -5,6 +5,12 @@ export interface SectionTagsStateModel {
 }
 
 export interface SectionTagsInterface {
-  tag: any[];
+  tag: SectionTag[];
   '@attributes': { [k: string]: string };
+}
+
+export interface SectionTag {
+  '@value': string;
+  '@attributes': { name: string; [k: string]: string };
+  order: number;
 }

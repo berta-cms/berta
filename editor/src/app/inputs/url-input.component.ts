@@ -123,18 +123,18 @@ export class UrlInputComponent implements OnInit {
     this.inputFocus.emit(true);
   }
 
-  onBlur(event) {
+  onBlur(event: FocusEvent) {
     this.textInputService.onComponentBlurred(event);
 
     // Waiting for possible click on app overlay
     this.inputFocus.emit(false);
   }
 
-  onKeyDown(event) {
+  onKeyDown(event: KeyboardEvent) {
     this.textInputService.updateField(event);
   }
 
-  clearValue(event) {
+  clearValue(event: MouseEvent) {
     event.preventDefault();
     this.value = '';
     this.update.emit(this.value);

@@ -18,7 +18,7 @@ import {
   SitesTemplateSettingsResponse,
   TemplateSettingsTemplateResponse,
 } from './site-template-settings.interface';
-import { SettingsGroupModel } from '../../shared/interfaces';
+import { SettingModel, SettingsGroupModel } from '../../shared/interfaces';
 import { SiteSettingsState } from '../settings/site-settings.state';
 import { AppState } from '../../app-state/app.state';
 import {
@@ -50,15 +50,17 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
     state: SitesTemplateSettingsStateModel,
     site: string,
     currentTemplateSlug: string,
-  ) {
+  ): SettingsGroupModel[] | undefined {
     if (!(state && currentTemplateSlug && state[site])) {
-      return;
+      return undefined;
     }
     return state[site][currentTemplateSlug];
   }
 
   @Selector([SiteTemplateSettingsState.getCurrentSiteTemplateSettings])
-  static getIsResponsive(currentSiteTemplateSettings) {
+  static getIsResponsive(
+    currentSiteTemplateSettings: SettingsGroupModel[] | undefined,
+  ) {
     const settingGroup = currentSiteTemplateSettings?.find(
       (g) => g.slug === 'pageLayout',
     );
@@ -106,7 +108,9 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
     { patchState }: StateContext<SitesTemplateSettingsStateModel>,
     action: CreateSiteTemplateSettingsAction,
   ) {
-    const newTemplateSettings = { [action.site.name]: {} };
+    const newTemplateSettings: SitesTemplateSettingsStateModel = {
+      [action.site.name]: {},
+    };
 
     for (const templateSlug in action.templateSettings) {
       newTemplateSettings[action.site.name][templateSlug] =
@@ -213,7 +217,7 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
     action: RenameSiteTemplateSettingsSitenameAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: SitesTemplateSettingsStateModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {
@@ -312,13 +316,13 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
   initializeSettingsForTemplate(
     settings: TemplateSettingsTemplateResponse,
   ): SettingsGroupModel[] {
-    return Object.keys(settings).map((settingGroupSlug) => {
+    return Object.entries(settings).map(([settingGroupSlug, settingGroup]) => {
       return {
         slug: settingGroupSlug,
-        settings: Object.keys(settings[settingGroupSlug]).map((settingSlug) => {
+        settings: Object.entries(settingGroup).map(([settingSlug, value]) => {
           return {
             slug: settingSlug,
-            value: settings[settingGroupSlug][settingSlug],
+            value: value as SettingModel['value'],
           };
         }),
       };

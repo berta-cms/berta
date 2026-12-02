@@ -1,5 +1,11 @@
 import { Injectable } from '@angular/core';
 import { TwigTemplateRenderService } from '../../render/twig-template-render.service';
+import { AppStateModel } from '../../app-state/app-state.interface';
+import { UserStateModel } from '../../user/user.state.model';
+import { SettingsConfigMap, SettingsMap } from '../../render/render.types';
+import { SettingGroupConfigModel } from '../../shared/interfaces';
+import { SiteTemplateSectionTypesModel } from '../template-settings/site-templates.interface';
+import { SiteSectionStateModel } from './sections-state/site-sections-state.model';
 
 @Injectable({
   providedIn: 'root',
@@ -8,21 +14,21 @@ export class SectionHeadRenderService {
   constructor(private twigTemplateRenderService: TwigTemplateRenderService) {}
 
   getViewData(
-    appState,
-    siteSlug,
-    currentSection,
-    currentSectionType,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    siteTemplateSectionTypes,
-    isShopAvailable,
-    shopSettings,
-    isResponsive,
-    isAutoResponsive,
-    user,
-    siteTemplateConfig,
-    shopSettingsConfig,
+    appState: AppStateModel,
+    siteSlug: string,
+    currentSection: SiteSectionStateModel,
+    currentSectionType: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
+    isShopAvailable: boolean,
+    shopSettings: SettingsMap,
+    isResponsive: boolean,
+    isAutoResponsive: boolean,
+    user: UserStateModel,
+    siteTemplateConfig: SettingsConfigMap,
+    shopSettingsConfig: SettingsConfigMap,
   ) {
     // skip some template variables, no need for them in editor
     // title
@@ -72,22 +78,22 @@ export class SectionHeadRenderService {
   }
 
   getStyles(
-    appState,
-    siteSlug,
-    siteSettings,
-    currentSection,
-    siteTemplateSettings,
-    siteTemplateSectionTypes,
-    templateName,
-    currentSectionType,
-    isShopAvailable,
-    shopSettings,
-    isResponsive,
-    isAutoResponsive,
-    siteTemplateConfig,
-    shopSettingsConfig,
+    appState: AppStateModel,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    currentSection: SiteSectionStateModel,
+    siteTemplateSettings: SettingsMap,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
+    templateName: string,
+    currentSectionType: string,
+    isShopAvailable: boolean,
+    shopSettings: SettingsMap,
+    isResponsive: boolean,
+    isAutoResponsive: boolean,
+    siteTemplateConfig: SettingsConfigMap,
+    shopSettingsConfig: SettingsConfigMap,
   ) {
-    let googleWebFonts = [];
+    const googleWebFonts: string[] = [];
     let templateSettings = siteTemplateSettings;
 
     if (isShopAvailable) {
@@ -187,7 +193,11 @@ export class SectionHeadRenderService {
   /**
    * The shop's styles that depend on the site's settings, following the static `shop.css`
    */
-  getShopCSS(priceItem = {}, entryHeading = {}, pageLayout = {}) {
+  getShopCSS(
+    priceItem: SettingsMap[string] = {},
+    entryHeading: SettingsMap[string] = {},
+    pageLayout: SettingsMap[string] = {},
+  ) {
     const isResponsive = pageLayout['responsive'] === 'yes';
     const isCentered = pageLayout['centeredContents'] === 'yes';
 
@@ -238,7 +248,10 @@ export class SectionHeadRenderService {
   /**
    * Settings with each empty value replaced by its default, the way the site's settings files are read
    */
-  withDefaults(values = {}, settingsConfig = {}) {
+  withDefaults(
+    values: SettingsMap[string] = {},
+    settingsConfig: SettingGroupConfigModel = {},
+  ) {
     return Object.fromEntries(
       Object.entries(values).map(([slug, value]) => [
         slug,
@@ -269,12 +282,12 @@ export class SectionHeadRenderService {
   }
 
   getScripts(
-    appState,
-    siteSlug,
-    siteSettings,
-    currentSection,
-    templateName,
-    isShopAvailable,
+    appState: AppStateModel,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    currentSection: SiteSectionStateModel,
+    templateName: string,
+    isShopAvailable: boolean,
   ) {
     const bertaGlobalOptions = {
       templateName: templateName,
@@ -339,21 +352,21 @@ export class SectionHeadRenderService {
   }
 
   render(
-    appState,
-    siteSlug,
-    currentSection,
-    currentSectionType,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    siteTemplateSectionTypes,
-    isShopAvailable,
-    shopSettings,
-    isResponsive,
-    isAutoResponsive,
-    user,
-    siteTemplateConfig,
-    shopSettingsConfig,
+    appState: AppStateModel,
+    siteSlug: string,
+    currentSection: SiteSectionStateModel,
+    currentSectionType: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
+    isShopAvailable: boolean,
+    shopSettings: SettingsMap,
+    isResponsive: boolean,
+    isAutoResponsive: boolean,
+    user: UserStateModel,
+    siteTemplateConfig: SettingsConfigMap,
+    shopSettingsConfig: SettingsConfigMap,
   ) {
     const viewData = this.getViewData(
       appState,

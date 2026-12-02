@@ -30,6 +30,9 @@ import { SiteTemplateSettingsState } from '../sites/template-settings/site-templ
 import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
 import { UserCopyright } from '../../types/user-copyright';
 import { TwigTemplateRenderService } from './twig-template-render.service';
+import { AppStateModel } from '../app-state/app-state.interface';
+import { UserStateModel } from '../user/user.state.model';
+import { SettingsConfigMap, SettingsMap } from './render.types';
 
 @Injectable({
   providedIn: 'root',
@@ -57,7 +60,7 @@ export class TemplateRenderService {
     public twigTemplateRenderService: TwigTemplateRenderService,
   ) {}
 
-  getUserCopyright(siteSlug, siteSettings): UserCopyright {
+  getUserCopyright(siteSlug: string, siteSettings: SettingsMap): UserCopyright {
     const rawContent =
       siteSettings.siteTexts && siteSettings.siteTexts.siteFooter
         ? siteSettings.siteTexts.siteFooter
@@ -77,7 +80,7 @@ export class TemplateRenderService {
     };
   }
 
-  getBertaCopyright(siteSettings, user) {
+  getBertaCopyright(siteSettings: SettingsMap, user: UserStateModel) {
     const hideBertaCopyright =
       siteSettings.settings.hideBertaCopyright === 'yes';
 
@@ -90,19 +93,19 @@ export class TemplateRenderService {
   }
 
   getEntries(
-    user,
-    appState,
-    siteSlug,
-    sections,
+    user: UserStateModel,
+    appState: AppStateModel,
+    siteSlug: string,
+    sections: SiteSectionStateModel[],
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    tagSlug,
+    tagSlug: string,
     entries: SectionEntry[],
-    siteSettings,
-    siteTemplateSettings,
-    shopSettings,
-    templateName,
-    isResponsive,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
+    shopSettings: SettingsMap,
+    templateName: string,
+    isResponsive: boolean,
   ) {
     if (!currentSection) {
       return '';
@@ -139,9 +142,9 @@ export class TemplateRenderService {
     const user = this.store.selectSnapshot((state) => state.user);
     const isShopAvailable = user.features.includes('shop');
     const appState = this.store.selectSnapshot((state) => state.app);
-    const siteSettings: { [key: string]: { [key: string]: any } } = this.store
+    const siteSettings = this.store
       .selectSnapshot(SiteSettingsState.getCurrentSiteSettings)
-      .reduce((settings, settingGroup) => {
+      .reduce<SettingsMap>((settings, settingGroup) => {
         settingGroup.settings.forEach((setting) => {
           settings = {
             ...settings,
@@ -181,23 +184,20 @@ export class TemplateRenderService {
       .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)
       .split('-')[0];
 
-    const siteTemplateSettings: { [key: string]: { [key: string]: any } } =
-      this.store
-        .selectSnapshot(
-          SiteTemplateSettingsState.getCurrentSiteTemplateSettings,
-        )
-        .reduce((settings, settingGroup) => {
-          settingGroup.settings.forEach((setting) => {
-            settings = {
-              ...settings,
-              [settingGroup.slug]: {
-                ...settings[settingGroup.slug],
-                [setting.slug]: setting.value,
-              },
-            };
-          });
-          return settings;
-        }, {});
+    const siteTemplateSettings = this.store
+      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)
+      .reduce<SettingsMap>((settings, settingGroup) => {
+        settingGroup.settings.forEach((setting) => {
+          settings = {
+            ...settings,
+            [settingGroup.slug]: {
+              ...settings[settingGroup.slug],
+              [setting.slug]: setting.value,
+            },
+          };
+        });
+        return settings;
+      }, {});
 
     const siteTemplateSectionTypes = this.store.selectSnapshot(
       SiteTemplatesState.getCurrentTemplateSectionTypes,
@@ -222,8 +222,8 @@ export class TemplateRenderService {
       siteTemplateSettings.pageLayout &&
       siteTemplateSettings.pageLayout.autoResponsive === 'yes';
 
-    let shopSettings = {};
-    let shopSettingsConfig = {};
+    let shopSettings: SettingsMap = {};
+    let shopSettingsConfig: SettingsConfigMap = {};
 
     if (isShopAvailable) {
       shopSettingsConfig =
@@ -233,19 +233,22 @@ export class TemplateRenderService {
       );
 
       if (shopSettingsState) {
-        shopSettings = shopSettingsState.reduce((settings, settingGroup) => {
-          settingGroup.settings.forEach((setting) => {
-            settings = {
-              ...settings,
-              [settingGroup.slug]: {
-                ...settings[settingGroup.slug],
-                [setting.slug]: setting.value,
-              },
-            };
-          });
+        shopSettings = shopSettingsState.reduce<SettingsMap>(
+          (settings, settingGroup) => {
+            settingGroup.settings.forEach((setting) => {
+              settings = {
+                ...settings,
+                [settingGroup.slug]: {
+                  ...settings[settingGroup.slug],
+                  [setting.slug]: setting.value,
+                },
+              };
+            });
 
-          return settings;
-        }, {});
+            return settings;
+          },
+          {},
+        );
       }
     }
 
@@ -374,7 +377,7 @@ export class TemplateRenderService {
     contentWindow.document.close();
   }
 
-  googleTagManagerNoscriptRender(siteSettings) {
+  googleTagManagerNoscriptRender(siteSettings: SettingsMap) {
     try {
       return this.twigTemplateRenderService.render(
         'Sites/Sections/googleTagManagerNoscript',

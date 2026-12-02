@@ -1,6 +1,18 @@
 import { Injectable } from '@angular/core';
 import { toHtmlAttributes, toImageHtmlAttributes } from '../shared/helpers';
 import { TwigTemplateRenderService } from '../render/twig-template-render.service';
+import { SettingsMap } from '../render/render.types';
+
+/**
+ * A floating banner, gathered from the site's `bannerN_*` settings
+ */
+interface Banner {
+  index: number;
+  image?: string;
+  image_width?: string;
+  image_height?: string;
+  [property: string]: string | number | undefined;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -8,7 +20,7 @@ import { TwigTemplateRenderService } from '../render/twig-template-render.servic
 export class SitesBannersRenderService {
   constructor(private twigTemplateRenderService: TwigTemplateRenderService) {}
 
-  getClassList(banner, isResponsive) {
+  getClassList(banner: Banner, isResponsive: boolean) {
     let classes = ['floating-banner', `banner-${banner.index}`];
 
     if (!isResponsive) {
@@ -19,7 +31,11 @@ export class SitesBannersRenderService {
     return classes.join(' ');
   }
 
-  getStyleList(banner, siteSettings, isResponsive) {
+  getStyleList(
+    banner: Banner,
+    siteSettings: SettingsMap,
+    isResponsive: boolean,
+  ) {
     if (isResponsive) {
       return '';
     }
@@ -36,7 +52,12 @@ export class SitesBannersRenderService {
     return `left:${left}px;top:${top}px`;
   }
 
-  getAttributes(banner, siteSettings, siteSlug, isResponsive) {
+  getAttributes(
+    banner: Banner,
+    siteSettings: SettingsMap,
+    siteSlug: string,
+    isResponsive: boolean,
+  ) {
     return toHtmlAttributes({
       class: this.getClassList(banner, isResponsive),
       style: this.getStyleList(banner, siteSettings, isResponsive),
@@ -46,7 +67,7 @@ export class SitesBannersRenderService {
     });
   }
 
-  getImageAttributes(banner, siteSlug) {
+  getImageAttributes(banner: Banner, siteSlug: string) {
     const width = banner.image_width || null;
     const height = banner.image_height || null;
 
@@ -59,7 +80,11 @@ export class SitesBannersRenderService {
     );
   }
 
-  getViewData(siteSlug, siteSettings, isResponsive) {
+  getViewData(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    isResponsive: boolean,
+  ) {
     const banners = Object.entries(siteSettings.banners)
       .reduce((banners, banner) => {
         const [key, value] = banner;
@@ -72,7 +97,7 @@ export class SitesBannersRenderService {
         };
 
         return banners;
-      }, [])
+      }, [] as Banner[])
       .filter((banner) => banner.image.length > 0)
       .map((banner) => {
         return {
@@ -96,7 +121,7 @@ export class SitesBannersRenderService {
     };
   }
 
-  render(siteSlug, siteSettings, isResponsive) {
+  render(siteSlug: string, siteSettings: SettingsMap, isResponsive: boolean) {
     const viewData = this.getViewData(siteSlug, siteSettings, isResponsive);
 
     try {

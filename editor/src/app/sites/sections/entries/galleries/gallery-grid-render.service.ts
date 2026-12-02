@@ -1,14 +1,20 @@
 import { Injectable } from '@angular/core';
-import { GalleryRenderService } from './gallery-render.service';
+import { GalleryRenderService, GalleryItem } from './gallery-render.service';
+import { SettingsMap } from '../../../../render/render.types';
+import {
+  SectionEntry,
+  SectionEntryGallery,
+  SectionEntryGalleryFile,
+} from '../entries-state/section-entries-state.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class GalleryGridRenderService extends GalleryRenderService {
   override getGalleryClassList(
-    galleryItemsData,
-    galleryType,
-    gridShowCaptions?,
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryType: string,
+    gridShowCaptions?: string,
   ): string[] | string {
     let classes = super.getGalleryClassList(galleryItemsData, galleryType);
 
@@ -18,13 +24,13 @@ export class GalleryGridRenderService extends GalleryRenderService {
   }
 
   getGridViewData(
-    siteSlug,
-    entry,
-    siteSettings,
-    siteTemplateSettings,
-    galleryItemsData,
-    galleryItems,
-    galleryType,
+    siteSlug: string,
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryItems: GalleryItem[],
+    galleryType: string,
   ): { [key: string]: any } {
     galleryItemsData = this.getGalleryItemsData(entry);
     galleryItems = this.generateGalleryItems(
@@ -40,7 +46,7 @@ export class GalleryGridRenderService extends GalleryRenderService {
         ? entry.mediaCacheData['@attributes'].type
         : siteTemplateSettings.entryLayout.defaultGalleryType;
 
-    const attrs =
+    const attrs: Partial<SectionEntryGallery['@attributes']> =
       (entry.mediaCacheData && entry.mediaCacheData['@attributes']) || {};
     const gridShowCaptions = attrs.grid_show_captions || 'yes';
 
@@ -68,7 +74,12 @@ export class GalleryGridRenderService extends GalleryRenderService {
     };
   }
 
-  render(siteSlug, siteSettings, entry, siteTemplateSettings) {
+  render(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    entry: SectionEntry,
+    siteTemplateSettings: SettingsMap,
+  ) {
     if (
       !entry.mediaCacheData ||
       !entry.mediaCacheData.file ||

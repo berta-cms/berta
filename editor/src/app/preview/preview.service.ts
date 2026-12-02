@@ -23,7 +23,9 @@ import {
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { SectionTagsState } from '../sites/sections/tags/section-tags.state';
 import { RerenderService } from '../rerender/rerender.service';
-import { SiteSettingsState } from '../sites/settings/site-settings.state';
+import { SitesSettingsStateModel } from '../sites/settings/site-settings.interface';
+import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
+import { SectionEntriesStateModel } from '../sites/sections/entries/entries-state/section-entries-state.model';
 
 @Injectable({
   providedIn: 'root',
@@ -46,7 +48,7 @@ export class PreviewService {
     this.currentIframe?.contentWindow?.location.reload();
   }
 
-  sync(url, data, method) {
+  sync(url: string, data: { [key: string]: any }, method: string) {
     const urlParts = this.parseSyncUrl(url);
     const urlIdentifier = urlParts.join('/');
 
@@ -69,7 +71,7 @@ export class PreviewService {
           .dispatch(new UpdateSiteSettingsFromSyncAction(data.path, data.value))
           .pipe(
             mergeMap(() => this.store.select((state) => state.siteSettings)),
-            map((state: SiteSettingsState) => {
+            map((state: SitesSettingsStateModel) => {
               const [currentSite, , settingGroupSlug, settingKey] =
                 data.path.split('/');
               const settingGroup = state[currentSite].find(
@@ -99,7 +101,11 @@ export class PreviewService {
         return this.store
           .dispatch(new UpdateSiteSectionFromSyncAction(data.path, data.value))
           .pipe(
-            map((state) => state['siteSections']),
+            map(() =>
+              this.store.selectSnapshot(
+                (state): SiteSectionStateModel[] => state.siteSections,
+              ),
+            ),
             map((state) => {
               const [currentSite, , sectionOrder] = data.path.split('/');
               const siteName = currentSite === '0' ? '' : currentSite;
@@ -147,7 +153,11 @@ export class PreviewService {
               ),
             )
             .pipe(
-              map((state) => state['siteSections']),
+              map(() =>
+                this.store.selectSnapshot(
+                  (state): SiteSectionStateModel[] => state.siteSections,
+                ),
+              ),
               map((state) => {
                 const section = state.find(
                   (_section) =>
@@ -176,7 +186,11 @@ export class PreviewService {
               }),
             )
             .pipe(
-              map((state) => state['sectionEntries']),
+              map(() =>
+                this.store.selectSnapshot(
+                  (state): SectionEntriesStateModel => state.sectionEntries,
+                ),
+              ),
               map((state) => {
                 // Newly created entry is with greatest `id`
                 const entryid = Math.max.apply(
@@ -195,7 +209,11 @@ export class PreviewService {
               new UpdateSectionEntryFromSyncAction(data.path, data.value),
             )
             .pipe(
-              map((state) => state['sectionEntries']),
+              map(() =>
+                this.store.selectSnapshot(
+                  (state): SectionEntriesStateModel => state.sectionEntries,
+                ),
+              ),
               map((state) => {
                 const [currentSiteName, , currentSectionName, entryId] =
                   data.path.split('/');
@@ -257,7 +275,11 @@ export class PreviewService {
               ),
             )
             .pipe(
-              map((state) => state['sectionEntries']),
+              map(() =>
+                this.store.selectSnapshot(
+                  (state): SectionEntriesStateModel => state.sectionEntries,
+                ),
+              ),
               map((state) => {
                 const order = state[data.site]
                   .filter((entry) => entry.sectionName === data.section)
@@ -272,7 +294,7 @@ export class PreviewService {
               }),
             );
         } else if (method === 'DELETE') {
-          return Observable.create((observer) => {
+          return new Observable<void>((observer) => {
             this.store.dispatch(new AppHideLoading());
             this.popupService.showPopup({
               type: 'warn',
@@ -331,7 +353,7 @@ export class PreviewService {
             }),
           );
         }
-        break;
+        return undefined;
 
       case 'sites/sections/entries/move':
         return this.store.dispatch(
@@ -377,7 +399,11 @@ export class PreviewService {
               ),
             )
             .pipe(
-              map((state) => state['sectionEntries']),
+              map(() =>
+                this.store.selectSnapshot(
+                  (state): SectionEntriesStateModel => state.sectionEntries,
+                ),
+              ),
               map((state) => {
                 const entry = state[data.site].find(
                   (_entry) =>
@@ -408,7 +434,7 @@ export class PreviewService {
     this.catchExternalLinks(iframe.contentWindow.document);
   }
 
-  parseSyncUrl(url) {
+  parseSyncUrl(url: string) {
     const parts = url.split('/');
     if (parts.length > 0 && /^https?:$/.test(parts[0])) {
       // http://local.berta.me/_api/v1/sites/sections => ["http:", "", "local.berta.me", "_api", "v1", "sites", "sections"]
@@ -421,7 +447,7 @@ export class PreviewService {
     return parts;
   }
 
-  catchExternalLinks(document) {
+  catchExternalLinks(document: Document) {
     const links = document.getElementsByTagName('a');
 
     Array.from(links).forEach((link) => {

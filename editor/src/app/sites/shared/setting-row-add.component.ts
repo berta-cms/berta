@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 
 import { SettingConfigModel } from '../../shared/interfaces';
+import { SettingUpdate } from './setting.component';
 
 @Component({
   selector: 'berta-setting-row-add',
@@ -49,16 +50,18 @@ export class SettingRowAddComponent implements OnInit {
     });
   }
 
-  updateField(event) {
+  updateField(event: SettingUpdate) {
     this.inputFields[event.field].setting.value = event.value;
   }
 
-  addRow(event) {
+  addRow(event: Event) {
     event.preventDefault();
 
     // Wait for updateField event to complete
     setTimeout(() => {
-      const newRow = Object.keys(this.config).reduce((row, slug) => {
+      const newRow = Object.keys(this.config).reduce<{
+        [slug: string]: string;
+      }>((row, slug) => {
         row[slug] = this.inputFields[slug].setting.value;
         return row;
       }, {});

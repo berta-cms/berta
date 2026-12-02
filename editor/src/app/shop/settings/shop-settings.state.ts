@@ -22,7 +22,7 @@ import {
 import { FileUploadService } from '../../sites/shared/file-upload.service';
 import { ShopStateService } from '../shop-state.service';
 import { AppState } from '../../app-state/app.state';
-import { SettingModel } from '../../shared/interfaces';
+import { SettingModel, SettingsGroupModel } from '../../shared/interfaces';
 import {
   UpdateShopSettingsAction,
   DeleteShopSettingsSiteAction,
@@ -59,36 +59,44 @@ export class ShopSettingsState implements NgxsOnInit {
   }
 
   @Selector([ShopSettingsState.getCurrentSiteSettings])
-  static getCurrentWeightUnit(currentSiteSettings) {
+  static getCurrentWeightUnit(
+    currentSiteSettings: SettingsGroupModel[] | undefined,
+  ): string | undefined {
     if (!currentSiteSettings) {
-      return;
+      return undefined;
     }
     return (
-      currentSiteSettings
+      (currentSiteSettings
         .find((group) => {
           return group.slug === 'group_config';
         })
-        .settings.find((setting) => setting.slug === 'weightUnit').value || ''
+        .settings.find((setting) => setting.slug === 'weightUnit')
+        .value as string) || ''
     );
   }
 
   @Selector([ShopSettingsState.getCurrentSiteSettings])
-  static getCurrentCurrency(currentSiteSettings) {
+  static getCurrentCurrency(
+    currentSiteSettings: SettingsGroupModel[] | undefined,
+  ): string | undefined {
     if (!currentSiteSettings) {
-      return;
+      return undefined;
     }
     return (
-      currentSiteSettings
+      (currentSiteSettings
         .find((group) => {
           return group.slug === 'group_config';
         })
-        .settings.find((setting) => setting.slug === 'currency').value || ''
+        .settings.find((setting) => setting.slug === 'currency')
+        .value as string) || ''
     );
   }
 
   /** Whether the shop makes invoices: turned on, and with the seller details invoices need */
   @Selector([ShopSettingsState.getCurrentSiteSettings])
-  static getCurrentInvoicesEnabled(currentSiteSettings): boolean {
+  static getCurrentInvoicesEnabled(
+    currentSiteSettings: SettingsGroupModel[] | undefined,
+  ): boolean {
     const configSettings =
       currentSiteSettings?.find((group) => group.slug === 'group_config')
         ?.settings ?? [];
@@ -169,7 +177,10 @@ export class ShopSettingsState implements NgxsOnInit {
 
     return (
       data.value instanceof File
-        ? this.fileUploadService.upload(syncURLs.settingsUpload, data)
+        ? this.fileUploadService.upload(syncURLs.settingsUpload, {
+            path: data.path,
+            value: data.value,
+          })
         : this.appStateService.sync(syncURLs.settings, data)
     ).pipe(
       tap((response) => {
@@ -221,7 +232,7 @@ export class ShopSettingsState implements NgxsOnInit {
     action: RenameShopSettingsSiteAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: ShopSettingsModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {
@@ -241,7 +252,7 @@ export class ShopSettingsState implements NgxsOnInit {
     action: DeleteShopSettingsSiteAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: ShopSettingsModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {

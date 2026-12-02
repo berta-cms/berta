@@ -29,7 +29,7 @@ export class ToggleInputComponent {
 
   private activeValues = ['yes', '1', 'enabled'];
 
-  isChecked(value) {
+  isChecked(value: SettingModel['value']) {
     return this.activeValues.some((val) => val === value);
   }
 
@@ -41,16 +41,17 @@ export class ToggleInputComponent {
     return this.values.find((val) => !this.isChecked(val.value)).value;
   }
 
-  onChange($event) {
+  onChange($event: Event) {
+    const checkbox = $event.target as HTMLInputElement;
     let value;
-    if ($event.target.checked) {
+    if (checkbox.checked) {
       value = this.getCheckedValue();
     } else {
       value = this.getUncheckedValue();
     }
 
     if (!this.enabledOnUpdate) {
-      $event.target.disabled = true;
+      checkbox.disabled = true;
       this.disabled = true;
     }
     this.update.emit(value);

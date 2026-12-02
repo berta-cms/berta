@@ -113,10 +113,10 @@ export function stringToCurrency(number: string): string {
  *
  * @param payload object to convert
  */
-export function objectToPathArray(
-  payload: Object,
-): { path: string[]; value: any }[] {
-  const results = [];
+export function objectToPathArray(payload: {
+  [key: string]: any;
+}): { path: string[]; value: any }[] {
+  const results: { path: string[]; value: any }[] = [];
 
   for (const key in payload) {
     if (isPlainObject(payload[key])) {
@@ -158,8 +158,9 @@ export function initSettingConfigGroup(
       let values: SettingConfigModel['values'] = [];
 
       if (isPlainObject(selectValues)) {
-        values = Object.keys(selectValues).map((value) => {
-          return { value: value, title: selectValues[value] };
+        const titles = selectValues as { [value: string]: string };
+        values = Object.keys(titles).map((value) => {
+          return { value: value, title: titles[value] };
         });
       } else if (selectValues instanceof Array) {
         values = selectValues.map((value) => {
@@ -266,17 +267,19 @@ export function getIconFromUrl(url: string) {
 }
 
 /**
- * Converts object of attributes to string of HTML attributes
+ * Converts object of attributes to string of HTML attributes, leaving out
+ * every value that isn't a non-empty string
  */
 export function toHtmlAttributes(attributes: {
-  [key: string]: string;
+  [key: string]: string | number | boolean | null | undefined;
 }): string {
   let html = '';
 
   Object.keys(attributes)
-    .filter(
-      (attribute) => attributes[attribute] && attributes[attribute].length > 0,
-    )
+    .filter((attribute) => {
+      const value = attributes[attribute];
+      return typeof value === 'string' && value.length > 0;
+    })
     .map((attribute) => {
       html += ` ${attribute}="${attributes[attribute]}"`;
     });
@@ -333,7 +336,7 @@ export function getImageItem(
   return attributes;
 }
 
-export function shuffleArray(array) {
+export function shuffleArray<T>(array: T[]) {
   for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const temp = array[i];
@@ -351,7 +354,7 @@ export function getCookie(name: string): string | null {
   return null;
 }
 
-export function formatPrice(price, currency) {
+export function formatPrice(price: string, currency: string) {
   const floatPrice = parseFloat(price);
   if (isNaN(floatPrice)) {
     return '';

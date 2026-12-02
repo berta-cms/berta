@@ -1,14 +1,15 @@
 import { Injectable } from '@angular/core';
 import { SettingsGroupModel } from '../shared/interfaces';
 import { SiteStateModel } from '../sites/sites-state/site-state.model';
+import type { CSSRuleConfig, StyleChange } from './style.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class WhiteTemplateStyleService {
   getCSSList(
-    style,
-    cssList,
+    style: StyleChange,
+    cssList: CSSRuleConfig[],
     site: SiteStateModel,
     templateSettings: SettingsGroupModel[],
   ) {

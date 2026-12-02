@@ -233,11 +233,16 @@ export class ShopRegionalCostsComponent implements OnInit {
       );
   }
 
-  updateRegion(field: string, value, id: number) {
+  updateRegion(field: string, value: string, id: number) {
     this.store.dispatch(new UpdateShopRegionAction(id, { field, value }));
   }
 
-  updateRegionalCost(field: string, value, id: number, cost_id: number) {
+  updateRegionalCost(
+    field: string,
+    value: string,
+    id: number,
+    cost_id: number,
+  ) {
     this.store.dispatch(
       new UpdateShopRegionCostAction(id, cost_id, { field, value }),
     );
@@ -247,7 +252,7 @@ export class ShopRegionalCostsComponent implements OnInit {
     this.store.dispatch(new UpdateInputFocus(isFocused));
   }
 
-  addRegion(event) {
+  addRegion(event: Event) {
     event.preventDefault();
     const data = {
       name: this.newRegion.name,
@@ -261,7 +266,7 @@ export class ShopRegionalCostsComponent implements OnInit {
     });
   }
 
-  deleteRegion(regionId, event) {
+  deleteRegion(regionId: number, event: MouseEvent) {
     this.popupService.showPopup({
       type: 'warn',
       content: 'Are you sure you want to delete this region?',
@@ -271,7 +276,7 @@ export class ShopRegionalCostsComponent implements OnInit {
           type: 'primary',
           label: 'OK',
           callback: (popupService) => {
-            event.target.disabled = true;
+            (event.target as HTMLButtonElement).disabled = true;
             this.store.dispatch(new DeleteShopRegionAction({ id: regionId }));
             popupService.closePopup();
           },
@@ -283,7 +288,7 @@ export class ShopRegionalCostsComponent implements OnInit {
     });
   }
 
-  addCost(id, event) {
+  addCost(id: number, event: Event) {
     event.preventDefault();
     const data = {
       weight: +this.newCost.weight,
@@ -297,7 +302,7 @@ export class ShopRegionalCostsComponent implements OnInit {
     });
   }
 
-  deleteCost(id, regionId, event) {
+  deleteCost(id: number, regionId: number, event: MouseEvent) {
     this.popupService.showPopup({
       type: 'warn',
       content: 'Are you sure you want to delete this cost?',
@@ -307,7 +312,7 @@ export class ShopRegionalCostsComponent implements OnInit {
           type: 'primary',
           label: 'OK',
           callback: (popupService) => {
-            event.target.disabled = true;
+            (event.target as HTMLButtonElement).disabled = true;
             this.store.dispatch(
               new DeleteShopRegionCostAction(regionId, { id: id }),
             );

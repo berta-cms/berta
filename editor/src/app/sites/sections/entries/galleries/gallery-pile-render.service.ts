@@ -1,17 +1,25 @@
 import { Injectable } from '@angular/core';
-import { GalleryRenderService } from './gallery-render.service';
+import { GalleryRenderService, GalleryItem } from './gallery-render.service';
+import { SettingsMap } from '../../../../render/render.types';
+import {
+  SectionEntry,
+  SectionEntryGalleryFile,
+} from '../entries-state/section-entries-state.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class GalleryPileRenderService extends GalleryRenderService {
-  override getGalleryClassList(galleryItemsData, galleryType): string[] | string {
+  override getGalleryClassList(
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryType: string,
+  ): string[] | string {
     let classes = super.getGalleryClassList(galleryItemsData, galleryType);
 
     return (classes as string[]).join(' ');
   }
 
-  getGalleryStyles(galleryItems): string {
+  getGalleryStyles(galleryItems: GalleryItem[]): string {
     if (!galleryItems.length) {
       return null;
     }
@@ -22,13 +30,13 @@ export class GalleryPileRenderService extends GalleryRenderService {
   }
 
   getPileViewData(
-    siteSlug,
-    entry,
-    siteSettings,
-    siteTemplateSettings,
-    galleryItemsData,
-    galleryItems,
-    galleryType,
+    siteSlug: string,
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryItems: GalleryItem[],
+    galleryType: string,
   ): { [key: string]: any } {
     galleryItemsData = this.getGalleryItemsData(entry);
     galleryItems = this.generateGalleryItems(
@@ -64,7 +72,12 @@ export class GalleryPileRenderService extends GalleryRenderService {
     };
   }
 
-  render(siteSlug, siteSettings, entry, siteTemplateSettings) {
+  render(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    entry: SectionEntry,
+    siteTemplateSettings: SettingsMap,
+  ) {
     if (
       !entry.mediaCacheData ||
       !entry.mediaCacheData.file ||

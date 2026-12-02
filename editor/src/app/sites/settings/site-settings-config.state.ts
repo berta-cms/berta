@@ -84,7 +84,7 @@ export class SiteSettingsConfigState implements NgxsOnInit {
     { setState }: StateContext<SiteSettingsConfigStateModel>,
     action: InitSiteSettingsConfigAction,
   ) {
-    const settingGroups = {};
+    const settingGroups: SiteSettingsConfigStateModel = {};
 
     for (const groupSlug in action.payload) {
       settingGroups[groupSlug] = initSettingConfigGroup(

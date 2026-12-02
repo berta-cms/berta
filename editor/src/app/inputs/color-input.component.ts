@@ -53,7 +53,7 @@ export class ColorInputComponent implements OnInit {
     this.inputFocus.emit(true);
   }
 
-  saveColor(value) {
+  saveColor(value: string) {
     this.focus = false;
     this.inputFocus.emit(false);
 
@@ -67,7 +67,7 @@ export class ColorInputComponent implements OnInit {
     }, 200);
   }
 
-  updateField(value) {
+  updateField(value: string) {
     if (value === this.lastValue) {
       return;
     }

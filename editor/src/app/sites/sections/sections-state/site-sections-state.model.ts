@@ -13,6 +13,8 @@ export interface SiteSectionStateModel {
   marked_items_imageselect?: string;
   marked_items_count?: string;
   columns?: string;
+  entryPadding?: string;
+  entryMaxWidth?: string;
   sectionBgColor?: string;
   backgroundVideoRatio?: string;
   mediaCacheData?: {

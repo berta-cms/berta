@@ -18,7 +18,7 @@ import {
 import { Store } from '@ngxs/store';
 
 import { removeXMLInvalidChars } from '../shared/helpers';
-import { UserLogoutAction } from '../user/user.actions';
+import { UserLoginAction, UserLogoutAction } from '../user/user.actions';
 import { AppShowLoading, AppHideLoading } from './app.actions';
 import { PushErrorAction } from '../error-state/error.actions';
 
@@ -239,7 +239,7 @@ export class AppStateService {
     return this.cachedLocaleSettings[language];
   }
 
-  login(data) {
+  login(data: UserLoginAction['payload']) {
     window.localStorage.removeItem('token');
 
     return this.http

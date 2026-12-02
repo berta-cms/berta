@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { toHtmlAttributes } from '../../shared/helpers';
 import { SocialMediaLinksRenderService } from '../social-media-links-render.service';
 import { TwigTemplateRenderService } from '../../render/twig-template-render.service';
+import { SettingsMap } from '../../render/render.types';
+import { AppStateModel } from '../../app-state/app-state.interface';
 
 @Injectable({
   providedIn: 'root',
@@ -62,7 +64,7 @@ export class AdditionalTextRenderService {
     return toHtmlAttributes(attributes);
   }
 
-  getContentAttributes(siteSlug) {
+  getContentAttributes(siteSlug: string) {
     return toHtmlAttributes({
       class: this.EDITABLE_CLASSES.join(' '),
       'data-path': `${siteSlug}/settings/siteTexts/additionalText`,
@@ -70,7 +72,7 @@ export class AdditionalTextRenderService {
     });
   }
 
-  getContent(appState, siteSlug: any, siteSettings: any) {
+  getContent(appState: AppStateModel, siteSlug: any, siteSettings: any) {
     const showSocialMediaButtons =
       siteSettings.socialMediaButtons.socialMediaLocation === 'additionalText';
     if (
@@ -107,7 +109,13 @@ export class AdditionalTextRenderService {
     };
   }
 
-  getViewData(appState, siteSlug, siteSettings, templateName, isResponsive) {
+  getViewData(
+    appState: AppStateModel,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    isResponsive: boolean,
+  ) {
     const wrapperAttributes = this.getWrapperAttributes(
       siteSlug,
       siteSettings,
@@ -123,7 +131,13 @@ export class AdditionalTextRenderService {
     };
   }
 
-  render(appState, siteSlug, siteSettings, templateName, isResponsive) {
+  render(
+    appState: AppStateModel,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    isResponsive: boolean,
+  ) {
     const viewData = this.getViewData(
       appState,
       siteSlug,

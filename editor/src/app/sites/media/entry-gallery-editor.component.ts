@@ -24,6 +24,7 @@ import { SectionEntriesState } from '../sections/entries/entries-state/section-e
 import { SiteSectionStateModel } from '../sections/sections-state/site-sections-state.model';
 import { SitesState } from '../sites-state/sites.state';
 import { SiteSettingsState } from '../settings/site-settings.state';
+import { SettingUpdate } from '../shared/setting.component';
 
 @Component({
   selector: 'berta-entry-gallery-editor',
@@ -589,16 +590,12 @@ export class EntryGalleryEditorComponent implements OnInit {
 
     this.route.paramMap
       .pipe(
-        filter(
-          (p) =>
-            p['params']['section'] !== undefined &&
-            p['params']['entry_id'] !== undefined,
-        ),
+        filter((p) => p.has('section') && p.has('entry_id')),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((params) => {
-        const sectionName = params['params']['section'];
-        const entryId = params['params']['entry_id'];
+        const sectionName = params.get('section');
+        const entryId = params.get('entry_id');
 
         combineLatest([
           this.currentSite$,
@@ -633,7 +630,7 @@ export class EntryGalleryEditorComponent implements OnInit {
     this.fileSelectionSubject$.next(file);
   }
 
-  updateFile(e) {
+  updateFile(e: SettingUpdate) {
     const index = this.currentEntry['mediaCacheData']['file'].findIndex(
       (f) => f === this.selectedFile,
     );
@@ -641,19 +638,19 @@ export class EntryGalleryEditorComponent implements OnInit {
     this.store.dispatch(new UpdateEntryGalleryFileAction(path, e.value));
   }
 
-  updateVideoPosterFile(e) {
+  updateVideoPosterFile(e: SettingUpdate) {
     this.store.dispatch(
       new UpdateEntryGalleryVideoPosterAction(
         this.currentSite.name,
         this.currentEntry.sectionName,
         this.currentEntry.id,
         this.selectedFile['@attributes'].src,
-        e.value,
+        e.value as File,
       ),
     );
   }
 
-  updateGallerySettings(e) {
+  updateGallerySettings(e: SettingUpdate) {
     const path = `${this.currentSite.name}/entry/${this.currentEntry.sectionName}/${this.currentEntry.id}/mediaCacheData/@attributes/${e.field}`;
     this.store.dispatch(new UpdateSectionEntryAction(path, e.value));
   }
@@ -703,7 +700,7 @@ export class EntryGalleryEditorComponent implements OnInit {
     });
   }
 
-  identifyGalleryItem(_, item: SectionEntryGalleryFile) {
+  identifyGalleryItem(_: number, item: SectionEntryGalleryFile) {
     return item['@attributes'].src;
   }
 

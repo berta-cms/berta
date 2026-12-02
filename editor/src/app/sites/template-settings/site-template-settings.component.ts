@@ -18,6 +18,7 @@ import {
 } from '../../shared/interfaces';
 import { PopupService } from '../../popup/popup.service';
 import { AppState } from '../../app-state/app.state';
+import { SettingUpdate } from '../shared/setting.component';
 
 @Component({
   selector: 'berta-site-template-settings',
@@ -87,9 +88,9 @@ export class SiteTemplateSettingsComponent implements OnInit {
       settings: Array<{
         setting: SettingModel;
         config: SettingConfigModel;
-        templateSlug: string;
       }>;
       slug: string;
+      templateSlug: string;
     }>
   >;
   settingUpdate: { [k: string]: boolean } = {};
@@ -139,11 +140,11 @@ export class SiteTemplateSettingsComponent implements OnInit {
        * settingGroups in this step aren't the ones we get from the store,
        * they are virtual objects created in prev step (the map function)
        */
-      scan((prevSettingGroups, settingGroups, templateSlug) => {
+      scan((prevSettingGroups, settingGroups, index) => {
         if (
           !prevSettingGroups ||
           prevSettingGroups.length === 0 ||
-          !templateSlug
+          index === 0
         ) {
           return settingGroups;
         }
@@ -189,8 +190,8 @@ export class SiteTemplateSettingsComponent implements OnInit {
 
     this.route.paramMap.subscribe((params) => {
       this.currentGroup =
-        params['params']['group'] ||
-        (params['params']['group'] === undefined ? this.defaultGroup : '');
+        params.get('group') ||
+        (params.get('group') === null ? this.defaultGroup : '');
     });
   }
 
@@ -209,7 +210,7 @@ export class SiteTemplateSettingsComponent implements OnInit {
       .join('');
   }
 
-  updateSetting(settingGroup: string, updateEvent) {
+  updateSetting(settingGroup: string, updateEvent: SettingUpdate) {
     const data = { [updateEvent.field]: updateEvent.value };
     const currentSiteTemplate = this.store
       .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)

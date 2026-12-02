@@ -35,6 +35,7 @@ import { UserState } from '../user/user.state';
 import { ResetShopAction, InitShopAction } from './shop.actions';
 import { Injectable } from '@angular/core';
 import { AppState } from '../app-state/app.state';
+import { SiteStateModel } from '../sites/sites-state/site-state.model';
 
 const defaultState: ShopModel = {
   sections: [],
@@ -64,7 +65,7 @@ export class ShopState implements NgxsOnInit {
 
   ngxsOnInit({ dispatch }: StateContext<ShopModel>) {
     this.store$
-      .select((state) => state.sites)
+      .select((state): SiteStateModel[] => state.sites)
       .pipe(
         filter((sites) => !!sites && sites.length > 0),
         map((sites) => sites.map((site) => site.name)),

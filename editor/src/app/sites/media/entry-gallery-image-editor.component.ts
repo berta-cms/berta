@@ -21,6 +21,7 @@ import {
   LoadedImage,
 } from 'ngx-image-cropper';
 import { SitesSharedModule } from '../shared/sites-shared.module';
+import { SettingUpdate } from '../shared/setting.component';
 
 @Component({
   selector: 'berta-entry-gallery-image-editor',
@@ -152,16 +153,13 @@ export class EntryGalleryImageEditorComponent implements OnInit {
     this.route.paramMap
       .pipe(
         filter(
-          (p) =>
-            p['params']['section'] !== undefined &&
-            p['params']['entry_id'] !== undefined &&
-            p['params']['image_order'] !== undefined,
+          (p) => p.has('section') && p.has('entry_id') && p.has('image_order'),
         ),
       )
       .subscribe((params) => {
-        this.sectionName = params['params']['section'];
-        this.entryId = params['params']['entry_id'];
-        this.imageOrder = params['params']['image_order'];
+        this.sectionName = params.get('section');
+        this.entryId = params.get('entry_id');
+        this.imageOrder = Number(params.get('image_order'));
 
         this.currentSite$
           .pipe(
@@ -225,8 +223,8 @@ export class EntryGalleryImageEditorComponent implements OnInit {
     this.size = { width: event.width, height: event.height };
   }
 
-  updateSize(e) {
-    let value = parseInt(e.value);
+  updateSize(e: SettingUpdate) {
+    let value = parseInt(e.value as string);
 
     if (isNaN(value) || value < 1) {
       value = 1;

@@ -14,7 +14,7 @@ import {
   SiteTemplatesStateModel,
   TemplateSiteModel,
   SiteTemplatesResponseModel,
-  TemplateModelResponse,
+  TemplateConfResponse,
 } from './site-templates.interface';
 import { AppStateService } from '../../app-state/app-state.service';
 import { SiteSettingsState } from '../settings/site-settings.state';
@@ -36,9 +36,9 @@ export class SiteTemplatesState implements NgxsOnInit {
   static getCurrentTemplate(
     state: SiteTemplatesStateModel,
     templateSlug: string,
-  ) {
+  ): TemplateSiteModel | undefined {
     if (!templateSlug) {
-      return;
+      return undefined;
     }
     return state[templateSlug];
   }
@@ -115,7 +115,7 @@ export class SiteTemplatesState implements NgxsOnInit {
     const siteTemplateState: SiteTemplatesStateModel = {};
 
     for (const templateSlug in action.payload) {
-      const templateSettingGroups: TemplateModelResponse =
+      const templateSettingGroups: TemplateConfResponse =
         action.payload[templateSlug].templateConf;
       siteTemplateState[templateSlug] = {
         templateConf: {},
@@ -129,18 +129,14 @@ export class SiteTemplatesState implements NgxsOnInit {
       }
 
       for (const sectionTypeSlug in action.payload[templateSlug].sectionTypes) {
-        const sectionTypeConfig =
+        const sectionTypeResponse =
           action.payload[templateSlug].sectionTypes[sectionTypeSlug];
+        const { params, ...sectionTypeConfig } = sectionTypeResponse;
 
-        if ('params' in sectionTypeConfig) {
-          siteTemplateState[templateSlug].sectionTypes[sectionTypeSlug] = {
-            ...sectionTypeConfig,
-            params: initSettingConfigGroup(sectionTypeConfig.params),
-          };
-        } else {
-          siteTemplateState[templateSlug].sectionTypes[sectionTypeSlug] =
-            sectionTypeConfig;
-        }
+        siteTemplateState[templateSlug].sectionTypes[sectionTypeSlug] =
+          'params' in sectionTypeResponse
+            ? { ...sectionTypeConfig, params: initSettingConfigGroup(params) }
+            : sectionTypeConfig;
       }
     }
 

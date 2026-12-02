@@ -65,7 +65,7 @@ export class SitesComponent implements OnInit {
     });
   }
 
-  updateComponentFocus(isFocused) {
+  updateComponentFocus(isFocused: boolean) {
     this.store.dispatch(new UpdateInputFocus(isFocused));
   }
 
