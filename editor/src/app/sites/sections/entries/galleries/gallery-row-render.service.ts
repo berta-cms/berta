@@ -8,7 +8,7 @@ import { AppStateModel } from '../../../../app-state/app-state.interface';
 export class GalleryRowRenderService extends GalleryRenderService {
   SPACE_BETWEEN_ITEMS = 12;
 
-  getGalleryClassList(galleryItemsData, galleryType): string[] | string {
+  override getGalleryClassList(galleryItemsData, galleryType): string[] | string {
     let classes = super.getGalleryClassList(galleryItemsData, galleryType);
 
     if (galleryItemsData && galleryItemsData.length === 1) {

@@ -5,7 +5,7 @@ import { GalleryRenderService } from './gallery-render.service';
   providedIn: 'root',
 })
 export class GalleryLinkRenderService extends GalleryRenderService {
-  getGalleryClassList(galleryItemsData, galleryType): string[] | string {
+  override getGalleryClassList(galleryItemsData, galleryType): string[] | string {
     let classes = super.getGalleryClassList(galleryItemsData, galleryType);
 
     if (galleryItemsData.length > 1) {
