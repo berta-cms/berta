@@ -52,7 +52,7 @@ export class ShopStateService {
         tap(() => this.store.dispatch(new AppShowLoading())),
         // `exhaustMap` waits for the first request to complete instead of canceling and starting new ones.
         exhaustMap(([, user]) => {
-          return this.http.get('/_api/v1/plugin/shop', {
+          return this.http.get<APIResponse>('/_api/v1/plugin/shop', {
             headers: { 'X-Authorization': 'Bearer ' + user.token },
             params: site ? { site: site } : {},
           });
