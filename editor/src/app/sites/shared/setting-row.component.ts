@@ -8,13 +8,11 @@ import { PopupService } from '../../../app/popup/popup.service';
   template: `
     <div class="setting">
       <div class="input-row">
-        @for (inputField of inputFields | keyvalue; track inputField) {
+        @for (inputField of inputFields; track inputField) {
           <berta-setting
-            [class.bt-auto-width]="
-              ['icon-readonly'].indexOf(inputField.value.config.format) > -1
-            "
-            [setting]="inputField.value.setting"
-            [config]="inputField.value.config"
+            [class.bt-auto-width]="inputField.config.format === 'icon-readonly'"
+            [setting]="inputField.setting"
+            [config]="inputField.config"
             (update)="updateField($event)"
           ></berta-setting>
         }
@@ -34,7 +32,7 @@ import { PopupService } from '../../../app/popup/popup.service';
   standalone: false,
 })
 export class SettingRowComponent {
-  @Input('inputFields') inputFields: Array<SettingChildModel[]>;
+  @Input('inputFields') inputFields: SettingChildModel[];
 
   @Output() update = new EventEmitter<{
     field: string;

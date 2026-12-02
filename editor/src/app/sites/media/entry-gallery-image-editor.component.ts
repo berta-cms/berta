@@ -111,7 +111,7 @@ import { SitesSharedModule } from '../shared/sites-shared.module';
     <div class="content">
       <div>
         <image-cropper
-          [imageFile]="galleryFileBlob"
+          [imageFile]="galleryImageFile"
           [maintainAspectRatio]="false"
           format="png"
           (imageLoaded)="imageLoaded($event)"
@@ -130,7 +130,7 @@ export class EntryGalleryImageEditorComponent implements OnInit {
   entryId: SectionEntry['id'];
   imageOrder: number;
   galleryFile: SectionEntryGalleryFile;
-  galleryFileBlob: Blob;
+  galleryImageFile: File;
   fileSettingsIsOpen = true;
   cropperIsReady = false;
   canCrop = false;
@@ -195,7 +195,11 @@ export class EntryGalleryImageEditorComponent implements OnInit {
             this.http
               .get(path, { responseType: 'blob' })
               .subscribe((imageBlob) => {
-                this.galleryFileBlob = imageBlob;
+                this.galleryImageFile = new File(
+                  [imageBlob],
+                  this.galleryFile['@attributes'].src,
+                  { type: imageBlob.type },
+                );
               });
           });
       });

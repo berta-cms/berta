@@ -322,7 +322,6 @@ import type { NgsgOrderChange } from 'ng-sortgrid';
           <berta-files-input
             [accept]="'image/*'"
             [label]="'add items'"
-            [disabled]="disabled"
             [errors]="uploadFilesErrors"
             (update)="uploadFiles($event)"
           ></berta-files-input>

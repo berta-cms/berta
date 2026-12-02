@@ -749,8 +749,8 @@ export class AiAssistantComponent implements AfterViewChecked, OnDestroy {
     this.store.dispatch(new SendAiMessageAction(text));
   }
 
-  onEnter(event: KeyboardEvent) {
-    if (!event.shiftKey) {
+  onEnter(event: Event) {
+    if (!(event as KeyboardEvent).shiftKey) {
       event.preventDefault();
       this.send();
     }

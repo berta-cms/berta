@@ -33,7 +33,7 @@ import { SettingConfigModel } from '../../shared/interfaces';
   standalone: false,
 })
 export class SettingRowAddComponent implements OnInit {
-  @Input('config') config: SettingConfigModel;
+  @Input('config') config: SettingConfigModel['children'];
 
   @Output() add = new EventEmitter();
 
