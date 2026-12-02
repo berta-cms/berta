@@ -70,7 +70,7 @@ interface OpenEdit {
   overlayRef: OverlayRef;
   positionStrategy: FlexibleConnectedPositionStrategy;
   legacyHideContainer: HTMLElement | null;
-  suppressLegacyHideClose: (event: Event) => void;
+  suppressLegacyHideClose: (event: MouseEvent) => void;
   // Rich-text overlays use a fixed toolbar-driven size rather than tracking
   // the edited element's own (much smaller) rendered box, so geometry refreshes must reposition
   // without also resetting the overlay back to that box's size.

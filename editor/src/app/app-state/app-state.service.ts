@@ -136,8 +136,8 @@ export class AppStateService {
   }
 
   getAppMetadata() {
-    return this.http.get('/_api/v1/meta').pipe(
-      map((resp: APIResponse) => {
+    return this.http.get<APIResponse>('/_api/v1/meta').pipe(
+      map((resp) => {
         return resp.data;
       }),
     );
@@ -243,13 +243,13 @@ export class AppStateService {
     window.localStorage.removeItem('token');
 
     return this.http
-      .post('/_api/v1/login', {
+      .post<APIResponse>('/_api/v1/login', {
         auth_user: data.username,
         auth_pass: data.password,
         auth_key: data.token,
       })
       .pipe(
-        tap((resp: APIResponse) => {
+        tap((resp) => {
           if (!resp.data.token) {
             throw new Error('Invalid login response!');
           }

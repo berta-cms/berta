@@ -10,6 +10,7 @@
     "noImplicitThis": true,
     "useUnknownInCatchVariables": true,
     "strictBuiltinIteratorReturn": true,
+    "strictFunctionTypes": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": false,
     "noImplicitReturns": true,

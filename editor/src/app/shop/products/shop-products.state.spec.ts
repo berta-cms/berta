@@ -21,7 +21,9 @@ describe('ShopProductsState', () => {
   let state: ShopProductsState;
 
   beforeEach(() => {
-    urls$ = new BehaviorSubject({ products: '/products' });
+    urls$ = new BehaviorSubject<{ [sectionSlug: string]: string }>({
+      products: '/products',
+    });
     sync = jasmine
       .createSpy('sync')
       .and.returnValue(of({ message: '', data: { blog: PRODUCTS } }));
