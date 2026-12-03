@@ -81,8 +81,8 @@ import { SettingUpdate } from '../shared/setting.component';
 })
 export class SiteTemplateSettingsComponent implements OnInit {
   defaultGroup = 'general-font-settings';
-  currentGroup: string;
-  templateSettings$: Observable<
+  currentGroup!: string;
+  templateSettings$!: Observable<
     Array<{
       config: SettingGroupConfigModel['_'];
       settings: Array<{

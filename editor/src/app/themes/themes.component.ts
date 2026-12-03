@@ -65,8 +65,8 @@ import {
   standalone: false,
 })
 export class ThemesComponent implements OnInit {
-  appState: AppStateModel;
-  themes: { name: string; imageSrc: SafeUrl }[];
+  appState!: AppStateModel;
+  themes!: { name: string; imageSrc: SafeUrl }[];
   private destroyRef: DestroyRef;
 
   constructor(

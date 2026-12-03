@@ -173,15 +173,15 @@ export interface SettingUpdate {
   standalone: false,
 })
 export class SettingComponent implements OnInit {
-  @Input('setting') setting: SettingModel;
-  @Input('config') config: SettingConfigModel;
-  @Input() disabled: boolean;
-  @Input() disabledReason: string;
-  @Input() error: string;
+  @Input('setting') setting!: SettingModel;
+  @Input('config') config!: SettingConfigModel;
+  @Input() disabled?: boolean;
+  @Input() disabledReason?: string;
+  @Input() error?: string;
   @Output('update') update = new EventEmitter<SettingUpdate>();
   @Output('emitAction') emitAction = new EventEmitter<{ action: string }>();
 
-  description: SafeHtml;
+  description?: SafeHtml;
 
   /**
    * Array values only occur on settings with children, which are rendered as

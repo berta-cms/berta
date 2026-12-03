@@ -33,14 +33,14 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 })
 export class ColorInputComponent implements OnInit {
   @Input() label?: string;
-  @Input() value: string;
+  @Input() value!: string;
   @Output() update = new EventEmitter();
   @Output() inputFocus = new EventEmitter();
   @Input() enabledOnUpdate?: boolean;
 
   focus = false;
   disabled = false;
-  private lastValue: string;
+  private lastValue!: string;
   private colorIsCancelled = false;
 
   ngOnInit() {

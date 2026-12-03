@@ -29,8 +29,8 @@ export type CSSRuleConfig = NonNullable<SettingConfigModel['css']>[number];
   providedIn: 'root',
 })
 export class StyleService {
-  contextWindow: Window;
-  styleSheet: CSSStyleSheet;
+  contextWindow!: Window;
+  styleSheet!: CSSStyleSheet;
 
   constructor(
     private store: Store,

@@ -54,7 +54,7 @@ export class LongTextInputComponent implements OnInit {
   @Input() value: string | undefined;
   @Output() update = new EventEmitter<string>();
   @Output() inputFocus = new EventEmitter<boolean>();
-  @ViewChild('textarea') textarea: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('textarea') textarea!: ElementRef<HTMLTextAreaElement>;
 
   constructor(public textInputService: TextInputService) {
     afterNextRender(() => {

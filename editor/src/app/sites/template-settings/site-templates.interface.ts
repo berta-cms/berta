@@ -20,10 +20,15 @@ export interface TemplateSiteModel {
   translations: TemplateTranslationsModel;
 }
 
+/**
+ * A template's translations by group; a template may leave out any group.
+ */
 export interface TemplateTranslationsModel {
-  [groupSlug: string]: {
-    [slug: string]: string;
-  };
+  [groupSlug: string]:
+    | {
+        [slug: string]: string;
+      }
+    | undefined;
 }
 
 export interface SiteTemplateSectionTypesModel {

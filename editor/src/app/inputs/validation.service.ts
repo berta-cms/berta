@@ -6,13 +6,13 @@ import { Injectable } from '@angular/core';
  */
 @Injectable()
 export class ValidationService {
-  public value: string;
+  public value!: string;
   public allowBlank: boolean | undefined;
   public cssUnitsRequired: boolean | undefined;
   public validation: string | undefined;
 
-  private ok: boolean;
-  private message: string;
+  private ok!: boolean;
+  private message!: string;
 
   validate(
     value: string,

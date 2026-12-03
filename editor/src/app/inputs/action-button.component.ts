@@ -16,7 +16,7 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 })
 export class ActionButton {
   @Input() label?: string;
-  @Input() action: string;
+  @Input() action!: string;
   @Output() emitAction = new EventEmitter<{ action: string }>();
 
   runAction() {

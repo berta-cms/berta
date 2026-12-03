@@ -120,18 +120,18 @@ import { InlineTextInputComponent } from '../inputs/inline-text-input.component'
   standalone: false,
 })
 export class SiteComponent implements OnInit {
-  @Input('site') site: SiteStateModel;
-  @Input('sites') sites: SiteStateModel[];
+  @Input('site') site!: SiteStateModel;
+  @Input('sites') sites!: SiteStateModel[];
 
   @Output() inputFocus = new EventEmitter();
   @Output() clone = new EventEmitter<void>();
 
-  @ViewChild('titleInput') titleInput: InlineTextInputComponent;
+  @ViewChild('titleInput') titleInput!: InlineTextInputComponent;
 
   currentSiteSlug$: Observable<AppStateModel['site']>;
   dialog = inject(Dialog);
 
-  hostname: string;
+  hostname!: string;
   modificationDisabled: null | true = null;
 
   constructor(

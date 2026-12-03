@@ -21,7 +21,7 @@ import { SettingModel, SettingConfigModel } from '../shared/interfaces';
 })
 export class ToggleInputComponent {
   @Input() label?: string;
-  @Input() value: SettingModel['value'];
+  @Input() value!: SettingModel['value'];
   @Input() values: SettingConfigModel['values'];
   @Input() enabledOnUpdate?: boolean;
   @Output() update = new EventEmitter();

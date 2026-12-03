@@ -171,10 +171,10 @@ import {
 })
 export class ShopRegionalCostsComponent implements OnInit {
   regionalCosts$: Observable<ShopRegion[] | undefined>;
-  weightLabel$: Observable<string>;
-  weightTitle$: Observable<string>;
-  priceLabel$: Observable<string>;
-  priceTitle$: Observable<string>;
+  weightLabel$!: Observable<string>;
+  weightTitle$!: Observable<string>;
+  priceLabel$!: Observable<string>;
+  priceTitle$!: Observable<string>;
   addRegionDisabled = false;
   addCostDisabled = false;
   newRegion = {

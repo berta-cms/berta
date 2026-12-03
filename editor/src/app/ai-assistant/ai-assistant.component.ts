@@ -685,8 +685,8 @@ export class AiAssistantComponent implements AfterViewChecked, OnDestroy {
   isMinimized = false;
   readonly examplePrompts = EXAMPLE_PROMPTS;
 
-  @ViewChild('messagesContainer') private messagesContainer: ElementRef;
-  @ViewChild('inputEl') private inputEl: ElementRef;
+  @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
+  @ViewChild('inputEl') private inputEl!: ElementRef;
 
   private shouldFocus = false;
   private shouldScroll = false;

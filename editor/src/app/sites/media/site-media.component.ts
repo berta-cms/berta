@@ -95,24 +95,24 @@ import { SectionEntry } from '../sections/entries/entries-state/section-entries-
 export class SiteMediaComponent implements OnInit, OnDestroy {
   readonly currentSite$: Observable<SiteStateModel | undefined>;
 
-  sectionsList: {
+  sectionsList!: {
     section: SiteSectionStateModel;
     tags: SectionTag[];
   }[];
 
-  activeNav: {
+  activeNav!: {
     site: string | null;
     section: string | null;
     tag: string | null;
   };
 
-  selectedSections: {
+  selectedSections!: {
     section: SiteSectionStateModel;
     tags: SectionTag[];
     entries: SectionEntry[];
   }[];
   selectedTag: SectionTag | null | undefined;
-  showAllSections: boolean;
+  showAllSections!: boolean;
   private destroy$ = new Subject<void>();
 
   constructor(

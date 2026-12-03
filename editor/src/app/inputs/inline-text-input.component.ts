@@ -61,14 +61,14 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
   standalone: false,
 })
 export class InlineTextInputComponent implements OnInit {
-  @Input() value: string;
-  @Input() placeholder: string;
+  @Input() value!: string;
+  @Input() placeholder!: string;
   @Output() update = new EventEmitter();
   @Output() inputFocus = new EventEmitter();
   @Output() textClick = new EventEmitter();
   focus = false;
 
-  private lastValue: string;
+  private lastValue!: string;
 
   ngOnInit() {
     // Cache the value, so we don't update if nothing changes

@@ -59,14 +59,14 @@ interface IframeLocation {
   standalone: false,
 })
 export class PreviewComponent implements OnInit {
-  previewUrl: SafeUrl;
+  previewUrl!: SafeUrl;
   iframeLocation: IframeLocation = {
     site: undefined,
     section: undefined,
     tag: undefined,
   };
-  styleChangesSubscription: Subscription;
-  shopStyleChangesSubscription: Subscription;
+  styleChangesSubscription!: Subscription;
+  shopStyleChangesSubscription!: Subscription;
 
   constructor(
     private router: Router,

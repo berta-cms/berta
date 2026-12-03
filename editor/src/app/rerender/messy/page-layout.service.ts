@@ -17,8 +17,8 @@ export class PageLayoutService extends MainPageLayoutService {
   private static readonly SELECTORS_FOR_CONTENT_CENTERING_ROW_GALLERY =
     '.bt-responsive.bt-centered-content #pageEntries .xEntry .xGalleryContainer .xGallery .xGalleryItem';
 
-  private pageLayoutSettings: SettingModel[];
-  private entryLayoutSettings: SettingModel[];
+  private pageLayoutSettings!: SettingModel[];
+  private entryLayoutSettings!: SettingModel[];
 
   constructor(private store: Store) {
     super();
