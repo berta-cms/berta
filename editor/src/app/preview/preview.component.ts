@@ -14,7 +14,7 @@ import { PreviewService } from './preview.service';
 import { InlineEditService } from './inline-edit/inline-edit.service';
 import { DragPositionService } from './drag-position/drag-position.service';
 import { SortableService } from './sortable/sortable.service';
-import { AppShowLoading } from '../app-state/app.actions';
+import { AppHideLoading, AppShowLoading } from '../app-state/app.actions';
 import { UserLogoutAction } from '../user/user.actions';
 import { StyleChange, StyleService } from './style.service';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
@@ -253,11 +253,12 @@ export class PreviewComponent implements OnInit {
             return new Promise((resolve, reject) => {
               this.ngZone.run(() => {
                 this.store.dispatch(new AppShowLoading());
-                this.service.sync(url, data, method)!.subscribe({
+                this.service.sync(url, data, method).subscribe({
                   next: (response) => {
                     resolve(response);
                   },
                   error: (err) => {
+                    this.store.dispatch(new AppHideLoading());
                     reject(err);
                   },
                 });
