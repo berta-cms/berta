@@ -140,12 +140,8 @@ export class SiteTemplateSettingsComponent implements OnInit {
        * settingGroups in this step aren't the ones we get from the store,
        * they are virtual objects created in prev step (the map function)
        */
-      scan((prevSettingGroups, settingGroups, index) => {
-        if (
-          !prevSettingGroups ||
-          prevSettingGroups.length === 0 ||
-          index === 0
-        ) {
+      scan((prevSettingGroups, settingGroups) => {
+        if (!prevSettingGroups || prevSettingGroups.length === 0) {
           return settingGroups;
         }
 

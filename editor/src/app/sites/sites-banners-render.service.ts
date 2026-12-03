@@ -98,7 +98,7 @@ export class SitesBannersRenderService {
 
         return banners;
       }, [] as Banner[])
-      .filter((banner) => banner.image.length > 0)
+      .filter((banner) => !!banner.image)
       .map((banner) => {
         return {
           ...banner,
