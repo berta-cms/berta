@@ -23,7 +23,7 @@ export interface StyleChange {
 /**
  * A CSS declaration a setting's config maps its value to
  */
-export type CSSRuleConfig = SettingConfigModel['css'][number];
+export type CSSRuleConfig = NonNullable<SettingConfigModel['css']>[number];
 
 @Injectable({
   providedIn: 'root',
@@ -125,7 +125,7 @@ export class StyleService {
       cssRule.style.setProperty(
         rule.property,
         value,
-        rule.important ? 'important' : null,
+        rule.important ? 'important' : '',
       );
     });
   }
@@ -165,13 +165,16 @@ export class StyleService {
       cssRule.style.setProperty(
         rule.property,
         value,
-        rule.important ? 'important' : null,
+        rule.important ? 'important' : '',
       );
     });
   }
 
-  findOrCreateRule(selector: string, breakpoint: string): CSSStyleRule {
-    let cssMediaRule: CSSMediaRule;
+  findOrCreateRule(
+    selector: string,
+    breakpoint: string | undefined,
+  ): CSSStyleRule {
+    let cssMediaRule: CSSMediaRule | undefined;
     let cssRulesList = this.styleSheet.cssRules;
 
     if (breakpoint) {
@@ -192,7 +195,7 @@ export class StyleService {
         ] as CSSMediaRule;
       }
 
-      cssRulesList = cssMediaRule.cssRules;
+      cssRulesList = cssMediaRule!.cssRules;
     }
 
     const cssRule = Array.prototype.find.call(
@@ -207,9 +210,9 @@ export class StyleService {
     }
 
     if (breakpoint) {
-      cssMediaRule.insertRule(`${selector} {}`, cssMediaRule.cssRules.length);
-      return cssMediaRule.cssRules[
-        cssMediaRule.cssRules.length - 1
+      cssMediaRule!.insertRule(`${selector} {}`, cssMediaRule!.cssRules.length);
+      return cssMediaRule!.cssRules[
+        cssMediaRule!.cssRules.length - 1
       ] as CSSStyleRule;
     } else {
       this.styleSheet.insertRule(
@@ -233,16 +236,16 @@ export class StyleService {
     }
 
     const googleFontSetting = templateSettings
-      .find((g) => g.slug === style.group)
+      .find((g) => g.slug === style.group)!
       .settings.find((s) => s.slug.endsWith('googleFont'));
     const generalFontSetting = templateSettings
-      .find((g) => g.slug === style.group)
+      .find((g) => g.slug === style.group)!
       .settings.find((s) => s.slug.endsWith('fontFamily'));
     if (!googleFontSetting || !googleFontSetting.value) {
       return cssList.map((item) => {
         return {
           ...item,
-          value: generalFontSetting.value as string,
+          value: generalFontSetting!.value as string,
         };
       });
     }

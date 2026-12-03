@@ -73,7 +73,7 @@ export class SitesBannersRenderService {
 
     return (
       toImageHtmlAttributes(siteSlug, {
-        filename: banner.image,
+        filename: banner.image!,
         width,
         height,
       }) + ' loading="lazy"'

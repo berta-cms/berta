@@ -26,19 +26,19 @@ export class PageLayoutService extends MainPageLayoutService {
 
   private getSettingsFromState() {
     this.pageLayoutSettings = this.store
-      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)
-      .find((item) => item.slug === 'pageLayout').settings;
+      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)!
+      .find((item) => item.slug === 'pageLayout')!.settings;
     this.entryLayoutSettings = this.store
-      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)
-      .find((item) => item.slug === 'entryLayout').settings;
+      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)!
+      .find((item) => item.slug === 'entryLayout')!.settings;
   }
 
   override handle(iframe: HTMLIFrameElement, viewData: { [key: string]: any }) {
     this.getSettingsFromState();
 
-    const dom = iframe.contentDocument;
-    const contentContainer = dom.getElementById('contentContainer');
-    const body = dom.getElementById('body');
+    const dom = iframe.contentDocument!;
+    const contentContainer = dom.getElementById('contentContainer')!;
+    const body = dom.getElementById('body')!;
 
     // handle 'Centered layout' setting
     this.handleCenteredPart(iframe, contentContainer, body, viewData);
@@ -62,10 +62,10 @@ export class PageLayoutService extends MainPageLayoutService {
   }
 
   private handleCenteredContent(iframe: HTMLIFrameElement) {
-    const dom = iframe.contentDocument;
-    const allContainer = dom.getElementById('allContainer');
+    const dom = iframe.contentDocument!;
+    const allContainer = dom.getElementById('allContainer')!;
     const isContentCentered =
-      this.pageLayoutSettings.find((s) => s.slug === 'centeredContents')
+      this.pageLayoutSettings.find((s) => s.slug === 'centeredContents')!
         .value === 'yes';
 
     if (isContentCentered) {
@@ -81,7 +81,7 @@ export class PageLayoutService extends MainPageLayoutService {
 
       const spaceBetweenImages = this.entryLayoutSettings.find(
         (s) => s.slug === 'spaceBetweenImages',
-      ).value as string;
+      )!.value as string;
 
       dom
         .querySelectorAll(
@@ -104,13 +104,13 @@ export class PageLayoutService extends MainPageLayoutService {
     body: HTMLElement,
     viewData: { [key: string]: any },
   ) {
-    const dom = iframe.contentDocument;
-    const bottom = dom.getElementById('bottom');
+    const dom = iframe.contentDocument!;
+    const bottom = dom.getElementById('bottom')!;
     const centeredWidth = Number.parseInt(
-      this.pageLayoutSettings.find((s) => s.slug === 'centeredWidth')
+      this.pageLayoutSettings.find((s) => s.slug === 'centeredWidth')!
         .value as string,
     );
-    const screenWidth = iframe.contentWindow.innerWidth - 15;
+    const screenWidth = iframe.contentWindow!.innerWidth - 15;
     const centeringBlockWidth = (screenWidth - centeredWidth) / 2;
 
     // remove old centering elements
@@ -153,7 +153,7 @@ export class PageLayoutService extends MainPageLayoutService {
     action: HandleSiteSettingsChildrenChangesAction,
     viewData: { [key: string]: any },
   ) {
-    const dom = iframe.contentDocument;
+    const dom = iframe.contentDocument!;
 
     // if someone changed 'Show gridlines', 'Grid step' or 'Gridlines color' setting
     if (
@@ -181,7 +181,7 @@ export class PageLayoutService extends MainPageLayoutService {
       return;
     }
 
-    const body = dom.getElementById('body');
+    const body = dom.getElementById('body')!;
     body.insertBefore(
       createEl(dom, 'div', 'xGridBackground', cssText),
       body.firstChild,

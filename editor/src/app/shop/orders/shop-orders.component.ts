@@ -287,8 +287,8 @@ const PAYMENT_METHODS: Record<string, string> = {
   standalone: false,
 })
 export class ShopOrdersComponent implements OnInit, OnDestroy {
-  ordersPage$: Observable<ShopOrdersPage>;
-  currency$: Observable<string>;
+  ordersPage$: Observable<ShopOrdersPage | undefined>;
+  currency$: Observable<string | undefined>;
   invoicesEnabled$: Observable<boolean>;
   readonly loading = new RefreshIndicator();
   private destroyRef = inject(DestroyRef);
@@ -398,7 +398,7 @@ export class ShopOrdersComponent implements OnInit, OnDestroy {
 
   /** Saves the order's invoice PDF. The shop's message is shown when it has none. */
   downloadInvoice(order: { id: number; order_id: string }) {
-    const site = this.store.selectSnapshot(AppState.getSite);
+    const site = this.store.selectSnapshot(AppState.getSite)!;
     const ordersUrl = this.store.selectSnapshot(ShopState.getURLs).orders;
 
     this.invoiceLoadingFor.add(order.id);
@@ -429,7 +429,7 @@ export class ShopOrdersComponent implements OnInit, OnDestroy {
     paypal?: number | null;
   }) {
     return (
-      PAYMENT_METHODS[order.payment_method] ??
+      PAYMENT_METHODS[order.payment_method ?? ''] ??
       (order.paypal ? PAYMENT_METHODS.paypal : PAYMENT_METHODS.bank_transfer)
     );
   }

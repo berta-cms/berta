@@ -21,7 +21,7 @@ export class RerenderService {
   handleRerendering(iframe: HTMLIFrameElement) {
     const templateFullName = this.store.selectSnapshot(
       SiteSettingsState.getCurrentSiteTemplate,
-    );
+    )!;
 
     if (!templateFullName) {
       return;

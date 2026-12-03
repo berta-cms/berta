@@ -77,6 +77,7 @@ export class OrderSectionTagsFromSyncAction {
     public site: string,
     public section: string,
     public tag: string,
-    public value: string,
+    // The tag it goes before; `null` puts it last
+    public value: string | null,
   ) {}
 }

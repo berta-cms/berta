@@ -13,7 +13,10 @@ export class SectionRenderService {
     private socialMediaLinksRenderService: SocialMediaLinksRenderService,
   ) {}
 
-  getCurrentSection(sections: SiteSectionStateModel[], sectionSlug: string) {
+  getCurrentSection(
+    sections: SiteSectionStateModel[],
+    sectionSlug: string | null,
+  ) {
     if (!sections || !sections.length) {
       return null;
     }
@@ -25,7 +28,9 @@ export class SectionRenderService {
     return currentSection;
   }
 
-  getCurrentSectionType(currentSection: SiteSectionStateModel) {
+  getCurrentSectionType(
+    currentSection: SiteSectionStateModel | null | undefined,
+  ) {
     if (
       !currentSection ||
       !currentSection['@attributes'] ||
@@ -38,7 +43,7 @@ export class SectionRenderService {
   }
 
   isResponsive(
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     siteTemplateSettings: SettingsMap,
   ) {
     const isResponsiveTemplate =
@@ -52,7 +57,7 @@ export class SectionRenderService {
     siteTemplateSettings: SettingsMap,
     sections: SiteSectionStateModel[],
     sectionSlug: string,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     const currentSection = this.getCurrentSection(sections, sectionSlug);
     const currentSectionType = this.getCurrentSectionType(currentSection);
@@ -112,12 +117,12 @@ export class SectionRenderService {
   getPageEntriesAttributes(
     sections: SiteSectionStateModel[],
     sectionSlug: string,
-    tagSlug: string,
+    tagSlug: string | null,
   ): ClassAttr {
     const currentSection = this.getCurrentSection(sections, sectionSlug);
     let attributes: ClassAttr = { class: '' };
 
-    let classes = ['xEntriesList', `xSection-${currentSection.name}`];
+    let classes = ['xEntriesList', `xSection-${currentSection!.name}`];
 
     if (tagSlug) {
       classes.push(`xTag-${tagSlug}`);

@@ -227,7 +227,7 @@ describe('ShopCartRenderService', () => {
   }
 
   function settingOf(attributes: string): string {
-    return attributes.match(/siteTexts\/(\w+)"/)[1];
+    return attributes.match(/siteTexts\/(\w+)"/)![1];
   }
 
   it('renders every editable text with its default', () => {

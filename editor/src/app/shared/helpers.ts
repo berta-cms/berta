@@ -1,7 +1,7 @@
 import { set } from 'lodash/fp';
 import {
   SettingConfigModel,
-  SettingConfigGroupResponse,
+  SettingConfigResponse,
   SettingGroupConfigModel,
 } from './interfaces';
 
@@ -14,7 +14,7 @@ import {
  * @returns array with camelCased string parts
  */
 export function splitCamel(camelCasedString: string): Array<string> {
-  return camelCasedString.match(/([a-z]+)|([A-Z][a-z]+)|([A-Z]+(?![a-z]))/g);
+  return camelCasedString.match(/([a-z]+)|([A-Z][a-z]+)|([A-Z]+(?![a-z]))/g)!;
 }
 
 /**
@@ -141,10 +141,11 @@ export function objectToPathArray(payload: {
  * @param settingGroupConfigResponse - setting group configuration from API response
  * @return - setting group where all settings that have select values are updated for the app
  */
-export function initSettingConfigGroup(
-  settingGroupConfigResponse: SettingConfigGroupResponse,
-): SettingGroupConfigModel {
-  const result: SettingGroupConfigModel = {};
+export function initSettingConfigGroup(settingGroupConfigResponse: {
+  [settingSlug: string]: SettingConfigResponse;
+}): SettingGroupConfigModel {
+  // `_`, the group's own config, is filled in below with the settings
+  const result = {} as SettingGroupConfigModel;
 
   for (const settingSlug in settingGroupConfigResponse) {
     if (settingSlug === '_') {
@@ -245,7 +246,7 @@ export function getIconFromUrl(url: string) {
     'spotify',
   ];
 
-  let parsedUrl: URL;
+  let parsedUrl: URL | undefined;
 
   try {
     parsedUrl = new URL(url);

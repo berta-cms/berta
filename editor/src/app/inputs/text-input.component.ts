@@ -106,9 +106,9 @@ export class TextInputComponent implements OnInit {
   @Input() label?: string;
   @Input() tip?: string;
   @Input() name?: string;
-  @Input() title?: string;
+  @Input() title?: string | null;
   @Input() type?: string;
-  @Input() placeholder?: string;
+  @Input() placeholder?: string | null;
   @Input() disabled?: boolean;
   @Input() disabledReason?: string;
   @Input() enabledOnUpdate?: boolean;

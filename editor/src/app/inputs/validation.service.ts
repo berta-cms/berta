@@ -7,18 +7,18 @@ import { Injectable } from '@angular/core';
 @Injectable()
 export class ValidationService {
   public value: string;
-  public allowBlank: boolean;
-  public cssUnitsRequired: boolean;
-  public validation: string;
+  public allowBlank: boolean | undefined;
+  public cssUnitsRequired: boolean | undefined;
+  public validation: string | undefined;
 
   private ok: boolean;
   private message: string;
 
   validate(
     value: string,
-    allowBlank: boolean,
-    cssUnitsRequired: boolean,
-    validation: string,
+    allowBlank: boolean | undefined,
+    cssUnitsRequired: boolean | undefined,
+    validation: string | undefined,
   ) {
     this.value = value.trim();
     this.allowBlank = allowBlank;

@@ -77,14 +77,14 @@ describe('DragPositionService', () => {
     frame.style.width = '1000px';
     frame.style.height = '600px';
     document.body.appendChild(frame);
-    frame.contentDocument.open();
-    frame.contentDocument.write(
+    frame.contentDocument!.open();
+    frame.contentDocument!.write(
       '<!doctype html><html><head><style>' +
         'body{margin:0} .xNgEditableDragXY,.xCreateNewEntry{position:absolute}' +
         '.xFixed{position:fixed} .mess>.xHandle{position:absolute;left:0;top:0;margin-left:-20px}' +
         '</style></head><body></body></html>',
     );
-    frame.contentDocument.close();
+    frame.contentDocument!.close();
     return frame;
   }
 
@@ -94,14 +94,17 @@ describe('DragPositionService', () => {
 
   beforeEach(() => {
     iframe = createIframe();
-    doc = iframe.contentDocument;
+    doc = iframe.contentDocument!;
 
     gridStep = '1';
-    store = jasmine.createSpyObj<Store>('Store', ['dispatch', 'selectSnapshot']);
+    store = jasmine.createSpyObj<Store>('Store', [
+      'dispatch',
+      'selectSnapshot',
+    ]);
     store.selectSnapshot.and.callFake((() => [
       { slug: 'pageLayout', settings: [{ slug: 'gridStep', value: gridStep }] },
     ]) as any);
-    store.dispatch.and.returnValue(of(null));
+    store.dispatch.and.returnValue(of(undefined));
     service = new DragPositionService(store);
   });
 
@@ -224,9 +227,10 @@ describe('DragPositionService', () => {
 
     drag(el('.xHandle'), 5, 10);
 
-    expect(position(doc.querySelectorAll<HTMLElement>('.xEntry')[1])).toEqual(
-      { left: '300px', top: '50px' },
-    );
+    expect(position(doc.querySelectorAll<HTMLElement>('.xEntry')[1])).toEqual({
+      left: '300px',
+      top: '50px',
+    });
     expect(dispatchedActions()[0].positions.length).toBe(1);
   });
 
@@ -368,12 +372,12 @@ describe('DragPositionService', () => {
     iframe.remove();
 
     iframe = createIframe();
-    doc = iframe.contentDocument;
+    doc = iframe.contentDocument!;
     service.attach(iframe);
     doc.body.innerHTML =
       '<h1 class="mess xNgEditableDragXY" style="left:100px;top:40px">Heading</h1>';
-    await nextFrame(iframe.contentWindow);
-    await nextFrame(iframe.contentWindow);
+    await nextFrame(iframe.contentWindow!);
+    await nextFrame(iframe.contentWindow!);
 
     expect(el('h1 > .xHandle')).not.toBeNull();
   });
@@ -408,7 +412,9 @@ describe('DragPositionService', () => {
   });
 
   it('ignores elements that are not draggable', () => {
-    setUp('<div class="xEntry" style="position:absolute"><a class="xEntryMove xHandle">move</a></div>');
+    setUp(
+      '<div class="xEntry" style="position:absolute"><a class="xEntryMove xHandle">move</a></div>',
+    );
 
     drag(el('.xHandle'), 10, 10);
 

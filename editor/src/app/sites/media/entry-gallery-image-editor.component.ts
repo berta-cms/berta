@@ -125,7 +125,7 @@ import { SettingUpdate } from '../shared/setting.component';
   `,
 })
 export class EntryGalleryImageEditorComponent implements OnInit {
-  currentSite$: Observable<SiteStateModel>;
+  currentSite$: Observable<SiteStateModel | undefined>;
   site: SiteStateModel;
   sectionName: SiteSectionStateModel['name'];
   entryId: SectionEntry['id'];
@@ -157,14 +157,15 @@ export class EntryGalleryImageEditorComponent implements OnInit {
         ),
       )
       .subscribe((params) => {
-        this.sectionName = params.get('section');
-        this.entryId = params.get('entry_id');
+        // The filter above lets only routes with these params through
+        this.sectionName = params.get('section')!;
+        this.entryId = params.get('entry_id')!;
         this.imageOrder = Number(params.get('image_order'));
 
         this.currentSite$
           .pipe(
             switchMap((site) => {
-              this.site = site;
+              this.site = site!;
               return this.store
                 .select(SectionEntriesState.getCurrentSiteEntries)
                 .pipe(
@@ -218,8 +219,8 @@ export class EntryGalleryImageEditorComponent implements OnInit {
   imageCropped(event: ImageCroppedEvent) {
     this.imageCroppedEvent = event;
     this.canCrop =
-      event.width !== parseInt(this.galleryFile['@attributes'].width) ||
-      event.height !== parseInt(this.galleryFile['@attributes'].height);
+      event.width !== parseInt(this.galleryFile['@attributes'].width!) ||
+      event.height !== parseInt(this.galleryFile['@attributes'].height!);
     this.size = { width: event.width, height: event.height };
   }
 
@@ -232,24 +233,24 @@ export class EntryGalleryImageEditorComponent implements OnInit {
 
     if (e.field === 'width') {
       const x2 =
-        this.imageCroppedEvent.cropperPosition.x1 +
+        this.imageCroppedEvent!.cropperPosition.x1 +
         value *
-          (this.imageCroppedEvent.cropperPosition.x2 /
-            this.imageCroppedEvent.imagePosition.x2);
+          (this.imageCroppedEvent!.cropperPosition.x2 /
+            this.imageCroppedEvent!.imagePosition.x2);
       this.position = {
-        ...this.imageCroppedEvent.cropperPosition,
+        ...this.imageCroppedEvent!.cropperPosition,
         x2,
       };
     }
 
     if (e.field === 'height') {
       this.position = {
-        ...this.imageCroppedEvent.cropperPosition,
+        ...this.imageCroppedEvent!.cropperPosition,
         y2:
-          this.imageCroppedEvent.cropperPosition.y1 +
+          this.imageCroppedEvent!.cropperPosition.y1 +
           value *
-            (this.imageCroppedEvent.cropperPosition.y2 /
-              this.imageCroppedEvent.imagePosition.y2),
+            (this.imageCroppedEvent!.cropperPosition.y2 /
+              this.imageCroppedEvent!.imagePosition.y2),
       };
     }
   }
@@ -266,10 +267,10 @@ export class EntryGalleryImageEditorComponent implements OnInit {
         this.entryId,
         this.imageOrder.toString(),
         {
-          x: this.imageCroppedEvent.imagePosition.x1,
-          y: this.imageCroppedEvent.imagePosition.y1,
-          width: this.imageCroppedEvent.width,
-          height: this.imageCroppedEvent.height,
+          x: this.imageCroppedEvent!.imagePosition.x1,
+          y: this.imageCroppedEvent!.imagePosition.y1,
+          width: this.imageCroppedEvent!.width,
+          height: this.imageCroppedEvent!.height,
         },
       ),
     );

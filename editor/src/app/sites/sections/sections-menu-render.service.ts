@@ -26,7 +26,7 @@ export class SectionsMenuRenderService {
 
   getSectionClassList(
     section: SiteSectionStateModel,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     templateName: string,
     siteTemplateSettings: SettingsMap,
     isResponsive: boolean,
@@ -112,8 +112,8 @@ export class SectionsMenuRenderService {
   getSubmenuItemClassList(
     section: SiteSectionStateModel,
     tag: SectionTag,
-    currentSection: SiteSectionStateModel,
-    tagSlug: string,
+    currentSection: SiteSectionStateModel | null | undefined,
+    tagSlug: string | null,
   ) {
     let classList = [`xTag-${tag['@attributes'].name}`];
 
@@ -144,9 +144,9 @@ export class SectionsMenuRenderService {
   getSectionTags(
     siteSlug: string,
     tags: { [sectionName: string]: SectionTag[] },
-    tagSlug: string,
+    tagSlug: string | null,
     section: SiteSectionStateModel,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     templateName: string,
     siteTemplateSettings: SettingsMap,
     isResponsive: boolean,
@@ -219,7 +219,7 @@ export class SectionsMenuRenderService {
   getViewData(
     siteSlug: string,
     sections: SiteSectionStateModel[],
-    sectionSlug: string,
+    sectionSlug: string | null,
     templateName: string,
     siteTemplateSettings: SettingsMap,
     sectionTags: SectionTagsInterface[],
@@ -324,11 +324,11 @@ export class SectionsMenuRenderService {
   render(
     siteSlug: string,
     sections: SiteSectionStateModel[],
-    sectionSlug: string,
+    sectionSlug: string | null,
     templateName: string,
     siteTemplateSettings: SettingsMap,
     sectionTags: SectionTagsInterface[],
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     if (!sections) {
       return '';

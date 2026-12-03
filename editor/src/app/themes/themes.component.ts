@@ -103,7 +103,7 @@ export class ThemesComponent implements OnInit {
     this.store
       .dispatch(
         new PreviewThemeSitesAction({
-          site: this.appState.site,
+          site: this.appState.site!,
           theme: theme,
         }),
       )
@@ -138,7 +138,7 @@ export class ThemesComponent implements OnInit {
             this.store
               .dispatch(
                 new ApplyThemeSitesAction({
-                  site: this.appState.site,
+                  site: this.appState.site!,
                   theme: theme,
                 }),
               )

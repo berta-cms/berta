@@ -38,7 +38,7 @@ export function resolveDragPositionActions(updates: PositionUpdate[]): any[] {
         actions.push(action);
       }
 
-      entryActions.get(key).positions.push({ id: entryId, value });
+      entryActions.get(key)!.positions.push({ id: entryId, value });
       return;
     }
 

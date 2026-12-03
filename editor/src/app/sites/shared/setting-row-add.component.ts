@@ -42,10 +42,10 @@ export class SettingRowAddComponent implements OnInit {
 
   ngOnInit() {
     this.inputFields = {};
-    Object.keys(this.config).map((slug) => {
+    Object.keys(this.config!).map((slug) => {
       this.inputFields[slug] = {
-        setting: { slug: slug, value: this.config[slug].default || '' },
-        config: { ...this.config[slug], ...{ enabledOnUpdate: true } },
+        setting: { slug: slug, value: this.config![slug].default || '' },
+        config: { ...this.config![slug], ...{ enabledOnUpdate: true } },
       };
     });
   }
@@ -59,7 +59,7 @@ export class SettingRowAddComponent implements OnInit {
 
     // Wait for updateField event to complete
     setTimeout(() => {
-      const newRow = Object.keys(this.config).reduce<{
+      const newRow = Object.keys(this.config!).reduce<{
         [slug: string]: string;
       }>((row, slug) => {
         row[slug] = this.inputFields[slug].setting.value;

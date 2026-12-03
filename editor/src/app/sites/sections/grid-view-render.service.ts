@@ -15,7 +15,7 @@ export class GridViewRenderService {
   getUrl(
     siteSlug: string,
     currentSection: SiteSectionStateModel,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     let urlParts: string[] = [];
 
@@ -36,9 +36,9 @@ export class GridViewRenderService {
     appState: AppStateModel,
     siteSlug: string,
     currentSection: SiteSectionStateModel,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
-    const items = currentSection.mediaCacheData.file.map((image) => {
+    const items = currentSection.mediaCacheData!.file!.map((image) => {
       return {
         ...image,
         ...{
@@ -57,7 +57,7 @@ export class GridViewRenderService {
     appState: AppStateModel,
     siteSlug: string,
     currentSection: SiteSectionStateModel,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     const items = this.getImageItems(
       appState,
@@ -75,14 +75,14 @@ export class GridViewRenderService {
     templateName: string,
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     if (
       !this.USED_IN_TEMPLATES.includes(templateName) ||
       !currentSection ||
       !currentSection.mediaCacheData ||
-      !currentSection.mediaCacheData.file ||
-      currentSection.mediaCacheData.file.length < 1 ||
+      !currentSection.mediaCacheData!.file! ||
+      currentSection.mediaCacheData!.file!.length < 1 ||
       currentSectionType !== 'grid' ||
       !!getCookie('_berta_grid_view')
     ) {

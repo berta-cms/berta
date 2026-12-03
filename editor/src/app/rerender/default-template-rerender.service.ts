@@ -35,8 +35,8 @@ export class DefaultTemplateRerenderService extends TemplateRerenderService {
   }
 
   handle(iframe: HTMLIFrameElement) {
-    const dom = iframe.contentDocument;
-    const win = iframe.contentWindow;
+    const dom = iframe.contentDocument!;
+    const win = iframe.contentWindow!;
 
     const iframeHardReloadSubscr = this.handleIframeHardReload(win);
 
@@ -77,8 +77,8 @@ export class DefaultTemplateRerenderService extends TemplateRerenderService {
         const viewData = this.renderService.getViewData();
 
         if (action.settingGroup === 'pageLayout') {
-          const body = dom.getElementById('body');
-          const contentContainer = dom.getElementById('contentContainer');
+          const body = dom.getElementById('body')!;
+          const contentContainer = dom.getElementById('contentContainer')!;
 
           if (viewData.isResponsive) {
             body.classList.add('bt-responsive');
@@ -136,7 +136,7 @@ export class DefaultTemplateRerenderService extends TemplateRerenderService {
           case 'landingSectionPageHeadingVisible':
             const viewData = this.renderService.getViewData();
 
-            const siteHeader = dom.getElementById('siteHeader');
+            const siteHeader = dom.getElementById('siteHeader')!;
             siteHeader.innerHTML = '';
 
             if (action.payload.landingSectionPageHeadingVisible === 'no')

@@ -76,7 +76,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
     siteTemplateSettings: SettingsMap,
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    tagSlug: string,
+    tagSlug: string | null,
     isResponsive: boolean,
     isAutoResponsive: boolean,
   ) {
@@ -126,7 +126,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
 
   getPageEntriesClasses(
     currentSection: SiteSectionStateModel,
-    tagSlug: string,
+    tagSlug: string | null,
     isResponsive: boolean,
   ) {
     let classes = [
@@ -156,7 +156,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
     siteSlug: string,
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     if (
       currentSectionType !== 'grid' ||
@@ -199,7 +199,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
         : null,
       class: currentSection.backgroundVideoRatio
         ? currentSection.backgroundVideoRatio
-        : siteTemplateSectionTypes.default.params.backgroundVideoRatio.default,
+        : siteTemplateSectionTypes.default.params!.backgroundVideoRatio.default,
     };
   }
 

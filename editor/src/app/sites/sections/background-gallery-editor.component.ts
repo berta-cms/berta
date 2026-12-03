@@ -295,7 +295,7 @@ import type { NgsgOrderChange } from 'ng-sortgrid';
               class="entry-gallery-item"
               [class.selected]="file === selectedFile"
               ngSortgridItem
-              [ngSortGridItems]="currentSection.mediaCacheData.file"
+              [ngSortGridItems]="currentSection!.mediaCacheData!.file!"
               (sorted)="reorder($event)"
               (click)="onFileClick(file)"
             >
@@ -303,8 +303,8 @@ import type { NgsgOrderChange } from 'ng-sortgrid';
                 <img
                   loading="lazy"
                   draggable="false"
-                  src="{{ currentSite.mediaUrl }}/{{
-                    currentSection.mediafolder
+                  src="{{ currentSite!.mediaUrl }}/{{
+                    currentSection!.mediafolder
                   }}/_smallthumb_{{ file['@attributes'].src }}"
                 />
               </div>
@@ -333,13 +333,13 @@ import type { NgsgOrderChange } from 'ng-sortgrid';
   standalone: false,
 })
 export class BackgroundGalleryEditorComponent implements OnInit {
-  private readonly currentSite$: Observable<SiteStateModel>;
+  private readonly currentSite$: Observable<SiteStateModel | undefined>;
   private readonly destroyRef = inject(DestroyRef);
   private fileSelectionSubject$ = new Subject<SiteSectionBackgroundFile>();
 
-  currentSite: SiteStateModel;
-  currentSection: SiteSectionStateModel;
-  selectedFile: SiteSectionBackgroundFile;
+  currentSite: SiteStateModel | undefined;
+  currentSection: SiteSectionStateModel | undefined;
+  selectedFile: SiteSectionBackgroundFile | null;
   uploadFilesErrors: string[] = [];
   fileSettingsIsOpen: boolean = true;
   gallerySettingsIsOpen: boolean = true;
@@ -393,7 +393,7 @@ export class BackgroundGalleryEditorComponent implements OnInit {
     this.fileSelectionSubject$.next(file);
   }
 
-  setSelectedFile(selectedFile: SiteSectionBackgroundFile = null) {
+  setSelectedFile(selectedFile: SiteSectionBackgroundFile | null = null) {
     if (
       !this.currentSection ||
       !this.currentSection.mediaCacheData ||
@@ -420,7 +420,7 @@ export class BackgroundGalleryEditorComponent implements OnInit {
   }
 
   updateGallerySettings(e: SettingUpdate) {
-    const path = `${this.currentSite.name}/section/${this.currentSection.order}/mediaCacheData/@attributes/${e.field}`;
+    const path = `${this.currentSite!.name}/section/${this.currentSection!.order}/mediaCacheData/@attributes/${e.field}`;
     this.store.dispatch(
       new UpdateSiteSectionByPathAction(path, e.value as string),
     );
@@ -429,18 +429,18 @@ export class BackgroundGalleryEditorComponent implements OnInit {
   updateSectionSettings(e: SettingUpdate) {
     this.store.dispatch(
       new UpdateSiteSectionAction(
-        this.currentSite.name,
-        this.currentSection.order,
+        this.currentSite!.name,
+        this.currentSection!.order,
         { [e.field]: e.value },
       ),
     );
   }
 
   updateFile(e: SettingUpdate) {
-    const index = this.currentSection['mediaCacheData']['file'].findIndex(
+    const index = this.currentSection!['mediaCacheData']!['file']!.findIndex(
       (f) => f === this.selectedFile,
     );
-    const path = `${this.currentSite.name}/section/${this.currentSection.order}/mediaCacheData/file/${index}/${e.field}`;
+    const path = `${this.currentSite!.name}/section/${this.currentSection!.order}/mediaCacheData/file/${index}/${e.field}`;
     this.store.dispatch(
       new UpdateSectionBackgroundFileAction(path, e.value as string),
     );
@@ -452,8 +452,8 @@ export class BackgroundGalleryEditorComponent implements OnInit {
     }
     this.store.dispatch(
       new OrderSiteSectionBackgroundAction(
-        this.currentSite.name,
-        this.currentSection.name,
+        this.currentSite!.name,
+        this.currentSection!.name,
         orderChangeEvent.currentOrder.map((f) => f['@attributes'].src),
       ),
     );
@@ -472,8 +472,8 @@ export class BackgroundGalleryEditorComponent implements OnInit {
           callback: (popupService) => {
             this.store.dispatch(
               new DeleteSiteSectionBackgroundFileAction(
-                this.currentSite.name,
-                this.currentSection.name,
+                this.currentSite!.name,
+                this.currentSection!.name,
                 file,
               ),
             );
@@ -494,8 +494,8 @@ export class BackgroundGalleryEditorComponent implements OnInit {
       this.store
         .dispatch(
           new AddSiteSectionBackgroundFileAction(
-            this.currentSite.name,
-            this.currentSection.name,
+            this.currentSite!.name,
+            this.currentSection!.name,
             file,
           ),
         )

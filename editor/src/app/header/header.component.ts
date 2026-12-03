@@ -21,7 +21,7 @@ import { ToggleAiAssistantAction } from '../ai-assistant/ai-assistant.actions';
         <div class="bt-menu">
           @if (!(isSetup$ | async)) {
             <nav>
-              @if ((user$ | async).features.includes('multisite')) {
+              @if ((user$ | async)!.features.includes('multisite')) {
                 <a
                   [routerLink]="['/multisite']"
                   [routerLinkActive]="'nav-active'"
@@ -53,7 +53,7 @@ import { ToggleAiAssistantAction } from '../ai-assistant/ai-assistant.actions';
                 queryParamsHandling="preserve"
                 >Media</a
               >
-              @if ((user$ | async).features.includes('shop')) {
+              @if ((user$ | async)!.features.includes('shop')) {
                 <a
                   [routerLink]="['/shop']"
                   [routerLinkActive]="'nav-active'"
@@ -64,7 +64,7 @@ import { ToggleAiAssistantAction } from '../ai-assistant/ai-assistant.actions';
               <a href="https://support.berta.me" target="_blank"
                 >Knowledge base</a
               >
-              @if ((user$ | async).features.includes('ai_assistant')) {
+              @if ((user$ | async)!.features.includes('ai_assistant')) {
                 <a
                   href="#"
                   (click)="toggleAiAssistant($event)"

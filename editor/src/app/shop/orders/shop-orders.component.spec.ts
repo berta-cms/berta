@@ -51,15 +51,15 @@ describe('ShopOrdersComponent', () => {
   const orderCards = () =>
     Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.setting'));
   const addNotesButton = (card: HTMLElement) =>
-    card.querySelector<HTMLButtonElement>('.bt-sh-order-add-notes');
-  const notesTextarea = (card: HTMLElement) => card.querySelector('textarea');
+    card.querySelector<HTMLButtonElement>('.bt-sh-order-add-notes')!;
+  const notesTextarea = (card: HTMLElement) => card.querySelector('textarea')!;
   const invoiceButton = (card: HTMLElement) =>
-    card.querySelector<HTMLButtonElement>('.bt-sh-order-download-invoice');
+    card.querySelector<HTMLButtonElement>('.bt-sh-order-download-invoice')!;
   const paymentMethod = (card: HTMLElement) =>
     Array.from(card.querySelectorAll('p'))
-      .find((row) => row.textContent.trim().startsWith('Payment'))
-      .querySelector('span')
-      .textContent.trim();
+      .find((row) => row.textContent!.trim().startsWith('Payment'))!
+      .querySelector('span')!
+      .textContent!.trim();
 
   /** The events a browser fires when the textarea loses focus */
   const leave = (textarea: HTMLTextAreaElement) => {
@@ -241,7 +241,7 @@ describe('ShopOrdersComponent', () => {
     const chip = (title: string) =>
       Array.from<HTMLButtonElement>(
         fixture.nativeElement.querySelectorAll('.bt-sh-orders-filter button'),
-      ).find((button) => button.textContent.trim() === title);
+      ).find((button) => button.textContent!.trim() === title)!;
     const spins = () => refreshButton().classList.contains('bt-loading');
     const fades = () =>
       fixture.nativeElement.classList.contains('bt-sh-orders-loading');

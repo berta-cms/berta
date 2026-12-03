@@ -80,7 +80,7 @@ export class ShopSettingsComponent implements OnInit {
         );
       }),
       map(([settings, config]) => {
-        return settings
+        return settings!
           .filter((settingGroup) => !config[settingGroup.slug]._.invisible)
           .map((settingGroup) => {
             return {

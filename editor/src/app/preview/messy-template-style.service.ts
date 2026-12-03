@@ -159,7 +159,7 @@ export class MessyTemplateStyleService {
     slug: string,
   ) {
     return templateSettings
-      .find((g) => g.slug === group)
-      .settings.find((s) => s.slug === slug).value;
+      .find((g) => g.slug === group)!
+      .settings.find((s) => s.slug === slug)!.value;
   }
 }

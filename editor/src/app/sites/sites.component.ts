@@ -31,7 +31,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
         <berta-site
           cdkDrag
           [site]="site"
-          [sites]="sites$ | async"
+          [sites]="(sites$ | async)!"
           (inputFocus)="updateComponentFocus($event)"
           (clone)="cloneSite(site)"
         ></berta-site>

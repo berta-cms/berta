@@ -54,8 +54,8 @@ const defaultState: ShopSettingsModel = {};
 @Injectable()
 export class ShopSettingsState implements NgxsOnInit {
   @Selector([ShopSettingsState, AppState.getSite])
-  static getCurrentSiteSettings(state: ShopSettingsModel, site: string) {
-    return state[site];
+  static getCurrentSiteSettings(state: ShopSettingsModel, site: string | null) {
+    return site === null ? undefined : state[site];
   }
 
   @Selector([ShopSettingsState.getCurrentSiteSettings])
@@ -69,8 +69,8 @@ export class ShopSettingsState implements NgxsOnInit {
       (currentSiteSettings
         .find((group) => {
           return group.slug === 'group_config';
-        })
-        .settings.find((setting) => setting.slug === 'weightUnit')
+        })!
+        .settings.find((setting) => setting.slug === 'weightUnit')!
         .value as string) || ''
     );
   }
@@ -86,8 +86,8 @@ export class ShopSettingsState implements NgxsOnInit {
       (currentSiteSettings
         .find((group) => {
           return group.slug === 'group_config';
-        })
-        .settings.find((setting) => setting.slug === 'currency')
+        })!
+        .settings.find((setting) => setting.slug === 'currency')!
         .value as string) || ''
     );
   }
@@ -131,7 +131,7 @@ export class ShopSettingsState implements NgxsOnInit {
       .pipe(
         filter(([site, hasFeatureShop]) => site !== null && hasFeatureShop),
         map(([site, , action]) => ({
-          site,
+          site: site!,
           isSwapSitesContentsAction: action !== null,
         })),
         distinct(({ site, isSwapSitesContentsAction }) =>
@@ -168,7 +168,7 @@ export class ShopSettingsState implements NgxsOnInit {
     action: UpdateShopSettingsAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
     const data = {
       path: `${site}/${action.groupSlug}/${action.payload.field}`,

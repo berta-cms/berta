@@ -11,8 +11,8 @@ export class AddSectionEntryFromSyncAction {
     public site: string,
     public section: string,
     public payload: {
-      tag: string;
-      before_entry: string;
+      tag: string | null;
+      before_entry: string | null;
     },
   ) {}
 }
@@ -134,7 +134,8 @@ export class OrderSectionEntriesFromSyncAction {
     public site: string,
     public section: string,
     public entryId: string,
-    public value: string,
+    // The entry it goes before; `null` puts it last
+    public value: string | null,
   ) {}
 }
 

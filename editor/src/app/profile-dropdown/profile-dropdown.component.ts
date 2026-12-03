@@ -10,10 +10,10 @@ import { UserLogoutAction } from '../user/user.actions';
   selector: 'berta-profile-dropdown',
   template: `
     <button type="button" class="bt-profile-anchor">
-      {{ (user$ | async).name }}
+      {{ (user$ | async)!.name }}
     </button>
     <ul>
-      @if (!(user$ | async).profileUrl) {
+      @if (!(user$ | async)!.profileUrl) {
         <li>
           <a
             [routerLink]="['/account']"
@@ -36,9 +36,9 @@ import { UserLogoutAction } from '../user/user.actions';
           </a>
         </li>
       }
-      @if ((user$ | async).profileUrl) {
+      @if ((user$ | async)!.profileUrl) {
         <li>
-          <a href="{{ (user$ | async).profileUrl }}" target="_blank">
+          <a href="{{ (user$ | async)!.profileUrl }}" target="_blank">
             Account
             <svg
               xmlns="http://www.w3.org/2000/svg"

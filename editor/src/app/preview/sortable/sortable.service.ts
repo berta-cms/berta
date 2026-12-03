@@ -48,7 +48,7 @@ interface SortableConfig {
     section: string,
     id: string,
     nextId: string | null,
-  ): unknown;
+  ): object;
 }
 
 const SORTABLES: SortableConfig[] = [
@@ -318,6 +318,8 @@ export class SortableService {
       const container = item?.parentElement;
 
       if (
+        handle &&
+        item &&
         container?.matches(config.container) &&
         !isGhost(item) &&
         config.section(container) !== null &&
@@ -483,7 +485,7 @@ export class SortableService {
   }
 
   private moveGhost({ ghost, pointer, grabOffset }: SortSession) {
-    ghost.style.transform = `translate(${pointer.x - grabOffset.x}px, ${pointer.y - grabOffset.y}px)`;
+    ghost!.style.transform = `translate(${pointer.x - grabOffset.x}px, ${pointer.y - grabOffset.y}px)`;
   }
 
   private onPointerUp(event: PointerEvent) {
@@ -772,8 +774,8 @@ export class SortableService {
     const next = nextItem(item, config.item);
     const action = config.orderAction(
       new URLSearchParams(doc.location.search).get('site') ?? '',
-      config.section(container),
-      config.id(item),
+      config.section(container)!,
+      config.id(item)!,
       next ? config.id(next) : null,
     );
 

@@ -66,7 +66,7 @@ export class SiteSectionsState implements NgxsOnInit {
   @Selector([SiteSectionsState, AppState.getSite])
   static getCurrentSiteSections(
     state: SiteSectionStateModel[],
-    site: string,
+    site: string | null,
   ): SiteSectionStateModel[] {
     return state
       .filter((section) => {
@@ -112,7 +112,7 @@ export class SiteSectionsState implements NgxsOnInit {
     { dispatch }: StateContext<SiteSectionStateModel[]>,
     action: CreateSectionAction,
   ) {
-    const siteName = this.store.selectSnapshot(AppState.getSite);
+    const siteName = this.store.selectSnapshot(AppState.getSite)!;
     const data = {
       name: action.section ? action.section.name : null,
       site: siteName,
@@ -444,7 +444,7 @@ export class SiteSectionsState implements NgxsOnInit {
 
                 const mediaCacheData = {
                   ...section.mediaCacheData,
-                  file: section.mediaCacheData.file.filter(
+                  file: section.mediaCacheData!.file!.filter(
                     (f) => f['@attributes'].src !== response.file,
                   ),
                 };
@@ -668,7 +668,7 @@ export class SiteSectionsState implements NgxsOnInit {
     { getState, setState }: StateContext<SiteSectionStateModel[]>,
     action: ReOrderSiteSectionsAction,
   ) {
-    const siteName = this.store.selectSnapshot(AppState.getSite);
+    const siteName = this.store.selectSnapshot(AppState.getSite)!;
     const sectionsToSort = this.store.selectSnapshot(
       SiteSectionsState.getCurrentSiteSections,
     );

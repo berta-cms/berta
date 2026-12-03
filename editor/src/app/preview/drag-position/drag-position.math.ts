@@ -54,7 +54,8 @@ export function clampGroupDelta(
 
   return starts.reduce(
     (clamped, start) => ({
-      left: start.left >= 0 ? Math.max(clamped.left, -start.left) : clamped.left,
+      left:
+        start.left >= 0 ? Math.max(clamped.left, -start.left) : clamped.left,
       top:
         start.top >= minTop
           ? Math.max(clamped.top, minTop - start.top)

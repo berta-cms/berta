@@ -71,7 +71,7 @@ import { SettingUpdate } from '../shared/setting.component';
                 <berta-setting
                   [setting]="{
                     slug: '@attributes/poster_frame',
-                    value: selectedFile['@attributes']['poster_frame'],
+                    value: selectedFile['@attributes']['poster_frame']!,
                   }"
                   [config]="{
                     title: 'Poster frame',
@@ -88,7 +88,7 @@ import { SettingUpdate } from '../shared/setting.component';
                 <berta-setting
                   [setting]="{
                     slug: '@attributes/autoplay',
-                    value: selectedFile['@attributes']['autoplay'],
+                    value: selectedFile['@attributes']['autoplay']!,
                   }"
                   [config]="{
                     title: 'Autoplay',
@@ -493,8 +493,8 @@ import { SettingUpdate } from '../shared/setting.component';
                   <img
                     loading="lazy"
                     draggable="false"
-                    src="{{ currentSite.mediaUrl }}/{{
-                      currentEntry.mediafolder
+                    src="{{ currentSite!.mediaUrl }}/{{
+                      currentEntry!.mediafolder
                     }}/_smallthumb_{{ file['@attributes'].src }}"
                   />
                 </div>
@@ -504,17 +504,17 @@ import { SettingUpdate } from '../shared/setting.component';
                   <video
                     [attr.poster]="
                       file['@attributes'].poster_frame
-                        ? currentSite.mediaUrl +
+                        ? currentSite!.mediaUrl +
                           '/' +
-                          currentEntry.mediafolder +
+                          currentEntry!.mediafolder +
                           '/' +
                           file['@attributes'].poster_frame
                         : null
                     "
                   >
                     <source
-                      src="{{ currentSite.mediaUrl }}/{{
-                        currentEntry.mediafolder
+                      src="{{ currentSite!.mediaUrl }}/{{
+                        currentEntry!.mediafolder
                       }}/{{ file['@attributes'].src }}"
                       type="video/mp4"
                     />
@@ -555,15 +555,15 @@ import { SettingUpdate } from '../shared/setting.component';
   standalone: false,
 })
 export class EntryGalleryEditorComponent implements OnInit {
-  private readonly currentSite$: Observable<SiteStateModel>;
+  private readonly currentSite$: Observable<SiteStateModel | undefined>;
   private readonly destroyRef = inject(DestroyRef);
   private fileSelectionSubject$ = new Subject<SectionEntryGalleryFile>();
 
-  currentSite: SiteStateModel;
-  currentSection: SiteSectionStateModel;
-  currentEntry: SectionEntry;
+  currentSite: SiteStateModel | undefined;
+  currentSection: SiteSectionStateModel | undefined;
+  currentEntry: SectionEntry | undefined;
   templateName: string;
-  selectedFile: SectionEntryGalleryFile;
+  selectedFile: SectionEntryGalleryFile | null;
   fileSettingsIsOpen: boolean = true;
   gallerySettingsIsOpen: boolean = true;
   uploadFilesErrors: string[] = [];
@@ -618,7 +618,7 @@ export class EntryGalleryEditorComponent implements OnInit {
             this.currentSite = site;
             this.currentSection = section;
             this.currentEntry = entry;
-            this.templateName = template.split('-').shift();
+            this.templateName = template!.split('-').shift()!;
 
             this.setSelectedFile();
           });
@@ -631,31 +631,31 @@ export class EntryGalleryEditorComponent implements OnInit {
   }
 
   updateFile(e: SettingUpdate) {
-    const index = this.currentEntry['mediaCacheData']['file'].findIndex(
+    const index = this.currentEntry!['mediaCacheData']['file'].findIndex(
       (f) => f === this.selectedFile,
     );
-    const path = `${this.currentSite.name}/entry/${this.currentEntry.sectionName}/${this.currentEntry.id}/mediaCacheData/file/${index}/${e.field}`;
+    const path = `${this.currentSite!.name}/entry/${this.currentEntry!.sectionName}/${this.currentEntry!.id}/mediaCacheData/file/${index}/${e.field}`;
     this.store.dispatch(new UpdateEntryGalleryFileAction(path, e.value));
   }
 
   updateVideoPosterFile(e: SettingUpdate) {
     this.store.dispatch(
       new UpdateEntryGalleryVideoPosterAction(
-        this.currentSite.name,
-        this.currentEntry.sectionName,
-        this.currentEntry.id,
-        this.selectedFile['@attributes'].src,
+        this.currentSite!.name,
+        this.currentEntry!.sectionName,
+        this.currentEntry!.id,
+        this.selectedFile!['@attributes'].src,
         e.value as File,
       ),
     );
   }
 
   updateGallerySettings(e: SettingUpdate) {
-    const path = `${this.currentSite.name}/entry/${this.currentEntry.sectionName}/${this.currentEntry.id}/mediaCacheData/@attributes/${e.field}`;
+    const path = `${this.currentSite!.name}/entry/${this.currentEntry!.sectionName}/${this.currentEntry!.id}/mediaCacheData/@attributes/${e.field}`;
     this.store.dispatch(new UpdateSectionEntryAction(path, e.value));
   }
 
-  setSelectedFile(selectedFile: SectionEntryGalleryFile = null) {
+  setSelectedFile(selectedFile: SectionEntryGalleryFile | null = null) {
     const file = this.currentEntry?.mediaCacheData?.file;
     if (!file || file.length === 0) {
       this.selectedFile = null;
@@ -664,7 +664,7 @@ export class EntryGalleryEditorComponent implements OnInit {
 
     const lookupFile = selectedFile || this.selectedFile;
     if (lookupFile) {
-      const selectedFile = this.currentEntry.mediaCacheData.file.find(
+      const selectedFile = this.currentEntry!.mediaCacheData.file.find(
         (f) => f['@attributes'].src === lookupFile['@attributes'].src,
       );
 
@@ -674,7 +674,7 @@ export class EntryGalleryEditorComponent implements OnInit {
       }
     }
 
-    this.selectedFile = this.currentEntry.mediaCacheData.file[0];
+    this.selectedFile = this.currentEntry!.mediaCacheData.file[0];
   }
 
   uploadFiles(files: File[]) {
@@ -684,9 +684,9 @@ export class EntryGalleryEditorComponent implements OnInit {
       this.store
         .dispatch(
           new AddEntryGalleryFileAction(
-            this.currentSite.name,
-            this.currentEntry.sectionName,
-            this.currentEntry.id,
+            this.currentSite!.name,
+            this.currentEntry!.sectionName,
+            this.currentEntry!.id,
             file,
           ),
         )
@@ -710,9 +710,9 @@ export class EntryGalleryEditorComponent implements OnInit {
     }
     this.store.dispatch(
       new OrderEntryGalleryFilesAction(
-        this.currentSite.name,
-        this.currentEntry.sectionName,
-        this.currentEntry.id,
+        this.currentSite!.name,
+        this.currentEntry!.sectionName,
+        this.currentEntry!.id,
         orderChangeEvent.currentOrder.map((f) => f['@attributes'].src),
       ),
     );
@@ -720,10 +720,10 @@ export class EntryGalleryEditorComponent implements OnInit {
 
   openCropItemPage(event: MouseEvent, fileName: string) {
     event.stopPropagation();
-    const image_order = this.currentEntry.mediaCacheData.file.findIndex(
+    const image_order = this.currentEntry!.mediaCacheData.file.findIndex(
       (file) => file['@attributes'].src === fileName,
     );
-    const url = `/media/image/${this.currentEntry.sectionName}/${this.currentEntry.id}/${image_order}`;
+    const url = `/media/image/${this.currentEntry!.sectionName}/${this.currentEntry!.id}/${image_order}`;
     this.router.navigate([url], { queryParamsHandling: 'preserve' });
   }
 
@@ -740,9 +740,9 @@ export class EntryGalleryEditorComponent implements OnInit {
           callback: (popupService) => {
             this.store.dispatch(
               new DeleteEntryGalleryFileAction(
-                this.currentSite.name,
-                this.currentEntry.sectionName,
-                this.currentEntry.id,
+                this.currentSite!.name,
+                this.currentEntry!.sectionName,
+                this.currentEntry!.id,
                 file,
               ),
             );

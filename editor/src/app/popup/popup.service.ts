@@ -6,7 +6,7 @@ import { PopupState } from './popup.interface';
   providedIn: 'root',
 })
 export class PopupService {
-  popupState$: BehaviorSubject<PopupState | null> = new BehaviorSubject(null);
+  popupState$ = new BehaviorSubject<PopupState | null>(null);
 
   /** @example
    * In a component import the popup service, then you can ues it like so:

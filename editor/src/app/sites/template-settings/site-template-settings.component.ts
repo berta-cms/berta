@@ -90,7 +90,7 @@ export class SiteTemplateSettingsComponent implements OnInit {
         config: SettingConfigModel;
       }>;
       slug: string;
-      templateSlug: string;
+      templateSlug: string | undefined;
     }>
   >;
   settingUpdate: { [k: string]: boolean } = {};
@@ -112,14 +112,18 @@ export class SiteTemplateSettingsComponent implements OnInit {
     ]).pipe(
       filter(
         ([settings, config]) =>
-          settings &&
-          settings.length > 0 &&
-          config &&
-          Object.keys(config).length > 0,
+          !!(
+            settings &&
+            settings.length > 0 &&
+            config &&
+            Object.keys(config).length > 0
+          ),
       ),
-      map(([settings, config, templateSlug]) => {
-        return settings
-          .filter((settingGroup) => !config[settingGroup.slug]._.invisible)
+      map(([settings, loadedConfig, templateSlug]) => {
+        // The filter above lets only loaded settings and config through
+        const config = loadedConfig!;
+        return settings!
+          .filter((settingGroup) => !config[settingGroup.slug]._!.invisible)
           .map((settingGroup) => {
             return {
               settings: settingGroup.settings
@@ -209,7 +213,7 @@ export class SiteTemplateSettingsComponent implements OnInit {
   updateSetting(settingGroup: string, updateEvent: SettingUpdate) {
     const data = { [updateEvent.field]: updateEvent.value };
     const currentSiteTemplate = this.store
-      .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)
+      .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)!
       .split('-')
       .shift();
     this.settingError[`${settingGroup}:${updateEvent.field}`] = '';
@@ -267,10 +271,10 @@ export class SiteTemplateSettingsComponent implements OnInit {
           type: 'primary',
           label: 'OK',
           callback: (popupService) => {
-            const currentSite = this.store.selectSnapshot(AppState.getSite);
+            const currentSite = this.store.selectSnapshot(AppState.getSite)!;
             const currentSiteTemplate = this.store.selectSnapshot(
               SiteSettingsState.getCurrentSiteTemplate,
-            );
+            )!;
 
             this.store.dispatch(
               new ResetToDefaultsSiteTemplateSettingsAction(

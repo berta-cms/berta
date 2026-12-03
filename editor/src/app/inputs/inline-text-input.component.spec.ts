@@ -29,8 +29,8 @@ describe('InlineTextInputComponent', () => {
     fixture.componentRef.setInput('placeholder', 'Type a title');
     fixture.detectChanges();
 
-    const text = element.querySelector('.input-placeholder');
-    expect(text.textContent.trim()).toBe('Work');
+    const text = element.querySelector('.input-placeholder')!;
+    expect(text.textContent!.trim()).toBe('Work');
     expect(text.classList).not.toContain('is-empty');
   });
 
@@ -39,8 +39,8 @@ describe('InlineTextInputComponent', () => {
     fixture.componentRef.setInput('placeholder', 'Type a title');
     fixture.detectChanges();
 
-    const text = element.querySelector('.input-placeholder');
-    expect(text.textContent.trim()).toBe('Type a title');
+    const text = element.querySelector('.input-placeholder')!;
+    expect(text.textContent!.trim()).toBe('Type a title');
     expect(text.classList).toContain('is-empty');
   });
 
@@ -48,9 +48,9 @@ describe('InlineTextInputComponent', () => {
     fixture.componentRef.setInput('value', '');
     fixture.detectChanges();
 
-    expect(element.querySelector('.input-placeholder').textContent.trim()).toBe(
-      '...',
-    );
+    expect(
+      element.querySelector('.input-placeholder')!.textContent!.trim(),
+    ).toBe('...');
   });
 
   it('opens a focused input with the placeholder on startEditing', () => {
@@ -61,7 +61,7 @@ describe('InlineTextInputComponent', () => {
     component.startEditing();
     fixture.detectChanges();
 
-    const input = element.querySelector('input');
+    const input = element.querySelector('input')!;
     expect(input).not.toBeNull();
     expect(input.placeholder).toBe('Type a title');
     expect(document.activeElement).toBe(input);

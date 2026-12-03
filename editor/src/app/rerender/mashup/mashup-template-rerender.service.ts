@@ -36,8 +36,8 @@ export class MashupTemplateRerenderService extends TemplateRerenderService {
   }
 
   handle(iframe: HTMLIFrameElement) {
-    const dom = iframe.contentDocument;
-    const win = iframe.contentWindow;
+    const dom = iframe.contentDocument!;
+    const win = iframe.contentWindow!;
 
     const iframeHardReloadSubscr = this.handleIframeHardReload(win);
 

@@ -372,7 +372,10 @@ export class DragPositionService {
   private save(session: DragSession) {
     const doc = session.root.ownerDocument;
     const win = doc.defaultView;
-    const offset = centeringOffset(win, doc.getElementById('contentContainer'));
+    const offset = centeringOffset(
+      win!,
+      doc.getElementById('contentContainer'),
+    );
     // A detached element (replaced by a rerender mid-drag) has no
     // computed position left to save.
     const changed = session.items.filter(({ el, start }) => {
@@ -389,7 +392,7 @@ export class DragPositionService {
     }
 
     const updates: PositionUpdate[] = changed.map(({ el }) => ({
-      path: el.dataset['path'],
+      path: el.dataset['path']!,
       value: toSavedValue(
         this.readPosition(el, doc),
         offset,
@@ -438,7 +441,7 @@ export class DragPositionService {
    * via `right`/`bottom` or not placed at all (`auto`).
    */
   private readPosition(el: HTMLElement, doc: Document): Position {
-    const computed = doc.defaultView.getComputedStyle(el);
+    const computed = doc.defaultView!.getComputedStyle(el);
 
     return {
       left: Math.round(parseFloat(computed.left)) || 0,
@@ -578,15 +581,13 @@ export class DragPositionService {
    * in the entry toolbar), most other elements get a plain one added here.
    */
   private ensureHandles(doc: Document) {
-    doc
-      .querySelectorAll<HTMLElement>(`.${DRAGGABLE_CLASS}`)
-      .forEach((el) => {
-        if (!el.querySelector(`.${HANDLE_CLASS}`)) {
-          const handle = doc.createElement('div');
-          handle.className = HANDLE_CLASS;
-          el.appendChild(handle);
-        }
-      });
+    doc.querySelectorAll<HTMLElement>(`.${DRAGGABLE_CLASS}`).forEach((el) => {
+      if (!el.querySelector(`.${HANDLE_CLASS}`)) {
+        const handle = doc.createElement('div');
+        handle.className = HANDLE_CLASS;
+        el.appendChild(handle);
+      }
+    });
   }
 
   /**

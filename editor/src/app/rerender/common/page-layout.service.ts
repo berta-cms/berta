@@ -6,11 +6,11 @@ import { notifyEntriesRerendered, replaceContent } from '../utilities/content';
 })
 export class PageLayoutService {
   handle(iframe: HTMLIFrameElement, viewData: { [key: string]: any }) {
-    const dom = iframe.contentDocument;
+    const dom = iframe.contentDocument!;
 
-    const allContainer = dom.getElementById('allContainer');
-    const mainColumn = dom.getElementById('mainColumn');
-    const sideColumn = dom.getElementById('sideColumn');
+    const allContainer = dom.getElementById('allContainer')!;
+    const mainColumn = dom.getElementById('mainColumn')!;
+    const sideColumn = dom.getElementById('sideColumn')!;
 
     if (viewData.isCenteredPageLayout) {
       allContainer.classList.add('xCentered');
@@ -42,8 +42,8 @@ export class PageLayoutService {
     mainColumn: HTMLElement,
     viewData: { [key: string]: any },
   ) {
-    const body = dom.getElementById('body');
-    const contentContainer = dom.getElementById('contentContainer');
+    const body = dom.getElementById('body')!;
+    const contentContainer = dom.getElementById('contentContainer')!;
 
     if (viewData.isResponsive) {
       body.classList.add('bt-responsive');
@@ -64,7 +64,7 @@ export class PageLayoutService {
 
       // if we change 'Page layout' => 'How far content is from page top?'
       mainColumn.removeAttribute('data-paddingtop');
-      mainColumn.style.paddingTop = null;
+      mainColumn.style.paddingTop = '';
     }
   }
 

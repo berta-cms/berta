@@ -87,7 +87,7 @@ describe('ServerRequirementsComponent', () => {
     expect(
       element.querySelector('.server-requirements-overlay'),
     ).not.toBeNull();
-    expect(element.querySelector('h2').textContent).toContain('Take action!');
+    expect(element.querySelector('h2')!.textContent).toContain('Take action!');
     expect(element.querySelectorAll('li.fail').length).toBe(1);
     expect(element.querySelectorAll('li.warning').length).toBe(1);
     expect(buttonLabels()).toEqual(['Check again']);

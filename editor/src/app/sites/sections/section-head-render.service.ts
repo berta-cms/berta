@@ -3,7 +3,7 @@ import { TwigTemplateRenderService } from '../../render/twig-template-render.ser
 import { AppStateModel } from '../../app-state/app-state.interface';
 import { UserStateModel } from '../../user/user.state.model';
 import { SettingsConfigMap, SettingsMap } from '../../render/render.types';
-import { SettingGroupConfigModel } from '../../shared/interfaces';
+import { SettingConfigModel } from '../../shared/interfaces';
 import { SiteTemplateSectionTypesModel } from '../template-settings/site-templates.interface';
 import { SiteSectionStateModel } from './sections-state/site-sections-state.model';
 
@@ -16,7 +16,7 @@ export class SectionHeadRenderService {
   getViewData(
     appState: AppStateModel,
     siteSlug: string,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     currentSectionType: string,
     siteSettings: SettingsMap,
     templateName: string,
@@ -27,7 +27,7 @@ export class SectionHeadRenderService {
     isResponsive: boolean,
     isAutoResponsive: boolean,
     user: UserStateModel,
-    siteTemplateConfig: SettingsConfigMap,
+    siteTemplateConfig: SettingsConfigMap | undefined,
     shopSettingsConfig: SettingsConfigMap,
   ) {
     // skip some template variables, no need for them in editor
@@ -81,7 +81,7 @@ export class SectionHeadRenderService {
     appState: AppStateModel,
     siteSlug: string,
     siteSettings: SettingsMap,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     siteTemplateSettings: SettingsMap,
     siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
     templateName: string,
@@ -90,7 +90,7 @@ export class SectionHeadRenderService {
     shopSettings: SettingsMap,
     isResponsive: boolean,
     isAutoResponsive: boolean,
-    siteTemplateConfig: SettingsConfigMap,
+    siteTemplateConfig: SettingsConfigMap | undefined,
     shopSettingsConfig: SettingsConfigMap,
   ) {
     const googleWebFonts: string[] = [];
@@ -250,7 +250,7 @@ export class SectionHeadRenderService {
    */
   withDefaults(
     values: SettingsMap[string] = {},
-    settingsConfig: SettingGroupConfigModel = {},
+    settingsConfig: { [settingSlug: string]: SettingConfigModel } = {},
   ) {
     return Object.fromEntries(
       Object.entries(values).map(([slug, value]) => [
@@ -285,7 +285,7 @@ export class SectionHeadRenderService {
     appState: AppStateModel,
     siteSlug: string,
     siteSettings: SettingsMap,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     templateName: string,
     isShopAvailable: boolean,
   ) {
@@ -354,7 +354,7 @@ export class SectionHeadRenderService {
   render(
     appState: AppStateModel,
     siteSlug: string,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     currentSectionType: string,
     siteSettings: SettingsMap,
     templateName: string,
@@ -365,7 +365,7 @@ export class SectionHeadRenderService {
     isResponsive: boolean,
     isAutoResponsive: boolean,
     user: UserStateModel,
-    siteTemplateConfig: SettingsConfigMap,
+    siteTemplateConfig: SettingsConfigMap | undefined,
     shopSettingsConfig: SettingsConfigMap,
   ) {
     const viewData = this.getViewData(

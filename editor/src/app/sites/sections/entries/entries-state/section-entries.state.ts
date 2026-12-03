@@ -60,9 +60,9 @@ export class SectionEntriesState implements NgxsOnInit {
   @Selector([SectionEntriesState, AppState.getSite])
   static getCurrentSiteEntries(
     state: SectionEntriesStateModel,
-    site: string,
+    site: string | null,
   ): SectionEntry[] {
-    const entries = state[site] || [];
+    const entries = (site !== null && state[site]) || [];
     return entries;
   }
 
@@ -189,7 +189,7 @@ export class SectionEntriesState implements NgxsOnInit {
               (entry) =>
                 entry.sectionName === action.currentSection &&
                 entry.id === action.entryId,
-            );
+            )!;
 
             patchState({
               [action.site]: [
@@ -620,7 +620,7 @@ export class SectionEntriesState implements NgxsOnInit {
     const deletedEntry = entriesList.find(
       (entry) =>
         entry.id === action.entryId && entry.sectionName === action.section,
-    );
+    )!;
 
     return this.appStateService
       .sync(
@@ -643,7 +643,7 @@ export class SectionEntriesState implements NgxsOnInit {
               (entry) =>
                 entry.sectionName === action.section &&
                 entry.id === action.entryId,
-            );
+            )!;
 
             patchState({
               [action.site]: currentState[action.site]

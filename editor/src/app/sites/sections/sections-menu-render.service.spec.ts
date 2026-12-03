@@ -23,7 +23,7 @@ describe('SectionsMenuRenderService', () => {
 
   beforeEach(() => {
     service = new SectionsMenuRenderService(
-      new SectionRenderService(null),
+      new SectionRenderService(null!),
       null as unknown as TwigTemplateRenderService,
     );
   });

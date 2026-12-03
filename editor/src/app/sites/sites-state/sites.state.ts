@@ -67,7 +67,7 @@ import { Injectable } from '@angular/core';
 @Injectable()
 export class SitesState implements NgxsOnInit {
   @Selector([SitesState, AppState.getSite])
-  static getCurrentSite(sites: SiteStateModel[], siteSlug: string) {
+  static getCurrentSite(sites: SiteStateModel[], siteSlug: string | null) {
     return sites.find((site) => site.name === siteSlug);
   }
 

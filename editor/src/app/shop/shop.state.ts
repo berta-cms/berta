@@ -72,15 +72,18 @@ export class ShopState implements NgxsOnInit {
         pairwise(),
         map(([prevSiteNames, siteNames]) => {
           let leftOverPrevSiteNames = prevSiteNames;
-          const newSiteName = siteNames.reduce((_newSiteName, siteName) => {
-            if (leftOverPrevSiteNames.indexOf(siteName) === -1) {
-              return siteName;
-            }
-            leftOverPrevSiteNames = leftOverPrevSiteNames.filter(
-              (sn) => sn !== siteName,
-            );
-            return _newSiteName;
-          }, null);
+          const newSiteName = siteNames.reduce<string | null>(
+            (_newSiteName, siteName) => {
+              if (leftOverPrevSiteNames.indexOf(siteName) === -1) {
+                return siteName;
+              }
+              leftOverPrevSiteNames = leftOverPrevSiteNames.filter(
+                (sn) => sn !== siteName,
+              );
+              return _newSiteName;
+            },
+            null,
+          );
 
           return [leftOverPrevSiteNames[0], newSiteName];
         }),

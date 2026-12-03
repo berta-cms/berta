@@ -48,7 +48,7 @@ export class SiteSettingsState implements NgxsOnInit {
   @Selector([SiteSettingsState, AppState.getSite])
   static getCurrentSiteSettings(
     siteSettings: SitesSettingsStateModel,
-    siteSlug: string,
+    siteSlug: string | null,
   ) {
     if (!siteSettings || siteSlug === null) {
       return undefined;
@@ -154,7 +154,7 @@ export class SiteSettingsState implements NgxsOnInit {
     { getState, patchState, dispatch }: StateContext<SitesSettingsStateModel>,
     action: UpdateSiteSettingsAction,
   ) {
-    const currentSite = this.store.selectSnapshot(AppState.getSite);
+    const currentSite = this.store.selectSnapshot(AppState.getSite)!;
     const settingKey = Object.keys(action.payload)[0];
     const data = {
       path: currentSite + '/settings/' + action.settingGroup + '/' + settingKey,
@@ -285,7 +285,7 @@ export class SiteSettingsState implements NgxsOnInit {
     { getState, patchState, dispatch }: StateContext<SitesSettingsStateModel>,
     action: AddSiteSettingChildrenAction,
   ) {
-    const currentSite = this.store.selectSnapshot(AppState.getSite);
+    const currentSite = this.store.selectSnapshot(AppState.getSite)!;
     const settingKey = action.slug;
     const data = {
       path: currentSite + '/settings/' + action.settingGroup + '/' + settingKey,
@@ -344,7 +344,7 @@ export class SiteSettingsState implements NgxsOnInit {
     { getState, patchState, dispatch }: StateContext<SitesSettingsStateModel>,
     action: DeleteSiteSettingChildrenAction,
   ) {
-    const currentSite = this.store.selectSnapshot(AppState.getSite);
+    const currentSite = this.store.selectSnapshot(AppState.getSite)!;
     const settingKey = action.slug;
     const data = {
       path: currentSite + '/settings/' + action.settingGroup + '/' + settingKey,
@@ -396,7 +396,7 @@ export class SiteSettingsState implements NgxsOnInit {
     { getState, patchState, dispatch }: StateContext<SitesSettingsStateModel>,
     action: UpdateSiteSettingChildrenAction,
   ) {
-    const currentSite = this.store.selectSnapshot(AppState.getSite);
+    const currentSite = this.store.selectSnapshot(AppState.getSite)!;
     const settingSlug = action.slug;
     const childParentSlug = settingSlug.substr(0, settingSlug.length - 1);
     const childSlug = Object.keys(action.payload)[0];

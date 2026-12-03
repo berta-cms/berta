@@ -9,8 +9,8 @@ export class SectionTagsService {
   getCurrentTag(
     siteSettings: { [key: string]: { [key: string]: any } },
     tags: SectionTagsInterface[],
-    section: SiteSectionStateModel,
-    tagSlug: string,
+    section: SiteSectionStateModel | null | undefined,
+    tagSlug: string | null,
   ): string | null {
     if (!section) {
       return null;

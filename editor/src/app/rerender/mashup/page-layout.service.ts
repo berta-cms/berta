@@ -20,12 +20,12 @@ export class PageLayoutService extends MainPageLayoutService {
     iframe: HTMLIFrameElement,
     viewData: { [key: string]: any },
   ) {
-    const dom = iframe.contentDocument;
+    const dom = iframe.contentDocument!;
 
-    const allContainer = dom.getElementById('allContainer');
-    const sideColumn = dom.getElementById('sideColumn');
-    const contentContainer = dom.getElementById('contentContainer');
-    const body = dom.getElementById('body');
+    const allContainer = dom.getElementById('allContainer')!;
+    const sideColumn = dom.getElementById('sideColumn')!;
+    const contentContainer = dom.getElementById('contentContainer')!;
+    const body = dom.getElementById('body')!;
 
     PageLayoutService.handleMainColumn(dom, contentContainer, viewData);
 

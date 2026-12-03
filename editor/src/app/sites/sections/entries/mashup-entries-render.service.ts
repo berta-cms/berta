@@ -100,11 +100,11 @@ export class MashupEntriesRenderService {
       return null;
     }
 
-    const width = contentItem.galleryItem.width
-      ? contentItem.galleryItem.width
+    const width = contentItem.galleryItem!.width
+      ? contentItem.galleryItem!.width
       : 0;
-    const height = contentItem.galleryItem.height
-      ? contentItem.galleryItem.height
+    const height = contentItem.galleryItem!.height
+      ? contentItem.galleryItem!.height
       : 0;
 
     const viewportWidth = 980;
@@ -167,7 +167,7 @@ export class MashupEntriesRenderService {
   ) {
     const order = currentSection.marked_items_imageselect
       ? currentSection.marked_items_imageselect
-      : siteTemplateSectionTypes.mash_up.params.marked_items_imageselect
+      : siteTemplateSectionTypes.mash_up.params!.marked_items_imageselect
           .default;
     const isRandom = order === 'random';
 
@@ -182,7 +182,7 @@ export class MashupEntriesRenderService {
 
     const markedItemsCount = currentSection.marked_items_count
       ? currentSection.marked_items_count
-      : siteTemplateSectionTypes.mash_up.params.marked_items_count.default;
+      : siteTemplateSectionTypes.mash_up.params!.marked_items_count.default;
 
     const isResponsive = siteTemplateSettings.pageLayout.responsive === 'yes';
 
@@ -217,7 +217,7 @@ export class MashupEntriesRenderService {
   getWrapperAttributes(
     siteTemplateSettings: SettingsMap,
     currentSection: SiteSectionStateModel,
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     let classes = [
       'xEntriesList',
@@ -247,7 +247,7 @@ export class MashupEntriesRenderService {
     siteTemplateSettings: SettingsMap,
     siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
     entries: SectionEntry[],
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     return {
       entries: this.getEntries(
@@ -276,7 +276,7 @@ export class MashupEntriesRenderService {
     siteTemplateSettings: SettingsMap,
     siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
     entries: SectionEntry[],
-    tagSlug: string,
+    tagSlug: string | null,
   ) {
     if (
       !this.USED_IN_TEMPLATES.includes(templateName) ||

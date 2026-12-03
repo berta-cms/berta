@@ -96,9 +96,9 @@ export class PortfolioThumbnailsRenderService {
   render(
     siteSlug: string,
     siteSettings: SettingsMap,
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     currentSectionType: string,
-    tagSlug: string,
+    tagSlug: string | null,
     entries: SectionEntry[],
   ) {
     if (!currentSection) {
