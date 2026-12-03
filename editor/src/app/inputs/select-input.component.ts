@@ -76,7 +76,7 @@ export class SelectInputComponent implements OnChanges {
   @Output() inputFocus = new EventEmitter();
   @Input() enabledOnUpdate?: boolean;
 
-  @ViewChild('dropDownAnchor') dropDownAnchor: ElementRef<HTMLButtonElement>;
+  @ViewChild('dropDownAnchor') dropDownAnchor!: ElementRef<HTMLButtonElement>;
   focus = false;
   disabled = false;
   blurTimeoutId: any;

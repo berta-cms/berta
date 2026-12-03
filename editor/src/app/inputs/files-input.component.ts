@@ -51,10 +51,10 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
   standalone: false,
 })
 export class FilesInputComponent implements OnInit {
-  @Input() label: string;
-  @Input() accept: string;
-  @Input() disabled: boolean;
-  @Input() errors: string[];
+  @Input() label!: string;
+  @Input() accept!: string;
+  @Input() disabled?: boolean;
+  @Input() errors!: string[];
   @Output() update = new EventEmitter();
 
   maxFileSize = 10485760; // 10 MB

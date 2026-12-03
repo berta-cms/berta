@@ -89,7 +89,7 @@ interface ProductGroup {
   standalone: false,
 })
 export class ShopProductsComponent implements OnInit, OnDestroy {
-  productGroups$: Observable<ProductGroup[]>;
+  productGroups$!: Observable<ProductGroup[]>;
   readonly loading = new RefreshIndicator();
   private destroyRef = inject(DestroyRef);
 

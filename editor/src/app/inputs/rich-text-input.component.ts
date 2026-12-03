@@ -42,7 +42,7 @@ export class RichTextInputComponent
   @Input() disabled?: boolean;
   @Input() disabledReason?: string;
   @Input() enabledOnUpdate?: boolean;
-  @Input() value: string;
+  @Input() value!: string;
   @Output() update = new EventEmitter<string>();
   @Output() inputFocus = new EventEmitter<boolean>();
 
@@ -84,7 +84,7 @@ export class RichTextInputComponent
     ],
   };
 
-  @ViewChild('editor') private editor: AngularEditorComponent;
+  @ViewChild('editor') private editor!: AngularEditorComponent;
   private isClickingToolbar = false;
   private timeoutRef: number | null = null;
   private mouseUpListener: (() => void) | null = null;

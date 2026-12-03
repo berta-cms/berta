@@ -562,8 +562,8 @@ export class EntryGalleryEditorComponent implements OnInit {
   currentSite: SiteStateModel | undefined;
   currentSection: SiteSectionStateModel | undefined;
   currentEntry: SectionEntry | undefined;
-  templateName: string;
-  selectedFile: SectionEntryGalleryFile | null;
+  templateName!: string;
+  selectedFile!: SectionEntryGalleryFile | null;
   fileSettingsIsOpen: boolean = true;
   gallerySettingsIsOpen: boolean = true;
   uploadFilesErrors: string[] = [];

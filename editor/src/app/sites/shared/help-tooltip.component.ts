@@ -37,7 +37,7 @@ import { Component, Input } from '@angular/core';
   standalone: false,
 })
 export class HelpTooltipComponent {
-  @Input() content: string;
+  @Input() content!: string;
 
   onClick(e: MouseEvent): boolean {
     e.stopPropagation();

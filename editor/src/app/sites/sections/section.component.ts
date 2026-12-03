@@ -138,11 +138,11 @@ import { SettingUpdate } from '../shared/setting.component';
   standalone: false,
 })
 export class SectionComponent implements OnInit {
-  @Input('section') section: SiteSectionStateModel;
-  @Input('isExpanded') isExpanded: boolean;
+  @Input('section') section!: SiteSectionStateModel;
+  @Input('isExpanded') isExpanded!: boolean;
   @Input('templateSectionTypes')
   templateSectionTypes: SettingConfigModel['values'];
-  @Input('translations') translations: TemplateTranslationsModel;
+  @Input('translations') translations!: TemplateTranslationsModel;
   @Input('params') params: any[] = [];
 
   get isPublished() {
@@ -156,9 +156,9 @@ export class SectionComponent implements OnInit {
   }>();
   @Output() clone = new EventEmitter<void>();
 
-  @ViewChild(InlineTextInputComponent) titleInput: InlineTextInputComponent;
+  @ViewChild(InlineTextInputComponent) titleInput!: InlineTextInputComponent;
 
-  isClickableText: boolean;
+  isClickableText!: boolean;
 
   constructor(
     private store: Store,

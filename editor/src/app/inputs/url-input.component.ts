@@ -91,7 +91,7 @@ export class UrlInputComponent implements OnInit {
   @Input() disabled?: boolean;
   @Input() enabledOnUpdate?: boolean;
   @Input() hideIcon?: boolean;
-  @Input() value: string;
+  @Input() value!: string;
   @Input() allowBlank?: boolean;
   @Output() update = new EventEmitter<string>();
   @Output() inputFocus = new EventEmitter<boolean>();

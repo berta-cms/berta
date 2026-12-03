@@ -90,16 +90,16 @@ import { SettingModel } from '../shared/interfaces';
 })
 export class FileInputComponent implements OnInit {
   @Input() label?: string;
-  @Input() property: string;
-  @Input() value: string | File;
-  @Input() accept: string;
-  @Input() disabled: boolean;
+  @Input() property!: string;
+  @Input() value!: string | File;
+  @Input() accept!: string;
+  @Input() disabled?: boolean;
   @Input() disableRemove?: boolean;
-  @Input() error: string;
+  @Input() error?: string;
   @Output() update = new EventEmitter();
 
   maxFileSize = 10485760; // 10 MB
-  private lastValue: SettingModel['value'] | File;
+  private lastValue!: SettingModel['value'] | File;
 
   ngOnInit() {
     // Cache the value, so we don't update if nothing changes

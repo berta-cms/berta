@@ -126,18 +126,18 @@ import { SettingUpdate } from '../shared/setting.component';
 })
 export class EntryGalleryImageEditorComponent implements OnInit {
   currentSite$: Observable<SiteStateModel | undefined>;
-  site: SiteStateModel;
-  sectionName: SiteSectionStateModel['name'];
-  entryId: SectionEntry['id'];
-  imageOrder: number;
-  galleryFile: SectionEntryGalleryFile;
-  galleryImageFile: File;
+  site!: SiteStateModel;
+  sectionName!: SiteSectionStateModel['name'];
+  entryId!: SectionEntry['id'];
+  imageOrder!: number;
+  galleryFile!: SectionEntryGalleryFile;
+  galleryImageFile!: File;
   fileSettingsIsOpen = true;
   cropperIsReady = false;
   canCrop = false;
   imageCroppedEvent: ImageCroppedEvent | undefined;
   position: CropperPosition;
-  size: { width: number; height: number };
+  size!: { width: number; height: number };
 
   constructor(
     private _location: Location,

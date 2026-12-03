@@ -51,7 +51,7 @@ import { SettingUpdate } from '../../sites/shared/setting.component';
   standalone: false,
 })
 export class ShopSettingsComponent implements OnInit {
-  settings$: Observable<
+  settings$!: Observable<
     Array<{
       config: SettingGroupConfigModel['_'];
       settings: Array<{

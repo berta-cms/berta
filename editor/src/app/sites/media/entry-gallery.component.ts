@@ -62,6 +62,6 @@ import { SiteStateModel } from '../sites-state/site-state.model';
   standalone: false,
 })
 export class EntryGalleryComponent {
-  @Input('entry') entry: SectionEntry;
-  @Input('currentSite') currentSite: SiteStateModel;
+  @Input('entry') entry!: SectionEntry;
+  @Input('currentSite') currentSite!: SiteStateModel;
 }

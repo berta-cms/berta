@@ -41,7 +41,7 @@ import { Component, Input } from '@angular/core';
   standalone: false,
 })
 export class IconPublishComponent {
-  @Input() published: boolean;
+  @Input() published!: boolean;
 
   isMouseOver = false;
 

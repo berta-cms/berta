@@ -11,7 +11,7 @@ import { WhiteTemplateRenderService } from './white-template-render.service';
   providedIn: 'root',
 })
 export class RenderService {
-  private templateName: string;
+  private templateName!: string;
 
   constructor(
     private store: Store,

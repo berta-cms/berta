@@ -21,8 +21,8 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
   standalone: false,
 })
 export class IconReadonlyComponent implements OnInit {
-  @Input() value: string;
-  iconSrc: SafeUrl;
+  @Input() value!: string;
+  iconSrc!: SafeUrl;
 
   constructor(private sanitizer: DomSanitizer) {}
 

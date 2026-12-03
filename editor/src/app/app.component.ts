@@ -159,8 +159,8 @@ export class AppComponent implements OnInit, OnDestroy {
   isLoggedIn$: Observable<boolean>;
   isSetup$: Observable<boolean>;
 
-  private loginSub: Subscription;
-  private logoutSub: Subscription;
+  private loginSub!: Subscription;
+  private logoutSub!: Subscription;
   private currentRouteUrl: string = '';
   private previousRouteUrl: string = '';
 

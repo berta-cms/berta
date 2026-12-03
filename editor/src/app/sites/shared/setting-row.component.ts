@@ -33,7 +33,7 @@ import { SettingUpdate } from './setting.component';
   standalone: false,
 })
 export class SettingRowComponent {
-  @Input('inputFields') inputFields: SettingChildModel[];
+  @Input('inputFields') inputFields!: SettingChildModel[];
 
   @Output() update = new EventEmitter<SettingUpdate>();
   @Output() delete = new EventEmitter();

@@ -71,13 +71,13 @@ export class SiteSectionsComponent implements OnInit {
   private static pendingTitleFocus: string | null = null;
 
   @ViewChildren(SectionComponent)
-  sectionComponents: QueryList<SectionComponent>;
+  sectionComponents!: QueryList<SectionComponent>;
 
-  sectionsData$: Observable<SectionData[]>;
-  sectionsList: SectionData[];
-  sectionTypes$: Observable<{ value: string; title: string }[]>;
-  translations$: Observable<TemplateTranslationsModel | undefined>;
-  currentSection: string | null;
+  sectionsData$!: Observable<SectionData[]>;
+  sectionsList!: SectionData[];
+  sectionTypes$!: Observable<{ value: string; title: string }[]>;
+  translations$!: Observable<TemplateTranslationsModel | undefined>;
+  currentSection!: string | null;
 
   constructor(
     private store: Store,

@@ -44,12 +44,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   standalone: false,
 })
 export class SitesComponent implements OnInit {
-  @ViewChildren(SiteComponent) siteComponents: QueryList<SiteComponent>;
+  @ViewChildren(SiteComponent) siteComponents!: QueryList<SiteComponent>;
 
   destroyRef: DestroyRef;
   private injector = inject(Injector);
   sites$: Observable<SiteStateModel[]>;
-  sitesList: SiteStateModel[];
+  sitesList!: SiteStateModel[];
 
   constructor(
     private store: Store,

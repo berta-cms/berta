@@ -122,7 +122,7 @@ interface WizardFields {
   standalone: false,
 })
 export class SetupWizardComponent implements OnInit {
-  fields$: Observable<WizardFields>;
+  fields$!: Observable<WizardFields>;
   saving = false;
   private settingUpdate: { [k: string]: boolean } = {};
   private pendingUpdates = new Set<Observable<unknown>>();

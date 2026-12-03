@@ -113,14 +113,14 @@ export class TextInputComponent implements OnInit {
   @Input() disabledReason?: string;
   @Input() enabledOnUpdate?: boolean;
   @Input() hideIcon?: boolean;
-  @Input() value: string;
+  @Input() value!: string;
   @Input() allowBlank?: boolean;
   @Input() validation?: string;
   @Input() cssUnitsRequired?: boolean;
   @Output() update = new EventEmitter<string>();
   @Output() inputFocus = new EventEmitter<boolean>();
 
-  error: string;
+  error!: string;
 
   constructor(
     public textInputService: TextInputService,

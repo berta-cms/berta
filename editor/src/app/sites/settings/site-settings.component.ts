@@ -153,8 +153,8 @@ import { SettingUpdate } from '../shared/setting.component';
 })
 export class SiteSettingsComponent implements OnInit {
   defaultGroup = 'template';
-  currentGroup: string;
-  settings$: Observable<
+  currentGroup!: string;
+  settings$!: Observable<
     Array<{
       config: SettingGroupConfigModel['_'];
       settings: Array<{

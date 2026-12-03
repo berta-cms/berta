@@ -339,7 +339,7 @@ export class BackgroundGalleryEditorComponent implements OnInit {
 
   currentSite: SiteStateModel | undefined;
   currentSection: SiteSectionStateModel | undefined;
-  selectedFile: SiteSectionBackgroundFile | null;
+  selectedFile!: SiteSectionBackgroundFile | null;
   uploadFilesErrors: string[] = [];
   fileSettingsIsOpen: boolean = true;
   gallerySettingsIsOpen: boolean = true;
