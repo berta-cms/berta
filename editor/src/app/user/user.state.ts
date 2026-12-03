@@ -43,6 +43,18 @@ const defaultState: UserStateModel = {
   helpcrunch: null,
 };
 
+function readStoredJson<T>(key: string, fallback: T): T {
+  const value = window.localStorage.getItem(key);
+  if (value === null) {
+    return fallback;
+  }
+  try {
+    return JSON.parse(value) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 @State<UserStateModel>({
   name: 'user',
   defaults: defaultState,
@@ -76,10 +88,6 @@ export class UserState implements NgxsOnInit {
   ngxsOnInit({ patchState, dispatch }: StateContext<UserStateModel>) {
     const name = window.localStorage.getItem('name');
     const token = window.localStorage.getItem('token');
-    const features = window.localStorage.getItem('features');
-    const profileUrl = window.localStorage.getItem('profileUrl');
-    const intercom = window.localStorage.getItem('intercom');
-    const helpcrunch = window.localStorage.getItem('helpcrunch');
 
     this.route.queryParams
       .pipe(
@@ -107,10 +115,10 @@ export class UserState implements NgxsOnInit {
     patchState({
       name: name,
       token: token,
-      features: JSON.parse(features ?? 'null'),
-      profileUrl: JSON.parse(profileUrl ?? 'null'),
-      intercom: JSON.parse(intercom ?? 'null'),
-      helpcrunch: JSON.parse(helpcrunch ?? 'null'),
+      features: readStoredJson('features', defaultState.features),
+      profileUrl: readStoredJson('profileUrl', defaultState.profileUrl),
+      intercom: readStoredJson('intercom', defaultState.intercom),
+      helpcrunch: readStoredJson('helpcrunch', defaultState.helpcrunch),
     });
   }
 
