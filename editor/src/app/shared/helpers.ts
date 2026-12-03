@@ -14,7 +14,9 @@ import {
  * @returns array with camelCased string parts
  */
 export function splitCamel(camelCasedString: string): Array<string> {
-  return camelCasedString.match(/([a-z]+)|([A-Z][a-z]+)|([A-Z]+(?![a-z]))/g)!;
+  return (
+    camelCasedString.match(/([a-z]+)|([A-Z][a-z]+)|([A-Z]+(?![a-z]))/g) ?? []
+  );
 }
 
 /**
@@ -39,7 +41,7 @@ export function uCFirst(str: string): string {
  */
 export function camel2Words(camelCasedString: string): string {
   // If we get a word with non-letter characters, just uppercase the first letter and return.
-  if (/[^A-z]/i.test(camelCasedString)) {
+  if (/[^a-z]/i.test(camelCasedString)) {
     return uCFirst(camelCasedString);
   }
   return splitCamel(camelCasedString)
