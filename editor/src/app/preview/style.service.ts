@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Store } from '@ngxs/store';
 import * as WebFont from 'webfontloader';
 import { TemplateSiteModel } from '../sites/template-settings/site-templates.interface';
-import { SettingsGroupModel } from '../shared/interfaces';
+import { SettingConfigModel, SettingsGroupModel } from '../shared/interfaces';
 import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
 import { WhiteTemplateStyleService } from './white-template-style.service';
 import { DefaultTemplateStyleService } from './default-template-style.service';
@@ -10,6 +10,20 @@ import { MashupTemplateStyleService } from './mashup-template-style.service';
 import { MessyTemplateStyleService } from './messy-template-style.service';
 import { SiteStateModel } from '../sites/sites-state/site-state.model';
 import { ShopSettingsConfigModel } from '../shop/settings/shop-settings-config.state';
+
+/**
+ * A template or shop setting whose new value the preview's styles follow
+ */
+export interface StyleChange {
+  group: string;
+  slug: string;
+  value: string;
+}
+
+/**
+ * A CSS declaration a setting's config maps its value to
+ */
+export type CSSRuleConfig = SettingConfigModel['css'][number];
 
 @Injectable({
   providedIn: 'root',
@@ -34,7 +48,7 @@ export class StyleService {
   updateStyle(
     site: SiteStateModel,
     template: string,
-    style,
+    style: StyleChange,
     templateSettings: SettingsGroupModel[],
   ) {
     // Read when a setting changes: the template's config may load after the preview
@@ -51,7 +65,7 @@ export class StyleService {
     }
 
     if (!style.value) {
-      style.value = setting.default;
+      style.value = setting.default as string;
     }
 
     let cssList = setting.css ? [...setting.css] : [];
@@ -116,7 +130,7 @@ export class StyleService {
     });
   }
 
-  updateShopStyle(style, templateSettings: SettingsGroupModel[]) {
+  updateShopStyle(style: StyleChange, templateSettings: SettingsGroupModel[]) {
     // Read when a setting changes: the shop's config loads with the shop, after the preview
     const shopSettingsConfig: ShopSettingsConfigModel | undefined =
       this.store.selectSnapshot((state) => state.shopSettingsConfig);
@@ -131,10 +145,10 @@ export class StyleService {
     }
 
     if (!style.value) {
-      style.value = setting.default;
+      style.value = setting.default as string;
     }
 
-    let cssList = setting.css ? [...setting.css] : [];
+    let cssList: CSSRuleConfig[] = setting.css ? [...setting.css] : [];
 
     cssList = this.updateFontFamily(style, cssList, templateSettings);
 
@@ -208,7 +222,11 @@ export class StyleService {
     }
   }
 
-  updateFontFamily(style, cssList, templateSettings: SettingsGroupModel[]) {
+  updateFontFamily(
+    style: StyleChange,
+    cssList: CSSRuleConfig[],
+    templateSettings: SettingsGroupModel[],
+  ): CSSRuleConfig[] {
     const fontSettings = ['fontFamily', 'googleFont'];
     if (!fontSettings.some((setting) => style.slug.endsWith(setting))) {
       return cssList;
@@ -224,7 +242,7 @@ export class StyleService {
       return cssList.map((item) => {
         return {
           ...item,
-          value: generalFontSetting.value,
+          value: generalFontSetting.value as string,
         };
       });
     }

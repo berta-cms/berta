@@ -1,11 +1,10 @@
-import { SettingConfigGroupResponse } from '../../shared/interfaces';
+import {
+  SettingConfigGroupResponse,
+  SettingGroupConfigModel,
+} from '../../shared/interfaces';
 
 export interface SiteSettingsConfigStateModel {
-  [settingGroupName: string]: SiteSettingsConfigGroup;
-}
-
-export interface SiteSettingsConfigGroup extends SettingConfigGroupResponse {
-  values?: { [k: string]: string | number };
+  [settingGroupName: string]: SettingGroupConfigModel;
 }
 
 /* Responses */

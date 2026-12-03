@@ -16,7 +16,7 @@ export class FileUploadService {
     private appStateService: AppStateService,
   ) {}
 
-  upload(urlName: string, data) {
+  upload(urlName: string, data: { path: string; value: string | Blob }) {
     const formData = new FormData();
     formData.append('path', data.path);
     formData.append('value', data.value);

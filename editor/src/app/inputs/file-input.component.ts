@@ -135,7 +135,7 @@ export class FileInputComponent implements OnInit {
     this.updateField(this.value);
   }
 
-  updateField(value) {
+  updateField(value: string | File) {
     if (value === this.lastValue) {
       return;
     }

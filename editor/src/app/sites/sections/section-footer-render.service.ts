@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { SiteSectionStateModel } from './sections-state/site-sections-state.model';
 import { TwigTemplateRenderService } from '../../render/twig-template-render.service';
+import { SettingsMap } from '../../render/render.types';
+import { UserStateModel } from '../../user/user.state.model';
 
 @Injectable({
   providedIn: 'root',
@@ -16,7 +18,11 @@ export class SectionFooterRenderService {
     return user.intercom;
   }
 
-  getViewData(siteSettings, sections: SiteSectionStateModel[], user) {
+  getViewData(
+    siteSettings: SettingsMap,
+    sections: SiteSectionStateModel[],
+    user: UserStateModel,
+  ) {
     let viewData = {
       intercom: this.getIntercomSettings(sections, user),
       hostName: location.hostname,
@@ -37,7 +43,11 @@ export class SectionFooterRenderService {
     return viewData;
   }
 
-  render(siteSettings, sections: SiteSectionStateModel[], user) {
+  render(
+    siteSettings: SettingsMap,
+    sections: SiteSectionStateModel[],
+    user: UserStateModel,
+  ) {
     const viewData = this.getViewData(siteSettings, sections, user);
 
     try {

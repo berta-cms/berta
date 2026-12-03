@@ -9,6 +9,7 @@ import { filter, map, scan, take } from 'rxjs/operators';
 import { Store } from '@ngxs/store';
 import { ShopSettingsState } from './shop-settings.state';
 import { UpdateShopSettingsAction } from './shop-settings.actions';
+import { SettingUpdate } from '../../sites/shared/setting.component';
 
 @Component({
   selector: 'berta-shop-settings',
@@ -145,7 +146,7 @@ export class ShopSettingsComponent implements OnInit {
     );
   }
 
-  updateSetting(settingGroup: string, event) {
+  updateSetting(settingGroup: string, event: SettingUpdate) {
     this.settingError[`${settingGroup}:${event.field}`] = '';
     this.settingUpdate[`${settingGroup}:${event.field}`] = true;
 

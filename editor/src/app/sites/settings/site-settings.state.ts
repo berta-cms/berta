@@ -15,7 +15,7 @@ import {
   SiteSettingsResponse,
   SiteSettingsSiteResponse,
 } from './site-settings.interface';
-import { SettingsGroupModel } from '../../shared/interfaces';
+import { SettingModel, SettingsGroupModel } from '../../shared/interfaces';
 import { FileUploadService } from '../shared/file-upload.service';
 import { AppStateService } from '../../app-state/app-state.service';
 import { AppState } from '../../app-state/app.state';
@@ -58,7 +58,9 @@ export class SiteSettingsState implements NgxsOnInit {
   }
 
   @Selector([SiteSettingsState.getCurrentSiteSettings])
-  static getCurrentSiteTemplate(currentSiteSettings): string | undefined {
+  static getCurrentSiteTemplate(
+    currentSiteSettings: SettingsGroupModel[] | undefined,
+  ): string | undefined {
     if (!currentSiteSettings) {
       return undefined;
     }
@@ -68,11 +70,13 @@ export class SiteSettingsState implements NgxsOnInit {
     const template =
       templateSettings &&
       templateSettings.settings.find((setting) => setting.slug === 'template');
-    return template && template.value;
+    return template && (template.value as string);
   }
 
   @Selector([SiteSettingsState.getCurrentSiteSettings])
-  static getCurrentSiteLanguage(currentSiteSettings): string | undefined {
+  static getCurrentSiteLanguage(
+    currentSiteSettings: SettingsGroupModel[] | undefined,
+  ): string | undefined {
     if (!currentSiteSettings) {
       return undefined;
     }
@@ -82,11 +86,13 @@ export class SiteSettingsState implements NgxsOnInit {
     const language =
       languageSettings &&
       languageSettings.settings.find((setting) => setting.slug === 'language');
-    return language && language.value;
+    return language && (language.value as string);
   }
 
   @Selector([SiteSettingsState.getCurrentSiteSettings])
-  static getCurrentSiteInstalled(currentSiteSettings): string | undefined {
+  static getCurrentSiteInstalled(
+    currentSiteSettings: SettingsGroupModel[] | undefined,
+  ): string | undefined {
     if (!currentSiteSettings) {
       return undefined;
     }
@@ -96,7 +102,7 @@ export class SiteSettingsState implements NgxsOnInit {
     const installed =
       bertaSettings &&
       bertaSettings.settings.find((setting) => setting.slug === 'installed');
-    return installed && installed.value;
+    return installed && (installed.value as string);
   }
 
   constructor(
@@ -307,21 +313,18 @@ export class SiteSettingsState implements NgxsOnInit {
                     return setting;
                   }
 
-                  const newChild: any = Object.keys(response).map((slug) => {
-                    return {
-                      slug: slug,
-                      value: response[slug],
-                    };
-                  });
+                  const newChild: SettingModel[] = Object.keys(response).map(
+                    (slug) => {
+                      return {
+                        slug: slug,
+                        value: response[slug],
+                      };
+                    },
+                  );
 
                   return {
                     ...setting,
-                    value: [
-                      ...(setting.value as Array<{
-                        [k: string]: string | number | boolean;
-                      }>),
-                      newChild,
-                    ],
+                    value: [...(setting.value as SettingModel[][]), newChild],
                   };
                 }),
               };
@@ -371,11 +374,9 @@ export class SiteSettingsState implements NgxsOnInit {
 
                   return {
                     ...setting,
-                    value: (
-                      setting.value as Array<{
-                        [k: string]: string | number | boolean;
-                      }>
-                    ).filter((_, i) => i !== action.payload),
+                    value: (setting.value as SettingModel[][]).filter(
+                      (_, i) => i !== action.payload,
+                    ),
                   };
                 }),
               };
@@ -436,21 +437,23 @@ export class SiteSettingsState implements NgxsOnInit {
 
                   return {
                     ...setting,
-                    value: (setting.value as any).map((row, index) => {
-                      if (action.index !== index) {
-                        return row;
-                      }
-
-                      const slug = Object.keys(action.payload)[0];
-
-                      return row.map((child) => {
-                        if (child.slug !== slug) {
-                          return child;
+                    value: (setting.value as SettingModel[][]).map(
+                      (row, index) => {
+                        if (action.index !== index) {
+                          return row;
                         }
 
-                        return { ...child, value: response.value };
-                      });
-                    }),
+                        const slug = Object.keys(action.payload)[0];
+
+                        return row.map((child) => {
+                          if (child.slug !== slug) {
+                            return child;
+                          }
+
+                          return { ...child, value: response.value };
+                        });
+                      },
+                    ),
                   };
                 }),
               };
@@ -471,7 +474,7 @@ export class SiteSettingsState implements NgxsOnInit {
     action: RenameSiteSettingsSitenameAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: SitesSettingsStateModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {
@@ -511,15 +514,15 @@ export class SiteSettingsState implements NgxsOnInit {
   initializeSettingsForSite(
     settings: SiteSettingsSiteResponse,
   ): SettingsGroupModel[] {
-    return Object.keys(settings).map((settingGroupSlug) => {
+    return Object.entries(settings).map(([settingGroupSlug, settingGroup]) => {
       return {
         slug: settingGroupSlug,
-        settings: Object.keys(settings[settingGroupSlug]).map((settingSlug) => {
+        settings: Object.entries(settingGroup).map(([settingSlug, value]) => {
           return {
             slug: settingSlug,
             value:
-              settings[settingGroupSlug][settingSlug] instanceof Array
-                ? settings[settingGroupSlug][settingSlug].map((children) => {
+              value instanceof Array
+                ? value.map((children: { [slug: string]: string }) => {
                     return Object.keys(children).map((slug) => {
                       return {
                         slug: slug,
@@ -527,7 +530,7 @@ export class SiteSettingsState implements NgxsOnInit {
                       };
                     });
                   })
-                : settings[settingGroupSlug][settingSlug],
+                : (value as SettingModel['value']),
           };
         }),
       };

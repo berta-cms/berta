@@ -130,6 +130,6 @@ export class AiAssistantService {
         },
         'POST',
       )
-      .pipe(map(() => undefined));
+      .pipe(map((): void => undefined));
   }
 }

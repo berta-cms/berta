@@ -6,6 +6,14 @@ import { Store } from '@ngxs/store';
 import { SettingModel, SettingConfigModel } from '../../shared/interfaces';
 import { UpdateInputFocus } from '../../app-state/app.actions';
 
+/**
+ * A setting's new value; file and image settings give the chosen file
+ */
+export interface SettingUpdate {
+  field: string;
+  value: SettingModel['value'] | File;
+}
+
 @Component({
   selector: 'berta-setting',
   template: `
@@ -170,10 +178,7 @@ export class SettingComponent implements OnInit {
   @Input() disabled: boolean;
   @Input() disabledReason: string;
   @Input() error: string;
-  @Output('update') update = new EventEmitter<{
-    field: string;
-    value: SettingModel['value'];
-  }>();
+  @Output('update') update = new EventEmitter<SettingUpdate>();
   @Output('emitAction') emitAction = new EventEmitter<{ action: string }>();
 
   description: SafeHtml;
@@ -224,11 +229,11 @@ export class SettingComponent implements OnInit {
     });
   }
 
-  updateComponentFocus(isFocused) {
+  updateComponentFocus(isFocused: boolean) {
     this.syncEvents$.next(['focus', new UpdateInputFocus(isFocused)]);
   }
 
-  updateComponentField(field, value) {
+  updateComponentField(field: string, value: SettingUpdate['value']) {
     this.syncEvents$.next(['update', { field, value }]);
   }
 

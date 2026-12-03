@@ -1,7 +1,9 @@
+import { ShopRegion } from './regional-costs/shop-regional-costs.state';
 import { Injectable } from '@angular/core';
 import { getImageItem, toHtmlAttributes } from '../shared/helpers';
 import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
 import { TwigTemplateRenderService } from '../render/twig-template-render.service';
+import { SettingsMap } from '../render/render.types';
 
 interface EditableText {
   setting: string;
@@ -239,7 +241,11 @@ export class ShopCartRenderService {
 
   constructor(private twigTemplateRenderService: TwigTemplateRenderService) {}
 
-  getCartLinkAttributes(siteSlug: string, siteSettings, isResponsive: boolean) {
+  getCartLinkAttributes(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    isResponsive: boolean,
+  ) {
     let styles: string[] = [];
 
     if (!isResponsive) {
@@ -280,8 +286,8 @@ export class ShopCartRenderService {
 
   renderCartLink(
     siteSlug: string,
-    siteSettings,
-    shopSettings,
+    siteSettings: SettingsMap,
+    shopSettings: SettingsMap,
     sections: SiteSectionStateModel[],
     isResponsive: boolean,
   ) {
@@ -322,7 +328,11 @@ export class ShopCartRenderService {
     }
   }
 
-  getEditableTextData(siteSlug: string, siteSettings, text: EditableText) {
+  getEditableTextData(
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    text: EditableText,
+  ) {
     return {
       attributes: toHtmlAttributes({
         class: `xNgEditable xProperty-${text.setting} xCaption-${text.caption.replace(/ /g, '+')}`,
@@ -337,11 +347,11 @@ export class ShopCartRenderService {
 
   renderCart(
     siteSlug: string,
-    siteSettings,
+    siteSettings: SettingsMap,
     templateName: string,
     section: SiteSectionStateModel,
-    shopSettings,
-    shippingRegions,
+    shopSettings: SettingsMap,
+    shippingRegions: ShopRegion[],
   ) {
     if (!this.USED_IN_TEMPLATES.includes(templateName)) {
       return '';

@@ -94,7 +94,7 @@ export class ThemesComponent implements OnInit {
       });
   }
 
-  previewTheme(event, theme) {
+  previewTheme(event: MouseEvent, theme: string) {
     event.preventDefault();
     if (this.appState.isLoading) {
       return;
@@ -119,7 +119,7 @@ export class ThemesComponent implements OnInit {
       });
   }
 
-  applyTheme(event, theme) {
+  applyTheme(event: MouseEvent, theme: string) {
     event.preventDefault();
     if (this.appState.isLoading) {
       return;

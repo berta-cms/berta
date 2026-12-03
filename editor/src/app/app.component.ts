@@ -306,7 +306,7 @@ export class AppComponent implements OnInit, OnDestroy {
       });
   }
 
-  closeSidebar(event) {
+  closeSidebar(event: Event) {
     event.preventDefault();
     const routeUrl = this.previousRouteUrl || '/';
     this.router.navigate([routeUrl], { queryParamsHandling: 'preserve' });
@@ -323,8 +323,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   setDevUpHelper() {
     window['bt'] = {
-      sync: (url, data, method) => {
-        return Observable.create((observer) => {
+      sync: (url: string, data: unknown, method: string) => {
+        return new Observable((observer) => {
           this._ngZone.run(() => {
             this.stateService.sync(url, data, method).subscribe((res) => {
               observer.next(res);

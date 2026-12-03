@@ -12,7 +12,7 @@ export class UserService {
     private store: Store,
   ) {}
 
-  changePassword(oldPassword, newPassword) {
+  changePassword(oldPassword: string, newPassword: string) {
     return this.store
       .select((state) => state.user)
       .pipe(

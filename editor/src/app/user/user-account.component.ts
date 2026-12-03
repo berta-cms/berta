@@ -76,15 +76,18 @@ export class UserAccountComponent {
     private userService: UserService,
   ) {}
 
-  updateField(field, value) {
+  updateField(
+    field: 'oldPassword' | 'newPassword' | 'retypePassword',
+    value: string,
+  ) {
     this[field] = value;
   }
 
-  updateComponentFocus(isFocused) {
+  updateComponentFocus(isFocused: boolean) {
     this.store.dispatch(new UpdateInputFocus(isFocused));
   }
 
-  changePassword(event) {
+  changePassword(event: Event) {
     event.preventDefault();
     this.error = '';
     this.message = '';
@@ -99,7 +102,7 @@ export class UserAccountComponent {
       .changePassword(this.oldPassword, this.newPassword)
       .subscribe({
         next: (response: any) => {
-          event.target.reset();
+          (event.target as HTMLFormElement).reset();
           this.message = response.message;
         },
         error: (error) => {

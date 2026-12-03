@@ -58,7 +58,10 @@ import { Injectable } from '@angular/core';
 @Injectable()
 export class SectionEntriesState implements NgxsOnInit {
   @Selector([SectionEntriesState, AppState.getSite])
-  static getCurrentSiteEntries(state, site): SectionEntry[] {
+  static getCurrentSiteEntries(
+    state: SectionEntriesStateModel,
+    site: string,
+  ): SectionEntry[] {
     const entries = state[site] || [];
     return entries;
   }
@@ -284,7 +287,7 @@ export class SectionEntriesState implements NgxsOnInit {
     action: AddSiteEntriesAction,
   ) {
     const currentState = getState();
-    const newEntries = {};
+    const newEntries: SectionEntriesStateModel = {};
     newEntries[action.site.name] = action.entries;
     patchState({ ...currentState, ...newEntries });
   }
@@ -318,7 +321,7 @@ export class SectionEntriesState implements NgxsOnInit {
     action: RenameSectionEntriesSitenameAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: SectionEntriesStateModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {
@@ -543,7 +546,9 @@ export class SectionEntriesState implements NgxsOnInit {
       .pipe(
         tap((response) => {
           const saved = new Map<string, string>(
-            response.positions.map(({ id, value }) => [id, value]),
+            response.positions.map(
+              ({ id, value }: { id: string; value: string }) => [id, value],
+            ),
           );
           const currentState = getState();
 

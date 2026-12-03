@@ -149,7 +149,7 @@ export class ShopOrdersState {
     action: RenameShopOrdersSiteAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: ShopOrdersModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {

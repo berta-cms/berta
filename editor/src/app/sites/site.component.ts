@@ -149,7 +149,7 @@ export class SiteComponent implements OnInit {
     this.modificationDisabled = this.site.name === '' || null;
   }
 
-  updateComponentFocus(isFocused) {
+  updateComponentFocus(isFocused: boolean) {
     this.inputFocus.emit(isFocused);
   }
 
@@ -268,7 +268,7 @@ export class SiteComponent implements OnInit {
     });
   }
 
-  navigateToSite(siteUrl) {
+  navigateToSite(siteUrl: string) {
     this.router.navigate([], { queryParams: { site: siteUrl } });
   }
 }

@@ -20,6 +20,7 @@ import {
   UpdateSiteSectionByPathAction,
 } from './sections-state/site-sections.actions';
 import { PopupService } from '../../../app/popup/popup.service';
+import { SettingUpdate } from '../shared/setting.component';
 import type { NgsgOrderChange } from 'ng-sortgrid';
 
 @Component({
@@ -365,11 +366,11 @@ export class BackgroundGalleryEditorComponent implements OnInit {
 
     this.route.paramMap
       .pipe(
-        filter((p) => p['params']['section'] !== undefined),
+        filter((p) => p.has('section')),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((params) => {
-        const sectionName = params['params']['section'];
+        const sectionName = params.get('section');
 
         combineLatest([
           this.currentSite$,
@@ -418,12 +419,14 @@ export class BackgroundGalleryEditorComponent implements OnInit {
     this.selectedFile = this.currentSection.mediaCacheData.file[0];
   }
 
-  updateGallerySettings(e) {
+  updateGallerySettings(e: SettingUpdate) {
     const path = `${this.currentSite.name}/section/${this.currentSection.order}/mediaCacheData/@attributes/${e.field}`;
-    this.store.dispatch(new UpdateSiteSectionByPathAction(path, e.value));
+    this.store.dispatch(
+      new UpdateSiteSectionByPathAction(path, e.value as string),
+    );
   }
 
-  updateSectionSettings(e) {
+  updateSectionSettings(e: SettingUpdate) {
     this.store.dispatch(
       new UpdateSiteSectionAction(
         this.currentSite.name,
@@ -433,12 +436,14 @@ export class BackgroundGalleryEditorComponent implements OnInit {
     );
   }
 
-  updateFile(e) {
+  updateFile(e: SettingUpdate) {
     const index = this.currentSection['mediaCacheData']['file'].findIndex(
       (f) => f === this.selectedFile,
     );
     const path = `${this.currentSite.name}/section/${this.currentSection.order}/mediaCacheData/file/${index}/${e.field}`;
-    this.store.dispatch(new UpdateSectionBackgroundFileAction(path, e.value));
+    this.store.dispatch(
+      new UpdateSectionBackgroundFileAction(path, e.value as string),
+    );
   }
 
   reorder(orderChangeEvent: NgsgOrderChange<SiteSectionBackgroundFile>) {
@@ -504,7 +509,7 @@ export class BackgroundGalleryEditorComponent implements OnInit {
     });
   }
 
-  identifyGalleryItem(_, item: SiteSectionBackgroundFile) {
+  identifyGalleryItem(_: number, item: SiteSectionBackgroundFile) {
     return item['@attributes'].src;
   }
 

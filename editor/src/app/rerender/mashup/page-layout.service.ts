@@ -7,7 +7,7 @@ import { PageLayoutService as MainPageLayoutService } from '../common/page-layou
   providedIn: 'root',
 })
 export class PageLayoutService extends MainPageLayoutService {
-  override handle(iframe: HTMLIFrameElement, viewData) {
+  override handle(iframe: HTMLIFrameElement, viewData: { [key: string]: any }) {
     if (viewData.sectionType === 'mash_up') {
       PageLayoutService.handlePLayoutChangesMashSection(iframe, viewData);
       return;
@@ -18,7 +18,7 @@ export class PageLayoutService extends MainPageLayoutService {
 
   private static handlePLayoutChangesMashSection(
     iframe: HTMLIFrameElement,
-    viewData,
+    viewData: { [key: string]: any },
   ) {
     const dom = iframe.contentDocument;
 
@@ -56,7 +56,7 @@ export class PageLayoutService extends MainPageLayoutService {
   private static handleMainColumn(
     dom: Document,
     contentContainer: HTMLElement,
-    viewData,
+    viewData: { [key: string]: any },
   ) {
     if (!viewData.isResponsive) {
       // setting is not responsive, so we need to clean contentContainer, create new mashupEntries and append them to contentContainer

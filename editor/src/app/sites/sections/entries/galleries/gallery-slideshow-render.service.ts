@@ -1,16 +1,21 @@
 import { Injectable } from '@angular/core';
-import { GalleryRenderService } from './gallery-render.service';
+import { GalleryRenderService, GalleryItem } from './gallery-render.service';
 import { toHtmlAttributes } from '../../../../../app/shared/helpers';
+import { SettingsMap } from '../../../../render/render.types';
+import {
+  SectionEntry,
+  SectionEntryGalleryFile,
+} from '../entries-state/section-entries-state.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class GallerySlideshowRenderService extends GalleryRenderService {
   getSlideshowGalleryClassList(
-    galleryItemsData,
-    galleryType,
-    entry,
-    siteSettings,
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryType: string,
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
   ): string[] | string {
     let classes = super.getGalleryClassList(galleryItemsData, galleryType);
 
@@ -30,7 +35,11 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
     return (classes as string[]).join(' ');
   }
 
-  getGalleryStyles(entry, galleryItems, templateName): string {
+  getGalleryStyles(
+    entry: SectionEntry,
+    galleryItems: GalleryItem[],
+    templateName: string,
+  ): string {
     const galleryWidth = this.getGalleryWidth(
       entry,
       galleryItems,
@@ -40,7 +49,11 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
     return galleryWidth ? `width:${galleryWidth}px` : null;
   }
 
-  getGalleryWidth(entry, galleryItems, templateName) {
+  getGalleryWidth(
+    entry: SectionEntry,
+    galleryItems: GalleryItem[],
+    templateName: string,
+  ) {
     if (!galleryItems.length) {
       return null;
     }
@@ -62,16 +75,16 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
   }
 
   getSlideshowViewData(
-    siteSlug,
-    entry,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    isLoopAvailable,
-    asRowGallery,
-    galleryItemsData,
-    galleryItems,
-    galleryType,
+    siteSlug: string,
+    entry: SectionEntry,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    isLoopAvailable: boolean,
+    asRowGallery: boolean,
+    galleryItemsData: SectionEntryGalleryFile[],
+    galleryItems: GalleryItem[],
+    galleryType: string,
   ): { [key: string]: any } {
     galleryItemsData = this.getGalleryItemsData(entry);
     galleryItems = this.generateGalleryItems(
@@ -129,13 +142,13 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
   }
 
   render(
-    siteSlug,
-    siteSettings,
-    templateName,
-    entry,
-    siteTemplateSettings,
-    isLoopAvailable,
-    asRowGallery,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    entry: SectionEntry,
+    siteTemplateSettings: SettingsMap,
+    isLoopAvailable: boolean,
+    asRowGallery: boolean,
   ) {
     if (
       !entry.mediaCacheData ||

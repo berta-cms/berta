@@ -434,7 +434,7 @@ export class ShopOrdersComponent implements OnInit, OnDestroy {
     );
   }
 
-  stringToCurrency(price) {
+  stringToCurrency(price: string) {
     return stringToCurrency(price);
   }
 }

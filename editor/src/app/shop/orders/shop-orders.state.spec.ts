@@ -128,8 +128,8 @@ describe('ShopOrdersState', () => {
       of({ message: '', data: { value: 'Ships on Friday.' } }),
     );
     const orders = [
-      { id: 6, order_id: 'ORD-6', admin_notes: null },
-      { id: 5, order_id: 'ORD-5', admin_notes: null },
+      { id: 6, order_id: 'ORD-6', admin_notes: null as string | null },
+      { id: 5, order_id: 'ORD-5', admin_notes: null as string | null },
     ];
     const context = {
       getState: () => ({ blog: { ...SECOND_PAGE, orders } }),

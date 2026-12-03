@@ -4,6 +4,7 @@ import { toHtmlAttributes } from '../../shared/helpers';
 import { UserStateModel } from '../../user/user.state.model';
 import { SocialMediaLinksRenderService } from '../social-media-links-render.service';
 import { TwigTemplateRenderService } from '../../render/twig-template-render.service';
+import { SettingsMap } from '../../render/render.types';
 
 @Injectable({
   providedIn: 'root',
@@ -24,7 +25,7 @@ export class AdditionalFooterTextRenderService {
   getAttributes(showAdditionalFooterText: boolean, siteSlug: string) {
     let classes = ['clearfix'];
 
-    let attributes = {
+    let attributes: { [key: string]: string } = {
       id: 'additionalFooterText',
     };
 
@@ -43,7 +44,7 @@ export class AdditionalFooterTextRenderService {
   getViewData(
     appState: AppStateModel,
     siteSlug: string,
-    siteSettings,
+    siteSettings: SettingsMap,
     user: UserStateModel,
   ) {
     const showSocialMediaButtons =
@@ -72,7 +73,7 @@ export class AdditionalFooterTextRenderService {
   render(
     appState: AppStateModel,
     siteSlug: string,
-    siteSettings,
+    siteSettings: SettingsMap,
     templateName: string,
     user: UserStateModel,
   ) {

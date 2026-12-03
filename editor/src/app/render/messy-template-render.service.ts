@@ -21,6 +21,8 @@ import { GridViewRenderService } from '../sites/sections/grid-view-render.servic
 import { BackgroundGalleryRenderService } from '../sites/sections/background-gallery-render.service';
 import { ShopCartRenderService } from '../shop/shop-cart-render.service';
 import { TwigTemplateRenderService } from './twig-template-render.service';
+import { SettingsMap } from './render.types';
+import { SiteTemplateSectionTypesModel } from '../sites/template-settings/site-templates.interface';
 
 @Injectable({
   providedIn: 'root',
@@ -71,7 +73,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
   }
 
   getBodyClasses(
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     currentSection: SiteSectionStateModel,
     currentSectionType: string,
     tagSlug: string,
@@ -103,7 +105,10 @@ export class MessyTemplateRenderService extends TemplateRenderService {
     return classes.join(' ');
   }
 
-  getContentContainerAttributes(siteTemplateSettings, isResponsive: boolean) {
+  getContentContainerAttributes(
+    siteTemplateSettings: SettingsMap,
+    isResponsive: boolean,
+  ) {
     let classes = [];
 
     if (siteTemplateSettings.pageLayout.centered === 'yes') {
@@ -186,7 +191,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
 
   getBackgroundVideoEmbed(
     currentSection: SiteSectionStateModel,
-    siteTemplateSectionTypes,
+    siteTemplateSectionTypes: SiteTemplateSectionTypesModel,
   ) {
     return {
       content: currentSection.backgroundVideoEmbed
@@ -198,7 +203,7 @@ export class MessyTemplateRenderService extends TemplateRenderService {
     };
   }
 
-  getGridlinesAttributes(siteSettings) {
+  getGridlinesAttributes(siteSettings: SettingsMap) {
     if (
       siteSettings.pageLayout.showGrid !== 'yes' ||
       siteSettings.pageLayout.gridStep < 2

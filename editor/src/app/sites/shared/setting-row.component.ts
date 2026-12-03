@@ -1,7 +1,8 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 
-import { SettingChildModel, SettingModel } from '../../shared/interfaces';
+import { SettingChildModel } from '../../shared/interfaces';
 import { PopupService } from '../../../app/popup/popup.service';
+import { SettingUpdate } from './setting.component';
 
 @Component({
   selector: 'berta-setting-row',
@@ -34,19 +35,16 @@ import { PopupService } from '../../../app/popup/popup.service';
 export class SettingRowComponent {
   @Input('inputFields') inputFields: SettingChildModel[];
 
-  @Output() update = new EventEmitter<{
-    field: string;
-    value: SettingModel['value'];
-  }>();
+  @Output() update = new EventEmitter<SettingUpdate>();
   @Output() delete = new EventEmitter();
 
   constructor(private popupService: PopupService) {}
 
-  updateField(event) {
+  updateField(event: SettingUpdate) {
     this.update.emit(event);
   }
 
-  deleteRow(event) {
+  deleteRow(event: MouseEvent) {
     this.popupService.showPopup({
       type: 'warn',
       content: 'Are you sure you want to delete?',
@@ -56,7 +54,7 @@ export class SettingRowComponent {
           type: 'primary',
           label: 'OK',
           callback: (popupService) => {
-            event.target.disabled = true;
+            (event.target as HTMLButtonElement).disabled = true;
             this.delete.emit();
             popupService.closePopup();
           },

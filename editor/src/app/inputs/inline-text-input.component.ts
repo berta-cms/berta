@@ -90,7 +90,7 @@ export class InlineTextInputComponent implements OnInit {
     });
   }
 
-  onBlur($event) {
+  onBlur($event: FocusEvent) {
     this.focus = false;
 
     // Waiting for possible click on app overlay
@@ -101,17 +101,19 @@ export class InlineTextInputComponent implements OnInit {
     this.updateField($event);
   }
 
-  updateField($event) {
+  updateField($event: KeyboardEvent | FocusEvent) {
+    const target = $event.target as HTMLInputElement;
+
     if (
       $event instanceof KeyboardEvent &&
       ($event.key === 'Escape' || $event.keyCode === 27)
     ) {
-      ($event.target as HTMLInputElement).value = this.lastValue;
-      ($event.target as HTMLInputElement).blur();
+      target.value = this.lastValue;
+      target.blur();
       return;
     }
 
-    if ($event.target.value === this.lastValue) {
+    if (target.value === this.lastValue) {
       return;
     }
 
@@ -122,9 +124,9 @@ export class InlineTextInputComponent implements OnInit {
       return;
     }
 
-    this.lastValue = $event.target.value;
-    $event.target.disabled = true;
+    this.lastValue = target.value;
+    target.disabled = true;
 
-    this.update.emit($event.target.value);
+    this.update.emit(target.value);
   }
 }

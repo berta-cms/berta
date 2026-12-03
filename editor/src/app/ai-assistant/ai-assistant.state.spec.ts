@@ -10,6 +10,7 @@ import {
 } from './ai-assistant.actions';
 import { AiAssistantService, AiChange } from './ai-assistant.service';
 import { AiAssistantState, AiAssistantStateModel } from './ai-assistant.state';
+import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
 import { AiChangesMirrorService } from './ai-changes-mirror.service';
 
 describe('AiAssistantState', () => {
@@ -21,7 +22,9 @@ describe('AiAssistantState', () => {
     action: 'create',
     items: [],
   };
-  const REFRESH = { site_data: { '': { sections: [] } } };
+  const REFRESH = {
+    site_data: { '': { sections: [] as SiteSectionStateModel[] } },
+  };
 
   let model: AiAssistantStateModel;
   let context: StateContext<AiAssistantStateModel>;

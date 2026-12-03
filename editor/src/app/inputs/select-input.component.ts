@@ -124,7 +124,7 @@ export class SelectInputComponent implements OnChanges {
     this.inputFocus.emit(false);
   }
 
-  getCurrentTitleByValue(value) {
+  getCurrentTitleByValue(value: SettingModel['value']) {
     const currentValue = this.values.find((val) => {
       return val.value === value;
     });
@@ -136,7 +136,7 @@ export class SelectInputComponent implements OnChanges {
     return currentValue.title;
   }
 
-  updateField(value) {
+  updateField(value: SettingModel['value']) {
     this.clearBlurTimeout();
 
     if (value !== this.lastValue) {

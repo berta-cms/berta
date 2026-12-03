@@ -16,7 +16,7 @@ import { DragPositionService } from './drag-position/drag-position.service';
 import { SortableService } from './sortable/sortable.service';
 import { AppShowLoading } from '../app-state/app.actions';
 import { UserLogoutAction } from '../user/user.actions';
-import { StyleService } from './style.service';
+import { StyleChange, StyleService } from './style.service';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { ShopSettingsState } from '../shop/settings/shop-settings.state';
 
@@ -132,8 +132,8 @@ export class PreviewComponent implements OnInit {
     });
   }
 
-  onLoad(event) {
-    this.waitFullLoad(event.target).subscribe({
+  onLoad(event: Event) {
+    this.waitFullLoad(event.target as HTMLIFrameElement).subscribe({
       next: (iframe) => {
         this.service.setCurrentIframe(iframe);
 
@@ -235,8 +235,17 @@ export class PreviewComponent implements OnInit {
           return;
         }
 
-        if (typeof iframe.contentWindow['sync'] === 'function') {
-          iframe.contentWindow['syncState'] = (url, data, method) => {
+        // The engine's scripts in the preview send their changes through `syncState`
+        const previewWindow = iframe.contentWindow as Window & {
+          sync?: unknown;
+          syncState?: (
+            url: string,
+            data: { [key: string]: any },
+            method: string,
+          ) => Promise<unknown>;
+        };
+        if (typeof previewWindow.sync === 'function') {
+          previewWindow.syncState = (url, data, method) => {
             /* Return promise to the old berta */
             return new Promise((resolve, reject) => {
               this.ngZone.run(() => {
@@ -282,26 +291,26 @@ export class PreviewComponent implements OnInit {
           if (!prevSettings) return;
 
           const stylesToChange = curSettings.reduce(
-            (stylesToChange: any, settingsGroup) => {
+            (stylesToChange: StyleChange[], settingsGroup) => {
               settingsGroup.settings.forEach((setting) => {
                 const prevSettingGroup = prevSettings.find(
                   (prevSettingsGroup) =>
                     prevSettingsGroup.slug == settingsGroup.slug,
                 );
                 if (!prevSettingGroup) {
-                  return stylesToChange;
+                  return;
                 }
                 const prevSetting = prevSettingGroup.settings.find(
                   (prevSetting) => prevSetting.slug == setting.slug,
                 );
                 if (!prevSetting) {
-                  return stylesToChange;
+                  return;
                 }
                 if (setting.value !== prevSetting.value) {
                   stylesToChange.push({
                     group: settingsGroup.slug,
                     slug: setting.slug,
-                    value: setting.value,
+                    value: setting.value as string,
                   });
                 }
               });
@@ -330,20 +339,20 @@ export class PreviewComponent implements OnInit {
           if (!prevSettings) return;
 
           const shopStylesToChange = curSettings.reduce(
-            (shopStylesToChange: any, settingsGroup) => {
+            (shopStylesToChange: StyleChange[], settingsGroup) => {
               settingsGroup.settings.forEach((setting) => {
                 const prevSettingGroup = prevSettings.find(
                   (prevSettingsGroup) =>
                     prevSettingsGroup.slug == settingsGroup.slug,
                 );
                 if (!prevSettingGroup) {
-                  return shopStylesToChange;
+                  return;
                 }
                 const prevSetting = prevSettingGroup.settings.find(
                   (prevSetting) => prevSetting.slug == setting.slug,
                 );
                 if (!prevSetting) {
-                  return shopStylesToChange;
+                  return;
                 }
                 if (
                   setting.value !== prevSetting.value &&
@@ -352,7 +361,7 @@ export class PreviewComponent implements OnInit {
                   shopStylesToChange.push({
                     group: settingsGroup.slug,
                     slug: setting.slug,
-                    value: setting.value,
+                    value: setting.value as string,
                   });
                 }
               });

@@ -1,5 +1,6 @@
 import { SectionHeadRenderService } from './section-head-render.service';
 import { TwigTemplateRenderService } from '../../render/twig-template-render.service';
+import { AppStateModel } from '../../app-state/app-state.interface';
 
 describe('SectionHeadRenderService', () => {
   const PRICE_ITEM = {
@@ -26,12 +27,12 @@ describe('SectionHeadRenderService', () => {
     );
 
     return service.getStyles(
-      { version: '2.11.0' },
+      { version: '2.11.0' } as AppStateModel,
       '',
       { template: { template: 'messy-0.4.2' } },
       null,
       { pageLayout, entryHeading: ENTRY_HEADING, css: { customCSS: '' } },
-      { default: { entryPadding: '0' } },
+      { default: { title: 'Default', entryPadding: '0' } },
       'messy',
       'shop',
       true,

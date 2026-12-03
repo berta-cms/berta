@@ -26,7 +26,7 @@ export class AddSiteSectionsTagsAction {
   static readonly type = 'SITE_SECTIONS_TAGS:ADD';
   constructor(
     public site: SiteStateModel,
-    public tags: SectionTagsInterface[],
+    public tags: SectionTagsStateModel[string],
   ) {}
 }
 

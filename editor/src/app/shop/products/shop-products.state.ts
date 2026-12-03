@@ -124,7 +124,7 @@ export class ShopProductsState {
     action: RenameShopProductSiteAction,
   ) {
     const state = getState(),
-      newState = {};
+      newState: ShopProductsModel = {};
 
     for (const siteName in state) {
       if (siteName === action.siteName) {

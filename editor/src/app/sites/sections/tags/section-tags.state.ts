@@ -39,7 +39,10 @@ import { Injectable } from '@angular/core';
 @Injectable()
 export class SectionTagsState implements NgxsOnInit {
   @Selector([SectionTagsState, AppState.getSite])
-  static getCurrentSiteTags(state, site): SectionTagsInterface[] {
+  static getCurrentSiteTags(
+    state: SectionTagsStateModel,
+    site: string,
+  ): SectionTagsInterface[] {
     return state[site] ? state[site].section : [];
   }
 
@@ -143,7 +146,7 @@ export class SectionTagsState implements NgxsOnInit {
     action: AddSectionTagsAction,
   ) {
     const state = getState();
-    const newTags = {};
+    const newTags: SectionTagsStateModel = {};
 
     if (state[action.siteName]) {
       newTags[action.siteName] = {
@@ -161,7 +164,7 @@ export class SectionTagsState implements NgxsOnInit {
     action: AddSiteSectionsTagsAction,
   ) {
     const currentState = getState();
-    const newTags = {};
+    const newTags: SectionTagsStateModel = {};
     newTags[action.site.name] = action.tags;
     patchState({ ...currentState, ...newTags });
   }
@@ -172,7 +175,7 @@ export class SectionTagsState implements NgxsOnInit {
     action: RenameSectionTagsSitenameAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: SectionTagsStateModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {

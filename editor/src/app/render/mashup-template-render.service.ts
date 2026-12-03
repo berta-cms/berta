@@ -19,6 +19,7 @@ import { GridViewRenderService } from '../sites/sections/grid-view-render.servic
 import { BackgroundGalleryRenderService } from '../sites/sections/background-gallery-render.service';
 import { ShopCartRenderService } from '../shop/shop-cart-render.service';
 import { TwigTemplateRenderService } from './twig-template-render.service';
+import { SettingsMap } from './render.types';
 
 @Injectable({
   providedIn: 'root',
@@ -69,7 +70,7 @@ export class MashupTemplateRenderService extends TemplateRenderService {
   }
 
   getContentContainerAttributes(
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     currentSectionType: string,
   ) {
     let classes = [];
@@ -87,7 +88,7 @@ export class MashupTemplateRenderService extends TemplateRenderService {
     };
   }
 
-  getMainColumnAttributes(siteTemplateSettings): {
+  getMainColumnAttributes(siteTemplateSettings: SettingsMap): {
     class: string | null;
     'data-paddingtop': string | null;
   } {

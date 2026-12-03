@@ -18,6 +18,7 @@ import { DeleteSiteSectionAction } from './sections-state/site-sections.actions'
 import { AppState } from '../../app-state/app.state';
 import { SettingConfigModel } from '../../shared/interfaces';
 import { InlineTextInputComponent } from '../../inputs/inline-text-input.component';
+import { SettingUpdate } from '../shared/setting.component';
 
 @Component({
   selector: 'berta-section',
@@ -178,7 +179,7 @@ export class SectionComponent implements OnInit {
     );
   }
 
-  switchSection(sectionName) {
+  switchSection(sectionName: string) {
     if (!this.isClickableText) {
       return;
     }
@@ -189,25 +190,25 @@ export class SectionComponent implements OnInit {
     });
   }
 
-  updateComponentFocus(isFocused) {
+  updateComponentFocus(isFocused: boolean) {
     this.inputFocus.emit(isFocused);
   }
 
-  updateTextField(field, value) {
-    const data = {};
+  updateTextField(field: string, value: string) {
+    const data: { [k: string]: string } = {};
     data[field] = value;
 
     this.updateField(data);
   }
 
-  updateField(data) {
+  updateField(data: { [k: string]: any }) {
     this.update.emit({
       section: this.section.order,
       data,
     });
   }
 
-  updateSectionParams(updateEvent) {
+  updateSectionParams(updateEvent: SettingUpdate) {
     this.updateField({
       [updateEvent.field]: updateEvent.value,
     });
@@ -241,15 +242,18 @@ export class SectionComponent implements OnInit {
                 }),
                 take(1),
                 map(([query, params]) => {
-                  const obj = {};
+                  const obj: {
+                    query?: { section: null };
+                    params?: string[];
+                  } = {};
 
                   if (query.section && query.section === this.section.name) {
                     obj['query'] = { section: null };
                   }
 
                   if (
-                    params['params']['section'] &&
-                    params['params']['section'] === this.section.name
+                    params.get('section') &&
+                    params.get('section') === this.section.name
                   ) {
                     obj['params'] = ['/sections'];
                   }

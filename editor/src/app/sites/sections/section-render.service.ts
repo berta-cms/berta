@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { SocialMediaLinksRenderService } from '../social-media-links-render.service';
 import { SiteSectionStateModel } from './sections-state/site-sections-state.model';
 import { ClassAttr } from '../../../types/attributes';
+import { SettingsMap } from '../../render/render.types';
+import { AppStateModel } from '../../app-state/app-state.interface';
 
 @Injectable({
   providedIn: 'root',
@@ -35,7 +37,10 @@ export class SectionRenderService {
     return currentSection['@attributes'].type;
   }
 
-  isResponsive(currentSection: SiteSectionStateModel, siteTemplateSettings) {
+  isResponsive(
+    currentSection: SiteSectionStateModel,
+    siteTemplateSettings: SettingsMap,
+  ) {
     const isResponsiveTemplate =
       siteTemplateSettings.pageLayout.responsive === 'yes';
     const currentSectionType = this.getCurrentSectionType(currentSection);
@@ -44,7 +49,7 @@ export class SectionRenderService {
   }
 
   getBodyClasses(
-    siteTemplateSettings,
+    siteTemplateSettings: SettingsMap,
     sections: SiteSectionStateModel[],
     sectionSlug: string,
     tagSlug: string,
@@ -69,7 +74,7 @@ export class SectionRenderService {
     return classes.join(' ');
   }
 
-  getSideColumnAttributes(siteTemplateSettings) {
+  getSideColumnAttributes(siteTemplateSettings: SettingsMap) {
     let attributes: {
       [key: string]: string;
     } = {};
@@ -87,7 +92,7 @@ export class SectionRenderService {
     return attributes;
   }
 
-  getMainColumnAttributes(siteTemplateSettings) {
+  getMainColumnAttributes(siteTemplateSettings: SettingsMap) {
     let attributes: {
       [key: string]: string;
     } = {};
@@ -124,7 +129,7 @@ export class SectionRenderService {
   }
 
   // used only for White and Mashup
-  getSocialMediaLinks(appState, siteSettings) {
+  getSocialMediaLinks(appState: AppStateModel, siteSettings: SettingsMap) {
     if (
       siteSettings.socialMediaButtons.socialMediaLocation === 'footer' &&
       siteSettings.socialMediaButtons.socialMediaHTML

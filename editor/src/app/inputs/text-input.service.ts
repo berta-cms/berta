@@ -16,7 +16,7 @@ export class TextInputService {
   public showIcon = new BehaviorSubject<boolean>(true);
 
   initValue(
-    value,
+    value: string,
     { hideIcon, isLongInput }: { hideIcon?: boolean; isLongInput?: boolean },
   ) {
     this.lastValue = value;
@@ -41,26 +41,29 @@ export class TextInputService {
     }
   }
 
-  onComponentBlurred(event) {
+  onComponentBlurred(event: FocusEvent) {
     this.focus.next(false);
-    if (!event.target.value && !this.hideIcon) {
+    if (!(event.target as HTMLInputElement).value && !this.hideIcon) {
       this.showIcon.next(true);
     }
     this.updateField(event);
   }
 
-  updateField(event) {
+  updateField(event: KeyboardEvent | FocusEvent): void {
+    const target = event.target as HTMLInputElement | HTMLTextAreaElement;
+
     if (
       event instanceof KeyboardEvent &&
       (event.key === 'Escape' || event.keyCode === 27)
     ) {
-      (event.target as HTMLInputElement).value = this.lastValue;
-      (event.target as HTMLInputElement).blur();
-      return null;
+      target.value = this.lastValue;
+      target.blur();
+      return;
     }
 
     if (
-      event.target.tagName !== 'TEXTAREA' &&
+      event instanceof KeyboardEvent &&
+      target.tagName !== 'TEXTAREA' &&
       (event.key === 'ArrowDown' ||
         event.keyCode === 40 ||
         event.key === 'ArrowUp' ||
@@ -72,8 +75,8 @@ export class TextInputService {
       const unitRegex = /[a-z%]+/g;
       const digitRegex = /-?[0-9]\d*(\.\d+)?/g;
 
-      const found = event.target.value.match(unitRegex);
-      const digit = event.target.value.match(digitRegex);
+      const found = target.value.match(unitRegex);
+      const digit = target.value.match(digitRegex);
 
       if (digit !== null && digit.length <= 1) {
         let value = Number(digit.shift());
@@ -97,13 +100,13 @@ export class TextInputService {
         if (event.key === 'ArrowUp' || event.keyCode === 38) {
           value = Math.round((value + i) * 10) / 10;
         }
-        (event.target as HTMLInputElement).value = value + unit;
-        return null;
+        target.value = value + unit;
+        return;
       }
     }
 
-    if (event.target.value === this.lastValue) {
-      return null;
+    if (target.value === this.lastValue) {
+      return;
     }
 
     if (
@@ -111,13 +114,13 @@ export class TextInputService {
       ((this.isLongInput && !event.ctrlKey) ||
         !(event.key === 'Enter' || event.keyCode === 13))
     ) {
-      return null;
+      return;
     }
 
-    this.lastValue = event.target.value;
+    this.lastValue = target.value;
     if (event instanceof KeyboardEvent) {
-      (event.target as HTMLInputElement).blur();
+      target.blur();
     }
-    this.value.next(event.target.value);
+    this.value.next(target.value);
   }
 }

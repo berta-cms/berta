@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { toHtmlAttributes, toImageHtmlAttributes } from '../shared/helpers';
 import { TwigTemplateRenderService } from '../render/twig-template-render.service';
+import { SettingsMap } from '../render/render.types';
 
 @Injectable({
   providedIn: 'root',
@@ -12,7 +13,7 @@ export class SitesHeaderRenderService {
     'xProperty-siteHeadingXY',
   ];
   EDITABLE_CLASSES = ['xNgEditable', 'xProperty-siteHeading'];
-  HEADER_IMAGE_TEMPLATE_SETTING_GROUP = {
+  HEADER_IMAGE_TEMPLATE_SETTING_GROUP: { [templateName: string]: string } = {
     default: 'pageHeading',
     messy: 'heading',
     mashup: 'sideBar',
@@ -21,7 +22,7 @@ export class SitesHeaderRenderService {
 
   constructor(private twigTemplateRenderService: TwigTemplateRenderService) {}
 
-  getHeadingStyles(siteSettings) {
+  getHeadingStyles(siteSettings: SettingsMap) {
     const [left, top] =
       siteSettings.siteTexts && siteSettings.siteTexts.siteHeadingXY
         ? siteSettings.siteTexts.siteHeadingXY.split(',')
@@ -34,11 +35,11 @@ export class SitesHeaderRenderService {
   }
 
   getHeadingAttributes(
-    isResponsive,
-    templateName,
-    siteSlug,
-    siteSettings,
-    siteTemplateSettings,
+    isResponsive: boolean,
+    templateName: string,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    siteTemplateSettings: SettingsMap,
   ) {
     let attributes: {
       [key: string]: string;
@@ -76,7 +77,11 @@ export class SitesHeaderRenderService {
     return toHtmlAttributes(attributes);
   }
 
-  getHeadingImageAttributes(siteSlug, templateName, siteTemplateSettings) {
+  getHeadingImageAttributes(
+    siteSlug: string,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+  ) {
     const settingGroup = this.HEADER_IMAGE_TEMPLATE_SETTING_GROUP[templateName]
       ? this.HEADER_IMAGE_TEMPLATE_SETTING_GROUP[templateName]
       : 'heading';
@@ -108,11 +113,11 @@ export class SitesHeaderRenderService {
   }
 
   getViewData(
-    siteSlug,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    isResponsive,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    isResponsive: boolean,
   ) {
     const headingAttributes = this.getHeadingAttributes(
       isResponsive,
@@ -143,11 +148,11 @@ export class SitesHeaderRenderService {
   }
 
   render(
-    siteSlug,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    isResponsive,
+    siteSlug: string,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    isResponsive: boolean,
   ) {
     const viewData = this.getViewData(
       siteSlug,

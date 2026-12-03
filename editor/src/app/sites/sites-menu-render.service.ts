@@ -1,6 +1,10 @@
 import { Injectable } from '@angular/core';
 import { toHtmlAttributes } from '../shared/helpers';
 import { TwigTemplateRenderService } from '../render/twig-template-render.service';
+import { SettingsMap } from '../render/render.types';
+import { AppStateModel } from '../app-state/app-state.interface';
+import { UserStateModel } from '../user/user.state.model';
+import { SiteStateModel } from './sites-state/site-state.model';
 
 @Injectable({
   providedIn: 'root',
@@ -10,7 +14,7 @@ export class SitesMenuRenderService {
 
   constructor(private twigTemplateRenderService: TwigTemplateRenderService) {}
 
-  getStyles(siteSettings) {
+  getStyles(siteSettings: SettingsMap) {
     const [left, top] =
       siteSettings.siteTexts && siteSettings.siteTexts.multisitesXY
         ? siteSettings.siteTexts.multisitesXY.split(',')
@@ -23,11 +27,11 @@ export class SitesMenuRenderService {
   }
 
   getViewData(
-    appState,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    sites,
+    appState: AppStateModel,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    sites: SiteStateModel[],
   ) {
     const isResponsive = siteTemplateSettings.pageLayout.responsive === 'yes';
     let menuAttributes: {
@@ -55,12 +59,12 @@ export class SitesMenuRenderService {
   }
 
   render(
-    appState,
-    user,
-    siteSettings,
-    templateName,
-    siteTemplateSettings,
-    sites,
+    appState: AppStateModel,
+    user: UserStateModel,
+    siteSettings: SettingsMap,
+    templateName: string,
+    siteTemplateSettings: SettingsMap,
+    sites: SiteStateModel[],
   ) {
     if (!user.features.includes('multisite')) {
       return '';

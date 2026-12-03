@@ -396,7 +396,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: RenameShopRegionSiteAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: ShopRegionalCostsModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {
@@ -416,7 +416,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: DeleteShopRegionSiteAction,
   ) {
     const state = getState();
-    const newState = {};
+    const newState: ShopRegionalCostsModel = {};
 
     /* Using the loop to retain the element order in the map */
     for (const siteName in state) {

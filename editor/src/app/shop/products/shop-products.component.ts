@@ -138,7 +138,7 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
           // 1. Add entry data to products
           let productData: any[] = entries.reduce((_productData, entry) => {
             leftOverProducts = leftOverProducts.reduce((_prodRef, product) => {
-              const attributes =
+              const attributes: string[] =
                 entry.content && entry.content.cartAttributes
                   ? entry.content.cartAttributes.split(/,\s*/i)
                   : [];
@@ -173,7 +173,7 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
 
           // 2. Group products according to entry location in Sections and Tags
           const groups = sections.reduce((_groups, section) => {
-            let sectionProducts, sectionTagProducts;
+            let sectionProducts: any[], sectionTagProducts: any[];
 
             [sectionProducts, sectionTagProducts, productData] =
               productData.reduce(
@@ -222,7 +222,7 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
                 .map((tag) => {
                   const tagProducts = sectionTagProducts.filter((product) => {
                     return product.entry.tags.tag.some(
-                      (entryTag) => entryTag === tag['@value'],
+                      (entryTag: string) => entryTag === tag['@value'],
                     );
                   });
 
@@ -265,7 +265,7 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
       .subscribe({ error: () => {} });
   }
 
-  updateProducts(field: string, value, id: string) {
+  updateProducts(field: string, value: string, id: string) {
     this.store.dispatch(new UpdateShopProductAction(id, { field, value }));
   }
 
