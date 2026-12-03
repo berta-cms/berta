@@ -41,11 +41,12 @@ describe('SectionHeadRenderService', () => {
       false,
       {
         entryHeading: {
+          _: {},
           fontStyle: { default: 'normal' },
           fontWeight: { default: 'normal' },
         },
       },
-      { group_price_item: { priceItemfontSize: { default: '12px' } } },
+      { group_price_item: { _: {}, priceItemfontSize: { default: '12px' } } },
     );
   }
 

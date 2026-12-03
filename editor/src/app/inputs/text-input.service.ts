@@ -7,7 +7,7 @@ import { Injectable } from '@angular/core';
  */
 @Injectable()
 export class TextInputService {
-  private lastValue: string | null = null;
+  private lastValue: string | null | undefined = null;
   private hideIcon = false;
   private isLongInput = false;
 
@@ -16,7 +16,7 @@ export class TextInputService {
   public showIcon = new BehaviorSubject<boolean>(true);
 
   initValue(
-    value: string,
+    value: string | undefined,
     { hideIcon, isLongInput }: { hideIcon?: boolean; isLongInput?: boolean },
   ) {
     this.lastValue = value;
@@ -56,7 +56,7 @@ export class TextInputService {
       event instanceof KeyboardEvent &&
       (event.key === 'Escape' || event.keyCode === 27)
     ) {
-      target.value = this.lastValue;
+      target.value = this.lastValue ?? '';
       target.blur();
       return;
     }
@@ -83,9 +83,9 @@ export class TextInputService {
         const unit = found === null ? null : found.shift();
         let i = 0;
 
-        if (found === null || integerUnits.includes(unit)) {
+        if (found === null || integerUnits.includes(unit!)) {
           i = 1;
-        } else if (decimalUnits.includes(unit)) {
+        } else if (decimalUnits.includes(unit!)) {
           i = 0.1;
         }
 
@@ -100,7 +100,7 @@ export class TextInputService {
         if (event.key === 'ArrowUp' || event.keyCode === 38) {
           value = Math.round((value + i) * 10) / 10;
         }
-        target.value = value + unit;
+        target.value = String(value) + (unit ?? '');
         return;
       }
     }

@@ -174,7 +174,7 @@ export class SiteComponent implements OnInit {
         .subscribe((renamedSite) => {
           this.router.navigate([], {
             replaceUrl: true,
-            queryParams: { site: renamedSite.name },
+            queryParams: { site: renamedSite!.name },
             queryParamsHandling: 'merge',
           });
         });
@@ -185,7 +185,7 @@ export class SiteComponent implements OnInit {
 
   focusTitle() {
     this.elementRef.nativeElement
-      .querySelector('h3')
+      .querySelector('h3')!
       .scrollIntoView({ block: 'nearest' });
     this.titleInput.startEditing();
   }

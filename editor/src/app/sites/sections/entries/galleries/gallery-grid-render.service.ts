@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { GalleryRenderService, GalleryItem } from './gallery-render.service';
+import { GalleryRenderService } from './gallery-render.service';
 import { SettingsMap } from '../../../../render/render.types';
 import {
   SectionEntry,
@@ -28,18 +28,15 @@ export class GalleryGridRenderService extends GalleryRenderService {
     entry: SectionEntry,
     siteSettings: SettingsMap,
     siteTemplateSettings: SettingsMap,
-    galleryItemsData: SectionEntryGalleryFile[],
-    galleryItems: GalleryItem[],
-    galleryType: string,
   ): { [key: string]: any } {
-    galleryItemsData = this.getGalleryItemsData(entry);
-    galleryItems = this.generateGalleryItems(
+    const galleryItemsData = this.getGalleryItemsData(entry);
+    const galleryItems = this.generateGalleryItems(
       siteSlug,
       galleryItemsData,
       entry,
       siteSettings,
     );
-    galleryType =
+    const galleryType =
       entry.mediaCacheData &&
       entry.mediaCacheData['@attributes'] &&
       entry.mediaCacheData['@attributes'].type
@@ -101,9 +98,6 @@ export class GalleryGridRenderService extends GalleryRenderService {
       entry,
       siteSettings,
       siteTemplateSettings,
-      null,
-      null,
-      null,
     );
 
     try {

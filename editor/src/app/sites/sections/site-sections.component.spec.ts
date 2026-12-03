@@ -35,9 +35,9 @@ describe('SiteSectionsComponent', () => {
 
   /** New sections are added at the end of the list */
   const lastSectionTitleInput = () =>
-    harness.routeNativeElement.querySelector<HTMLInputElement>(
+    harness.routeNativeElement!.querySelector<HTMLInputElement>(
       'berta-section:last-of-type h3 input',
-    );
+    )!;
 
   /** Waits for the navigation, the render after it and the focus timers */
   const settle = async () => {
@@ -119,8 +119,8 @@ describe('SiteSectionsComponent', () => {
   it('opens a created section and puts the cursor in its title', async () => {
     await harness.navigateByUrl('/sections?site=');
 
-    harness.routeNativeElement
-      .querySelector<HTMLButtonElement>(':scope > button')
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>(':scope > button')!
       .click();
     await settle();
 
@@ -136,8 +136,10 @@ describe('SiteSectionsComponent', () => {
   it('opens a copied section and puts the cursor in its title', async () => {
     await harness.navigateByUrl('/sections/home?section=home');
 
-    harness.routeNativeElement
-      .querySelector<HTMLButtonElement>('berta-section button[title="copy"]')
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>(
+        'berta-section button[title="copy"]',
+      )!
       .click();
     await settle();
 

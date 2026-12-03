@@ -80,18 +80,18 @@ describe('SitesComponent', () => {
   it('opens a copied site and puts the cursor in its title', async () => {
     await harness.navigateByUrl('/multisite?site=second');
 
-    harness.routeNativeElement
-      .querySelector<HTMLButtonElement>(
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>(
         'berta-site:last-of-type button[title="copy"]',
-      )
+      )!
       .click();
     await settle();
 
     expect(TestBed.inject(Router).url).toBe('/multisite?site=clone-of-second');
     // New sites are added at the end of the list
-    const input = harness.routeNativeElement.querySelector<HTMLInputElement>(
+    const input = harness.routeNativeElement!.querySelector<HTMLInputElement>(
       'berta-site:last-of-type .control-line input',
-    );
+    )!;
     expect(input).toBeTruthy();
     expect(input.value).toBe('clone-of-second');
     expect(input.placeholder).toBe('Site title');

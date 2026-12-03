@@ -17,7 +17,8 @@ export interface SettingChildModel {
 }
 
 export interface SettingGroupConfigModel {
-  _?: {
+  // The group's own config: its title, and whether it's shown
+  _: {
     title?: string;
     invisible?: boolean;
     [k: string]: any;
@@ -80,7 +81,8 @@ export interface SettingGroupResponse {
 }
 
 export interface SettingConfigGroupResponse {
-  _?: {
+  // The group's own config: its title, and whether it's shown
+  _: {
     title?: string;
     invisible?: boolean;
     [k: string]: any;

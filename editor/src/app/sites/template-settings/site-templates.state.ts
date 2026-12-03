@@ -35,7 +35,7 @@ export class SiteTemplatesState implements NgxsOnInit {
   @Selector([SiteTemplatesState, SiteSettingsState.getCurrentSiteTemplate])
   static getCurrentTemplate(
     state: SiteTemplatesStateModel,
-    templateSlug: string,
+    templateSlug: string | undefined,
   ): TemplateSiteModel | undefined {
     if (!templateSlug) {
       return undefined;
@@ -44,18 +44,22 @@ export class SiteTemplatesState implements NgxsOnInit {
   }
 
   @Selector([SiteTemplatesState.getCurrentTemplate])
-  static getCurrentTemplateConfig(currentTemplate: TemplateSiteModel) {
+  static getCurrentTemplateConfig(
+    currentTemplate: TemplateSiteModel | undefined,
+  ) {
     return currentTemplate?.templateConf;
   }
 
   @Selector([SiteTemplatesState.getCurrentTemplate])
-  static getCurrentTemplateSectionTypes(currentTemplate: TemplateSiteModel) {
+  static getCurrentTemplateSectionTypes(
+    currentTemplate: TemplateSiteModel | undefined,
+  ) {
     return currentTemplate?.sectionTypes;
   }
 
   @Selector([SiteTemplatesState.getCurrentTemplate])
   static getCurrentTemplateSectionTranslations(
-    currentTemplate: TemplateSiteModel,
+    currentTemplate: TemplateSiteModel | undefined,
   ) {
     return currentTemplate?.translations;
   }
@@ -135,7 +139,7 @@ export class SiteTemplatesState implements NgxsOnInit {
 
         siteTemplateState[templateSlug].sectionTypes[sectionTypeSlug] =
           'params' in sectionTypeResponse
-            ? { ...sectionTypeConfig, params: initSettingConfigGroup(params) }
+            ? { ...sectionTypeConfig, params: initSettingConfigGroup(params!) }
             : sectionTypeConfig;
       }
     }

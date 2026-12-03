@@ -76,10 +76,10 @@ export class PreviewService {
                 data.path.split('/');
               const settingGroup = state[currentSite].find(
                 (group) => group.slug === settingGroupSlug,
-              );
+              )!;
               const setting = settingGroup.settings.find(
                 (_setting) => _setting.slug === settingKey,
-              );
+              )!;
 
               return {
                 path: data.path,
@@ -113,7 +113,7 @@ export class PreviewService {
                 (_section) =>
                   _section.site_name === siteName &&
                   _section.order === parseInt(sectionOrder, 10),
-              );
+              )!;
 
               return {
                 order: section.order,
@@ -163,12 +163,12 @@ export class PreviewService {
                   (_section) =>
                     _section.site_name === data.site &&
                     _section.name === data.section,
-                );
+                )!;
 
                 return {
                   site: data.site,
                   section: data.section,
-                  files: section.mediaCacheData.file,
+                  files: section.mediaCacheData!.file,
                   mediafolder: section.mediafolder,
                 };
               }),
@@ -222,7 +222,7 @@ export class PreviewService {
                   (_entry) =>
                     _entry.id === entryId &&
                     _entry.sectionName === currentSectionName,
-                );
+                )!;
                 const prop = data.path.split('/').slice(4).join('/');
                 let ret: any = {
                   entry: entry,
@@ -235,7 +235,7 @@ export class PreviewService {
                 if (prop === 'tags/tag') {
                   const section = this.store
                     .selectSnapshot(SiteSectionsState.getCurrentSiteSections)
-                    .find((_section) => _section.name === currentSectionName);
+                    .find((_section) => _section.name === currentSectionName)!;
                   const sectionTags = this.store
                     .selectSnapshot(SectionTagsState.getCurrentSiteTags)
                     .find(
@@ -252,7 +252,7 @@ export class PreviewService {
                       section_name: section.name,
                       section_order: section.order,
                       has_direct_content:
-                        section['@attributes'].has_direct_content,
+                        section['@attributes']!.has_direct_content,
                       tags: sectionTags,
                       real: entryTags.join(', '),
                       update: entryTags.join(' / '),
@@ -333,7 +333,7 @@ export class PreviewService {
             map(() => {
               const section = this.store
                 .selectSnapshot(SiteSectionsState.getCurrentSiteSections)
-                .find((_section) => _section.name === data.section);
+                .find((_section) => _section.name === data.section)!;
               const tags = this.store
                 .selectSnapshot(SectionTagsState.getCurrentSiteTags)
                 .find(
@@ -344,10 +344,10 @@ export class PreviewService {
                 site_name: data.site,
                 section_name: data.section,
                 entry_id: data.entryId,
-                entry_count: section['@attributes'].entry_count,
+                entry_count: section['@attributes']!.entry_count,
                 section: section,
                 section_order: section.order,
-                has_direct_content: section['@attributes'].has_direct_content,
+                has_direct_content: section['@attributes']!.has_direct_content,
                 tags: tags,
               };
             }),
@@ -409,7 +409,7 @@ export class PreviewService {
                   (_entry) =>
                     _entry.id === data.entryId &&
                     _entry.sectionName === data.section,
-                );
+                )!;
 
                 return {
                   site: data.site,
@@ -431,7 +431,7 @@ export class PreviewService {
     /*
       Catch external links and prevent navigating away from iframe
     */
-    this.catchExternalLinks(iframe.contentWindow.document);
+    this.catchExternalLinks(iframe.contentWindow!.document);
   }
 
   parseSyncUrl(url: string) {
@@ -453,11 +453,11 @@ export class PreviewService {
     Array.from(links).forEach((link) => {
       (link as HTMLElement).addEventListener('click', (event) => {
         const target = event.target as HTMLElement;
-        let targetHost: string;
-        let url: URL;
+        let targetHost: string | undefined;
+        let url: URL | undefined;
 
         try {
-          url = new URL(target.getAttribute('href'));
+          url = new URL(target.getAttribute('href') ?? '');
           targetHost = url.hostname;
 
           // in case url is relative url it can't be parsed with new URL(...)
@@ -486,7 +486,7 @@ export class PreviewService {
               label: 'OK',
               callback: (popupService) => {
                 popupService.closePopup();
-                window.location.href = url.href;
+                window.location.href = url!.href;
               },
             },
             {
@@ -499,7 +499,7 @@ export class PreviewService {
   }
 
   loadRerenderService(iframe: HTMLIFrameElement) {
-    this.catchExternalLinks(iframe.contentWindow.document);
+    this.catchExternalLinks(iframe.contentWindow!.document);
 
     this.rerenderService.handleRerendering(iframe);
   }

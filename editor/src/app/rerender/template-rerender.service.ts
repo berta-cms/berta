@@ -190,7 +190,7 @@ export class TemplateRerenderService {
     const customStylesId = 'customCSSStyles';
     const customCSS = action.payload.customCSS;
 
-    const html = dom.getElementById('html');
+    const html = dom.getElementById('html')!;
     const head = html.getElementsByTagName('head')[0];
 
     let style = dom.getElementById(customStylesId);
@@ -214,8 +214,12 @@ export class TemplateRerenderService {
       )
       .subscribe(() => {
         const viewData = this.renderService.getViewData();
-        replaceContent(iframe.contentDocument, 'sitesMenu', viewData.sitesMenu);
-        iframe.contentWindow.dispatchEvent(new Event('sitesMenuRerendered'));
+        replaceContent(
+          iframe.contentDocument!,
+          'sitesMenu',
+          viewData.sitesMenu,
+        );
+        iframe.contentWindow!.dispatchEvent(new Event('sitesMenuRerendered'));
       });
   }
 
@@ -231,20 +235,30 @@ export class TemplateRerenderService {
       .subscribe(() => {
         const viewData = this.renderService.getViewData();
 
-        replaceContent(iframe.contentDocument, 'sitesMenu', viewData.sitesMenu);
         replaceContent(
-          iframe.contentDocument,
+          iframe.contentDocument!,
+          'sitesMenu',
+          viewData.sitesMenu,
+        );
+        replaceContent(
+          iframe.contentDocument!,
           'sectionsMenu',
           viewData.sectionsMenu,
         );
-        replaceContent(iframe.contentDocument, 'pageEntries', viewData.entries);
         replaceContent(
-          iframe.contentDocument,
+          iframe.contentDocument!,
+          'pageEntries',
+          viewData.entries,
+        );
+        replaceContent(
+          iframe.contentDocument!,
           'portfolioThumbnails',
           viewData.portfolioThumbnails,
         );
-        iframe.contentWindow.dispatchEvent(new Event('sitesMenuRerendered'));
-        iframe.contentWindow.dispatchEvent(new Event('sectionsMenuRerendered'));
+        iframe.contentWindow!.dispatchEvent(new Event('sitesMenuRerendered'));
+        iframe.contentWindow!.dispatchEvent(
+          new Event('sectionsMenuRerendered'),
+        );
         notifyEntriesRerendered(iframe);
       });
   }
@@ -270,11 +284,13 @@ export class TemplateRerenderService {
       .subscribe(() => {
         const viewData = this.renderService.getViewData();
         replaceContent(
-          iframe.contentDocument,
+          iframe.contentDocument!,
           'sectionsMenu',
           viewData.sectionsMenu,
         );
-        iframe.contentWindow.dispatchEvent(new Event('sectionsMenuRerendered'));
+        iframe.contentWindow!.dispatchEvent(
+          new Event('sectionsMenuRerendered'),
+        );
       });
   }
 
@@ -284,9 +300,13 @@ export class TemplateRerenderService {
       .subscribe(() => {
         const viewData = this.renderService.getViewData();
 
-        replaceContent(iframe.contentDocument, 'pageEntries', viewData.entries);
         replaceContent(
-          iframe.contentDocument,
+          iframe.contentDocument!,
+          'pageEntries',
+          viewData.entries,
+        );
+        replaceContent(
+          iframe.contentDocument!,
           'portfolioThumbnails',
           viewData.portfolioThumbnails,
         );
@@ -301,7 +321,11 @@ export class TemplateRerenderService {
       .subscribe(() => {
         const viewData = this.renderService.getViewData();
 
-        replaceContent(iframe.contentDocument, 'pageEntries', viewData.entries);
+        replaceContent(
+          iframe.contentDocument!,
+          'pageEntries',
+          viewData.entries,
+        );
 
         notifyEntriesRerendered(iframe);
       });
@@ -337,15 +361,19 @@ export class TemplateRerenderService {
         const viewData = this.renderService.getViewData();
 
         replaceContent(
-          iframe.contentDocument,
+          iframe.contentDocument!,
           'sectionsMenu',
           viewData.sectionsMenu,
         );
 
-        replaceContent(iframe.contentDocument, 'pageEntries', viewData.entries);
+        replaceContent(
+          iframe.contentDocument!,
+          'pageEntries',
+          viewData.entries,
+        );
 
         replaceContent(
-          iframe.contentDocument,
+          iframe.contentDocument!,
           'portfolioThumbnails',
           viewData.portfolioThumbnails,
         );
@@ -378,7 +406,7 @@ export class TemplateRerenderService {
     );
 
     compList.forEach((comp) =>
-      replaceContent(iframe.contentDocument, comp.id, viewData[comp.dataKey]),
+      replaceContent(iframe.contentDocument!, comp.id, viewData[comp.dataKey]),
     );
 
     notifyEntriesRerendered(iframe);

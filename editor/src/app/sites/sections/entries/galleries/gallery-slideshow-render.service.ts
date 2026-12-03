@@ -39,7 +39,7 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
     entry: SectionEntry,
     galleryItems: GalleryItem[],
     templateName: string,
-  ): string {
+  ): string | null {
     const galleryWidth = this.getGalleryWidth(
       entry,
       galleryItems,
@@ -82,18 +82,15 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
     siteTemplateSettings: SettingsMap,
     isLoopAvailable: boolean,
     asRowGallery: boolean,
-    galleryItemsData: SectionEntryGalleryFile[],
-    galleryItems: GalleryItem[],
-    galleryType: string,
   ): { [key: string]: any } {
-    galleryItemsData = this.getGalleryItemsData(entry);
-    galleryItems = this.generateGalleryItems(
+    const galleryItemsData = this.getGalleryItemsData(entry);
+    const galleryItems = this.generateGalleryItems(
       siteSlug,
       galleryItemsData,
       entry,
       siteSettings,
     );
-    galleryType =
+    const galleryType =
       entry.mediaCacheData &&
       entry.mediaCacheData['@attributes'] &&
       entry.mediaCacheData['@attributes'].type
@@ -174,9 +171,6 @@ export class GallerySlideshowRenderService extends GalleryRenderService {
       siteTemplateSettings,
       isLoopAvailable,
       asRowGallery,
-      null,
-      null,
-      null,
     );
 
     try {

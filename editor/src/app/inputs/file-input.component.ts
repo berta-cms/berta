@@ -89,7 +89,7 @@ import { SettingModel } from '../shared/interfaces';
   standalone: false,
 })
 export class FileInputComponent implements OnInit {
-  @Input() label: string;
+  @Input() label?: string;
   @Input() property: string;
   @Input() value: string | File;
   @Input() accept: string;
@@ -110,11 +110,11 @@ export class FileInputComponent implements OnInit {
     if (!this.validate(fileInput) || this.disabled) {
       return;
     }
-    this.updateField(fileInput.files[0]);
+    this.updateField(fileInput.files![0]);
   }
 
   validate(fileInput: HTMLInputElement) {
-    if (fileInput.files[0].size > this.maxFileSize) {
+    if (fileInput.files![0].size > this.maxFileSize) {
       this.error = `File exceeds the maximum file-size limit ${
         this.maxFileSize / 1024 / 1024
       } MB`;

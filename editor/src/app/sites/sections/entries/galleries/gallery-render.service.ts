@@ -32,7 +32,7 @@ export class GalleryRenderService {
       image['@attributes'].poster_frame &&
       image['@attributes'].poster_frame.length > 0;
     let imageName = isPoster
-      ? image['@attributes'].poster_frame
+      ? image['@attributes'].poster_frame!
       : image['@attributes'].src;
 
     const mediaUrl = `/storage/${
@@ -99,7 +99,7 @@ export class GalleryRenderService {
   }
   getImageNameBySize(
     imageName: string,
-    size: { width: number; height: number },
+    size: { width: number | undefined; height: number | undefined },
   ): string {
     return `_${size.width}x${size.height}_${imageName}`;
   }

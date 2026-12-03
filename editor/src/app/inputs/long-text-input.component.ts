@@ -51,7 +51,7 @@ export class LongTextInputComponent implements OnInit {
   @Input() enabledOnUpdate?: boolean;
   /** Focuses the textarea once it's shown */
   @Input() autofocus?: boolean;
-  @Input() value: string;
+  @Input() value: string | undefined;
   @Output() update = new EventEmitter<string>();
   @Output() inputFocus = new EventEmitter<boolean>();
   @ViewChild('textarea') textarea: ElementRef<HTMLTextAreaElement>;

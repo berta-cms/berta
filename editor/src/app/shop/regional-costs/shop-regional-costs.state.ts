@@ -69,9 +69,9 @@ export class ShopRegionalCostsState implements NgxsOnInit {
   @Selector([ShopRegionalCostsState, AppState.getSite])
   static getCurrentSiteRegionalCosts(
     state: ShopRegionalCostsModel,
-    site: string,
+    site: string | null,
   ) {
-    return state[site];
+    return site === null ? undefined : state[site];
   }
 
   private destroyRef = inject(DestroyRef);
@@ -96,7 +96,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
       .pipe(
         filter(([site, hasFeatureShop]) => site !== null && hasFeatureShop),
         map(([site, , action]) => ({
-          site,
+          site: site!,
           isSwapSitesContentsAction: action !== null,
         })),
         distinct(({ site, isSwapSitesContentsAction }) =>
@@ -133,7 +133,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: UpdateShopRegionAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
     return this.appStateService
@@ -173,7 +173,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: AddShopRegionAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
     return this.appStateService
@@ -216,7 +216,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: DeleteShopRegionAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
     return this.appStateService
@@ -250,7 +250,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: UpdateShopRegionCostAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
 
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
@@ -302,7 +302,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: AddShopRegionCostAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
 
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
@@ -353,7 +353,7 @@ export class ShopRegionalCostsState implements NgxsOnInit {
     action: DeleteShopRegionCostAction,
   ) {
     const state = getState();
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
     return this.appStateService

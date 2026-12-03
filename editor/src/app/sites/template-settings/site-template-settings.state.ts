@@ -48,10 +48,10 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
   ])
   static getCurrentSiteTemplateSettings(
     state: SitesTemplateSettingsStateModel,
-    site: string,
-    currentTemplateSlug: string,
+    site: string | null,
+    currentTemplateSlug: string | undefined,
   ): SettingsGroupModel[] | undefined {
-    if (!(state && currentTemplateSlug && state[site])) {
+    if (!(state && currentTemplateSlug && site !== null && state[site])) {
       return undefined;
     }
     return state[site][currentTemplateSlug];
@@ -130,10 +130,10 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
     }: StateContext<SitesTemplateSettingsStateModel>,
     action: UpdateSiteTemplateSettingsAction,
   ) {
-    const currentSite = this.store.selectSnapshot(AppState.getSite);
+    const currentSite = this.store.selectSnapshot(AppState.getSite)!;
     const currentSiteTemplate = this.store.selectSnapshot(
       SiteSettingsState.getCurrentSiteTemplate,
-    );
+    )!;
     const settingKey = Object.keys(action.payload)[0];
     const data = {
       path:
@@ -295,10 +295,10 @@ export class SiteTemplateSettingsState implements NgxsOnInit {
             // @TODO handle error message
             console.error(response.error_message);
           } else {
-            const currentSite = this.store.selectSnapshot(AppState.getSite);
+            const currentSite = this.store.selectSnapshot(AppState.getSite)!;
             const currentSiteTemplate = this.store.selectSnapshot(
               SiteSettingsState.getCurrentSiteTemplate,
-            );
+            )!;
             const currentState = getState();
 
             patchState({

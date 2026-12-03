@@ -82,7 +82,7 @@ import { SectionEntry } from '../sections/entries/entries-state/section-entries-
           }
           @for (entry of selectedSection.entries; track entry) {
             <berta-entry-gallery
-              [currentSite]="currentSite$ | async"
+              [currentSite]="(currentSite$ | async)!"
               [entry]="entry"
             ></berta-entry-gallery>
           }
@@ -93,7 +93,7 @@ import { SectionEntry } from '../sections/entries/entries-state/section-entries-
   standalone: false,
 })
 export class SiteMediaComponent implements OnInit, OnDestroy {
-  readonly currentSite$: Observable<SiteStateModel>;
+  readonly currentSite$: Observable<SiteStateModel | undefined>;
 
   sectionsList: {
     section: SiteSectionStateModel;
@@ -101,7 +101,7 @@ export class SiteMediaComponent implements OnInit, OnDestroy {
   }[];
 
   activeNav: {
-    site: string;
+    site: string | null;
     section: string | null;
     tag: string | null;
   };
@@ -111,7 +111,7 @@ export class SiteMediaComponent implements OnInit, OnDestroy {
     tags: SectionTag[];
     entries: SectionEntry[];
   }[];
-  selectedTag: SectionTag | null;
+  selectedTag: SectionTag | null | undefined;
   showAllSections: boolean;
   private destroy$ = new Subject<void>();
 

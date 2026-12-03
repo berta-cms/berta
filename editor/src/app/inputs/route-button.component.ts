@@ -16,7 +16,7 @@ import { Router } from '@angular/router';
   standalone: false,
 })
 export class RouteButton {
-  @Input() label: string;
+  @Input() label?: string;
   @Input() route: string;
 
   constructor(private router: Router) {}

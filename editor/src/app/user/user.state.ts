@@ -107,10 +107,10 @@ export class UserState implements NgxsOnInit {
     patchState({
       name: name,
       token: token,
-      features: JSON.parse(features),
-      profileUrl: JSON.parse(profileUrl),
-      intercom: JSON.parse(intercom),
-      helpcrunch: JSON.parse(helpcrunch),
+      features: JSON.parse(features ?? 'null'),
+      profileUrl: JSON.parse(profileUrl ?? 'null'),
+      intercom: JSON.parse(intercom ?? 'null'),
+      helpcrunch: JSON.parse(helpcrunch ?? 'null'),
     });
   }
 

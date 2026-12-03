@@ -71,14 +71,14 @@ import { SettingUpdate } from '../shared/setting.component';
                         settingGroup.slug,
                         setting.setting,
                         setting.config,
-                        user$ | async
+                        (user$ | async)!
                       )
                     "
                     [disabledReason]="
                       disabledReason(
                         setting.config,
-                        user$ | async,
-                        appState$ | async
+                        (user$ | async)!,
+                        (appState$ | async)!
                       )
                     "
                     [error]="
@@ -194,7 +194,7 @@ export class SiteSettingsComponent implements OnInit {
           Object.keys(config).length > 0,
       ),
       map(([settings, config, appState]) => {
-        return settings
+        return settings!
           .filter((settingGroup) => !config[settingGroup.slug]._.invisible)
           .filter(
             (settingGroup) =>
@@ -280,7 +280,7 @@ export class SiteSettingsComponent implements OnInit {
                   // @todo this doesn't work as expected, needs to be fixed to use previous objects
                   if (setting.children) {
                     const prevSettingChildren =
-                      prevSettingGroup.settings[index].children;
+                      prevSettingGroup.settings[index].children!;
 
                     if (prevSettingChildren.length > 0) {
                       setting.children = setting.children.map((row, index) => {
@@ -349,7 +349,7 @@ export class SiteSettingsComponent implements OnInit {
     config: SettingConfigModel,
     user: UserStateModel,
   ) {
-    return (
+    return !!(
       this.settingUpdate[settingGroupSlug + ':' + setting.slug] ||
       (config.requires_feature &&
         user.features.indexOf(config.requires_feature) === -1)
@@ -369,7 +369,7 @@ export class SiteSettingsComponent implements OnInit {
     }
 
     const requiredPlan = appState.plans.find(
-      (plan) => plan.features.indexOf(config.requires_feature) > -1,
+      (plan) => plan.features.indexOf(config.requires_feature!) > -1,
     );
     if (!requiredPlan) {
       return '';

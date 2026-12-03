@@ -41,9 +41,9 @@ export class SectionTagsState implements NgxsOnInit {
   @Selector([SectionTagsState, AppState.getSite])
   static getCurrentSiteTags(
     state: SectionTagsStateModel,
-    site: string,
+    site: string | null,
   ): SectionTagsInterface[] {
-    return state[site] ? state[site].section : [];
+    return site !== null && state[site] ? state[site].section : [];
   }
 
   constructor(

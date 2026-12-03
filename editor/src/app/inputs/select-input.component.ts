@@ -66,9 +66,9 @@ import { SettingModel, SettingConfigModel } from '../shared/interfaces';
   standalone: false,
 })
 export class SelectInputComponent implements OnChanges {
-  @Input() label: string;
+  @Input() label?: string;
   @Input() tip?: string;
-  @Input() value: SettingModel['value'];
+  @Input() value: SettingModel['value'] | undefined;
   @Input() values: SettingConfigModel['values'];
   /** Shown when the value matches none of the values */
   @Input() placeholder = '-';
@@ -81,7 +81,7 @@ export class SelectInputComponent implements OnChanges {
   disabled = false;
   blurTimeoutId: any;
 
-  private lastValue: SettingModel['value'];
+  private lastValue: SettingModel['value'] | undefined;
 
   ngOnChanges(changes: SimpleChanges) {
     // Cache the value, so we don't update if nothing changes. A value set from outside, e.g. a
@@ -124,8 +124,8 @@ export class SelectInputComponent implements OnChanges {
     this.inputFocus.emit(false);
   }
 
-  getCurrentTitleByValue(value: SettingModel['value']) {
-    const currentValue = this.values.find((val) => {
+  getCurrentTitleByValue(value: SettingModel['value'] | undefined) {
+    const currentValue = this.values!.find((val) => {
       return val.value === value;
     });
 

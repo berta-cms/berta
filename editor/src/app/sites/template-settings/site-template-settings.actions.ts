@@ -24,7 +24,7 @@ export class HandleSiteTemplateSettingsAction {
   static readonly type = 'SITE_TEMPLATE_SETTINGS:HANDLE_CHANGES';
   constructor(
     public settingGroup: string,
-    public payload?: { [k: string]: any },
+    public payload: { [k: string]: any },
   ) {}
 }
 

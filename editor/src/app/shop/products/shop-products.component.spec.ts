@@ -39,7 +39,7 @@ describe('ShopProductsComponent', () => {
   beforeEach(async () => {
     dispatch = jasmine.createSpy('dispatch').and.returnValue(of(undefined));
     site$ = new BehaviorSubject('blog');
-    products$ = new BehaviorSubject(PRODUCTS);
+    products$ = new BehaviorSubject<ShopProduct[] | undefined>(PRODUCTS);
     actions$ = new Subject();
     const selected = new Map<unknown, unknown>([
       [AppState.getSite, site$],

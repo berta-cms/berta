@@ -26,7 +26,7 @@ export class GalleryRowRenderService extends GalleryRenderService {
     return (classes as string[]).join(' ');
   }
 
-  getGalleryStyles(galleryItems: GalleryItem[]): string {
+  getGalleryStyles(galleryItems: GalleryItem[]): string | null {
     const galleryWidth = this.getGalleryWidth(galleryItems);
 
     return galleryWidth ? `width:${galleryWidth}px` : null;
@@ -80,18 +80,15 @@ export class GalleryRowRenderService extends GalleryRenderService {
     entry: SectionEntry,
     siteSettings: SettingsMap,
     siteTemplateSettings: SettingsMap,
-    galleryItemsData: SectionEntryGalleryFile[],
-    galleryItems: GalleryItem[],
-    galleryType: string,
   ): { [key: string]: any } {
-    galleryItemsData = this.getGalleryItemsData(entry);
-    galleryItems = this.generateGalleryItems(
+    const galleryItemsData = this.getGalleryItemsData(entry);
+    const galleryItems = this.generateGalleryItems(
       siteSlug,
       galleryItemsData,
       entry,
       siteSettings,
     );
-    galleryType =
+    const galleryType =
       entry.mediaCacheData &&
       entry.mediaCacheData['@attributes'] &&
       entry.mediaCacheData['@attributes'].type
@@ -150,9 +147,6 @@ export class GalleryRowRenderService extends GalleryRenderService {
       entry,
       siteSettings,
       siteTemplateSettings,
-      null,
-      null,
-      null,
     );
 
     try {

@@ -20,10 +20,13 @@ import { StyleChange, StyleService } from './style.service';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { ShopSettingsState } from '../shop/settings/shop-settings.state';
 
+/**
+ * Where the preview iframe is; undefined until it first loads
+ */
 interface IframeLocation {
-  site: null | string;
-  section: null | string;
-  tag: null | string;
+  site: null | string | undefined;
+  section: null | string | undefined;
+  tag: null | string | undefined;
 }
 
 @Component({
@@ -173,12 +176,12 @@ export class PreviewComponent implements OnInit {
           }
         });
 
-        const lastUrlPart = iframe.contentDocument.location.href
-          .replace(/\/$/, '')
+        const lastUrlPart = iframe
+          .contentDocument!.location.href.replace(/\/$/, '')
           .split('/')
           .pop();
         const urlParams = new URLSearchParams(
-          iframe.contentDocument.location.search,
+          iframe.contentDocument!.location.search,
         );
         this.iframeLocation = {
           site: urlParams.get('site') || '',
@@ -236,7 +239,7 @@ export class PreviewComponent implements OnInit {
         }
 
         // The engine's scripts in the preview send their changes through `syncState`
-        const previewWindow = iframe.contentWindow as Window & {
+        const previewWindow = iframe.contentWindow! as Window & {
           sync?: unknown;
           syncState?: (
             url: string,
@@ -250,7 +253,7 @@ export class PreviewComponent implements OnInit {
             return new Promise((resolve, reject) => {
               this.ngZone.run(() => {
                 this.store.dispatch(new AppShowLoading());
-                this.service.sync(url, data, method).subscribe({
+                this.service.sync(url, data, method)!.subscribe({
                   next: (response) => {
                     resolve(response);
                   },
@@ -268,11 +271,11 @@ export class PreviewComponent implements OnInit {
         this.dragPositionService.attach(iframe);
         this.sortableService.attach(iframe);
 
-        const styleElement = iframe.contentDocument.createElement('style');
-        iframe.contentDocument.head.appendChild(styleElement);
+        const styleElement = iframe.contentDocument!.createElement('style');
+        iframe.contentDocument!.head.appendChild(styleElement);
 
         this.styleService.initializeStyleSheet(
-          iframe.contentWindow,
+          iframe.contentWindow!,
           styleElement.sheet as CSSStyleSheet,
         );
 
@@ -290,7 +293,7 @@ export class PreviewComponent implements OnInit {
         ]).subscribe(([site, template, [prevSettings, curSettings]]) => {
           if (!prevSettings) return;
 
-          const stylesToChange = curSettings.reduce(
+          const stylesToChange = curSettings!.reduce(
             (stylesToChange: StyleChange[], settingsGroup) => {
               settingsGroup.settings.forEach((setting) => {
                 const prevSettingGroup = prevSettings.find(
@@ -322,10 +325,10 @@ export class PreviewComponent implements OnInit {
 
           stylesToChange.forEach((styleToChange) => {
             this.styleService.updateStyle(
-              site,
-              template,
+              site!,
+              template!,
               styleToChange,
-              curSettings,
+              curSettings!,
             );
           });
         });
@@ -338,7 +341,7 @@ export class PreviewComponent implements OnInit {
         ]).subscribe(([[prevSettings, curSettings]]) => {
           if (!prevSettings) return;
 
-          const shopStylesToChange = curSettings.reduce(
+          const shopStylesToChange = curSettings!.reduce(
             (shopStylesToChange: StyleChange[], settingsGroup) => {
               settingsGroup.settings.forEach((setting) => {
                 const prevSettingGroup = prevSettings.find(
@@ -372,7 +375,7 @@ export class PreviewComponent implements OnInit {
           );
 
           shopStylesToChange.forEach((shopStyleToChange) => {
-            this.styleService.updateShopStyle(shopStyleToChange, curSettings);
+            this.styleService.updateShopStyle(shopStyleToChange, curSettings!);
           });
         });
 
@@ -388,7 +391,7 @@ export class PreviewComponent implements OnInit {
           .subscribe(() => {
             this.styleChangesSubscription.unsubscribe();
             this.shopStyleChangesSubscription.unsubscribe();
-            iframe.contentWindow.location.reload();
+            iframe.contentWindow!.location.reload();
           });
       },
       error: (error) => {
@@ -423,10 +426,10 @@ export class PreviewComponent implements OnInit {
       // with a new document that fires its own `load` (and wait), so this one
       // must not resolve against it — the new document may not even have an
       // <html> element parsed yet.
-      const loadedDocument = iframe.contentDocument;
+      const loadedDocument = iframe.contentDocument!;
 
       checkInterval = setInterval(() => {
-        if (iframe.contentDocument !== loadedDocument) {
+        if (iframe.contentDocument! !== loadedDocument) {
           clearInterval(checkInterval);
           observer.complete();
           return;
@@ -437,7 +440,7 @@ export class PreviewComponent implements OnInit {
           .split('/')
           .pop();
 
-        if (!iframe.contentDocument) {
+        if (!iframe.contentDocument!) {
           lastError = 'Iframe has no contentDocument';
           intervalCount++;
 
@@ -460,7 +463,7 @@ export class PreviewComponent implements OnInit {
         }
 
         // No body yet means the page is still being parsed.
-        const body = iframe.contentDocument.body;
+        const body = iframe.contentDocument!.body;
 
         if (
           !body ||

@@ -65,11 +65,11 @@ export class FilesInputComponent implements OnInit {
 
   onChange(fileInput: HTMLInputElement) {
     this.errors = [];
-    if (this.disabled || !fileInput.files.length) {
+    if (this.disabled || !fileInput.files!.length) {
       return;
     }
 
-    this.updateField(fileInput.files);
+    this.updateField(fileInput.files!);
   }
 
   validate(file: File) {

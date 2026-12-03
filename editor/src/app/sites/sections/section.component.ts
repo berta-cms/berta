@@ -36,24 +36,16 @@ import { SettingUpdate } from '../shared/setting.component';
 
         <div class="expand"></div>
         <button
-          [attr.title]="
-            [1, '1'].includes(section['@attributes'].published)
-              ? 'Unpublish'
-              : 'Publish'
-          "
+          [attr.title]="isPublished ? 'Unpublish' : 'Publish'"
           (click)="
             updateField({
               '@attributes': {
-                published: [1, '1'].includes(section['@attributes'].published)
-                  ? '0'
-                  : '1',
+                published: isPublished ? '0' : '1',
               },
             })
           "
         >
-          <berta-icon-publish
-            [published]="[1, '1'].includes(section['@attributes'].published)"
-          ></berta-icon-publish>
+          <berta-icon-publish [published]="isPublished"></berta-icon-publish>
         </button>
         <button title="copy" (click)="clone.emit()">
           <bt-icon-clone></bt-icon-clone>
@@ -87,7 +79,7 @@ import { SettingUpdate } from '../shared/setting.component';
             <berta-select-input
               [label]="translations.sectionTypes?.type"
               [tip]="translations.sectionTypes?.type_tip"
-              [value]="section['@attributes'].type"
+              [value]="section['@attributes']!.type"
               [values]="templateSectionTypes"
               (inputFocus)="updateComponentFocus($event)"
               (update)="updateField({ '@attributes': { type: $event } })"
@@ -153,6 +145,10 @@ export class SectionComponent implements OnInit {
   @Input('translations') translations: TemplateTranslationsModel;
   @Input('params') params: any[] = [];
 
+  get isPublished() {
+    return [1, '1'].includes(this.section['@attributes']?.published ?? '');
+  }
+
   @Output() inputFocus = new EventEmitter();
   @Output('update') update = new EventEmitter<{
     section: string | number;
@@ -174,8 +170,8 @@ export class SectionComponent implements OnInit {
 
   ngOnInit() {
     this.isClickableText = !(
-      this.section['@attributes'].type &&
-      this.section['@attributes'].type === 'external_link'
+      this.section['@attributes']!.type &&
+      this.section['@attributes']!.type === 'external_link'
     );
   }
 
@@ -216,7 +212,7 @@ export class SectionComponent implements OnInit {
 
   focusTitle() {
     this.elementRef.nativeElement
-      .querySelector('h3')
+      .querySelector('h3')!
       .scrollIntoView({ block: 'nearest' });
     this.titleInput.startEditing();
   }
@@ -264,7 +260,7 @@ export class SectionComponent implements OnInit {
               )
               .subscribe((obj) => {
                 const route =
-                  'params' in obj ? Object.values(obj['params']) : [];
+                  'params' in obj ? Object.values(obj['params']!) : [];
                 const qParams = 'query' in obj ? obj['query'] : {};
 
                 this.router.navigate(route, {

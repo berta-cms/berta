@@ -23,7 +23,7 @@ describe('ServerRequirementsService', () => {
 
   it('returns the requirements', () => {
     const body: RequirementsResponse = { installed: false, requirements: [] };
-    let result: RequirementsResponse;
+    let result!: RequirementsResponse;
 
     service.check().subscribe((response) => (result = response));
     http.expectOne('/_api/v1/requirements').flush(body);
@@ -62,7 +62,7 @@ describe('ServerRequirementsService', () => {
         },
       ],
     };
-    let result: RequirementsResponse;
+    let result!: RequirementsResponse;
 
     service.check().subscribe((response) => (result = response));
     http
@@ -73,7 +73,7 @@ describe('ServerRequirementsService', () => {
   });
 
   it('reports an unreadable API error as a warning, never blocking', () => {
-    let result: RequirementsResponse;
+    let result!: RequirementsResponse;
 
     service.check().subscribe((response) => (result = response));
     http.expectOne('/_api/v1/requirements').flush('Composer detected issues', {

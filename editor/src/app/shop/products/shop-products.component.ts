@@ -112,7 +112,7 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
         filter(
           (action) =>
             action instanceof SwapContentsSitesAction ||
-            CART_FIELDS.includes(action.path.split('/').pop()),
+            CART_FIELDS.includes(action.path.split('/').pop() ?? ''),
         ),
       ),
     )
@@ -136,47 +136,53 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
           let leftOverProducts = [...(products ?? [])];
 
           // 1. Add entry data to products
-          let productData: any[] = entries.reduce((_productData, entry) => {
-            leftOverProducts = leftOverProducts.reduce((_prodRef, product) => {
-              const attributes: string[] =
-                entry.content && entry.content.cartAttributes
-                  ? entry.content.cartAttributes.split(/,\s*/i)
-                  : [];
-              const name = (entry.content && entry.content.cartTitle) || '';
+          let productData: any[] = entries.reduce<any[]>(
+            (_productData, entry) => {
+              leftOverProducts = leftOverProducts.reduce<any[]>(
+                (_prodRef, product) => {
+                  const attributes: string[] =
+                    entry.content && entry.content.cartAttributes
+                      ? entry.content.cartAttributes.split(/,\s*/i)
+                      : [];
+                  const name = (entry.content && entry.content.cartTitle) || '';
 
-              if (product.uniqid === entry.uniqid) {
-                if (
-                  (attributes.length === 0 && product.name === name) ||
-                  attributes
-                    .map(
-                      (attribute) =>
-                        name + (name.length ? ' ' : '') + attribute,
-                    )
-                    .indexOf(product.name) > -1
-                ) {
-                  _productData.push({
-                    ...product,
-                    entry: entry, // make this more precise, we don't need all the properties of entry here
-                  });
-                } else {
-                  // Ignore any products with this ID and not matching attributes, because they're "deleted"
-                }
-              } else {
-                _prodRef.push(product);
-              }
+                  if (product.uniqid === entry.uniqid) {
+                    if (
+                      (attributes.length === 0 && product.name === name) ||
+                      attributes
+                        .map(
+                          (attribute) =>
+                            name + (name.length ? ' ' : '') + attribute,
+                        )
+                        .indexOf(product.name) > -1
+                    ) {
+                      _productData.push({
+                        ...product,
+                        entry: entry, // make this more precise, we don't need all the properties of entry here
+                      });
+                    } else {
+                      // Ignore any products with this ID and not matching attributes, because they're "deleted"
+                    }
+                  } else {
+                    _prodRef.push(product);
+                  }
 
-              return _prodRef;
-            }, []);
+                  return _prodRef;
+                },
+                [],
+              );
 
-            return _productData;
-          }, []);
+              return _productData;
+            },
+            [],
+          );
 
           // 2. Group products according to entry location in Sections and Tags
-          const groups = sections.reduce((_groups, section) => {
+          const groups = sections.reduce<ProductGroup[]>((_groups, section) => {
             let sectionProducts: any[], sectionTagProducts: any[];
 
             [sectionProducts, sectionTagProducts, productData] =
-              productData.reduce(
+              productData.reduce<[any[], any[], any[]]>(
                 (
                   [_groupProducts, _sectionTagProducts, leftOverProductData],
                   product,
@@ -213,7 +219,8 @@ export class ShopProductsComponent implements OnInit, OnDestroy {
               name: section.name,
               title: section.title,
               products: sectionProducts,
-              hasProducts: sectionTags && sectionTagProducts.length > 0,
+              hasProducts:
+                sectionTags !== undefined && sectionTagProducts.length > 0,
             });
 
             if (sectionTags) {

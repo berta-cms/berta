@@ -97,9 +97,9 @@ export class TemplateRenderService {
     appState: AppStateModel,
     siteSlug: string,
     sections: SiteSectionStateModel[],
-    currentSection: SiteSectionStateModel,
+    currentSection: SiteSectionStateModel | null | undefined,
     currentSectionType: string,
-    tagSlug: string,
+    tagSlug: string | null,
     entries: SectionEntry[],
     siteSettings: SettingsMap,
     siteTemplateSettings: SettingsMap,
@@ -143,7 +143,7 @@ export class TemplateRenderService {
     const isShopAvailable = user.features.includes('shop');
     const appState = this.store.selectSnapshot((state) => state.app);
     const siteSettings = this.store
-      .selectSnapshot(SiteSettingsState.getCurrentSiteSettings)
+      .selectSnapshot(SiteSettingsState.getCurrentSiteSettings)!
       .reduce<SettingsMap>((settings, settingGroup) => {
         settingGroup.settings.forEach((setting) => {
           settings = {
@@ -157,7 +157,7 @@ export class TemplateRenderService {
 
         return settings;
       }, {});
-    const siteSlug = this.store.selectSnapshot(AppState.getSite);
+    const siteSlug = this.store.selectSnapshot(AppState.getSite)!;
     const sectionSlug = this.store.selectSnapshot(AppState.getSection);
     const sites = this.store.selectSnapshot((state) => state.sites);
     const sectionTags = this.store.selectSnapshot(
@@ -181,11 +181,11 @@ export class TemplateRenderService {
     );
 
     const templateName = this.store
-      .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)
+      .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)!
       .split('-')[0];
 
     const siteTemplateSettings = this.store
-      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)
+      .selectSnapshot(SiteTemplateSettingsState.getCurrentSiteTemplateSettings)!
       .reduce<SettingsMap>((settings, settingGroup) => {
         settingGroup.settings.forEach((setting) => {
           settings = {
@@ -201,7 +201,7 @@ export class TemplateRenderService {
 
     const siteTemplateSectionTypes = this.store.selectSnapshot(
       SiteTemplatesState.getCurrentTemplateSectionTypes,
-    );
+    )!;
     const siteTemplateConfig = this.store.selectSnapshot(
       SiteTemplatesState.getCurrentTemplateConfig,
     );

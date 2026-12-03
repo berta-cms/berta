@@ -74,9 +74,10 @@ describe('drag-position math', () => {
     });
 
     it('stops the group when its outermost member reaches the edge', () => {
-      expect(clampGroupDelta({ left: -500, top: -500 }, starts, true)).toEqual(
-        { left: -30, top: -30 },
-      );
+      expect(clampGroupDelta({ left: -500, top: -500 }, starts, true)).toEqual({
+        left: -30,
+        top: -30,
+      });
       expect(clampGroupDelta({ left: -500, top: -500 }, starts, false)).toEqual(
         { left: -30, top: -50 },
       );

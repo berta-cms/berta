@@ -62,16 +62,16 @@ import { PopupState, PopupAction } from './popup.interface';
   standalone: false,
 })
 export class PopupComponent implements OnInit {
-  popupState: PopupState = null;
+  popupState: PopupState | null = null;
   popupTimer: any;
   popupType = 'info';
-  actions: PopupAction[] = null;
+  actions: PopupAction[] | null | undefined = null;
 
   constructor(private service: PopupService) {}
 
   ngOnInit() {
     this.service.subscribe({
-      next: (popupState: PopupState) => {
+      next: (popupState: PopupState | null) => {
         if (this.popupTimer) {
           clearTimeout(this.popupTimer);
           this.popupTimer = null;

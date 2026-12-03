@@ -51,8 +51,8 @@ interface SectionData {
           [section]="sd.section"
           [isExpanded]="sd.section.name === currentSection"
           [params]="sd.params"
-          [templateSectionTypes]="sectionTypes$ | async"
-          [translations]="translations$ | async"
+          [templateSectionTypes]="(sectionTypes$ | async)!"
+          [translations]="(translations$ | async)!"
           (inputFocus)="updateComponentFocus($event)"
           (update)="updateSection(sd, $event)"
           (clone)="cloneSection(sd.section)"
@@ -76,8 +76,8 @@ export class SiteSectionsComponent implements OnInit {
   sectionsData$: Observable<SectionData[]>;
   sectionsList: SectionData[];
   sectionTypes$: Observable<{ value: string; title: string }[]>;
-  translations$: Observable<TemplateTranslationsModel>;
-  currentSection: string;
+  translations$: Observable<TemplateTranslationsModel | undefined>;
+  currentSection: string | null;
 
   constructor(
     private store: Store,
@@ -94,7 +94,7 @@ export class SiteSectionsComponent implements OnInit {
           return Object.keys(sectionTypes || {}).map((sectionType) => {
             return {
               value: sectionType,
-              title: sectionTypes[sectionType].title,
+              title: sectionTypes![sectionType].title,
             };
           });
         }),
@@ -113,15 +113,17 @@ export class SiteSectionsComponent implements OnInit {
       this.store.select(SiteTemplateSettingsState.getIsResponsive),
     ]).pipe(
       filter(([sections, sectionTypes]) => !!sections && !!sectionTypes),
-      map(([sections, sectionTypes, isResponsive]) => {
+      map(([sections, loadedSectionTypes, isResponsive]) => {
+        // The filter above lets only loaded section types through
+        const sectionTypes = loadedSectionTypes!;
         return sections.map((section) => {
           if (
             section['@attributes'] &&
-            sectionTypes[section['@attributes'].type]
+            sectionTypes[section['@attributes'].type!]
           ) {
             const params =
-              (sectionTypes[section['@attributes'].type] &&
-                sectionTypes[section['@attributes'].type].params) ||
+              (sectionTypes[section['@attributes'].type!] &&
+                sectionTypes[section['@attributes'].type!].params) ||
               {};
 
             return {
@@ -131,7 +133,7 @@ export class SiteSectionsComponent implements OnInit {
                   // Filter out params according to other settings
                   if (
                     !isResponsive &&
-                    ['default', 'shop'].indexOf(section['@attributes'].type) >
+                    ['default', 'shop'].indexOf(section['@attributes']!.type!) >
                       -1 &&
                     ['columns', 'entryMaxWidth', 'entryPadding'].indexOf(
                       param,
@@ -236,7 +238,7 @@ export class SiteSectionsComponent implements OnInit {
   }
 
   private getLastSection(): SiteSectionStateModel {
-    const currentSite = this.store.selectSnapshot(AppState.getSite);
+    const currentSite = this.store.selectSnapshot(AppState.getSite)!;
     return this.store
       .selectSnapshot((state): SiteSectionStateModel[] => state.siteSections)
       .filter((section) => section.site_name === currentSite)
@@ -283,7 +285,7 @@ export class SiteSectionsComponent implements OnInit {
         )
         .subscribe({
           next: () => {
-            const currentSite = this.store.selectSnapshot(AppState.getSite);
+            const currentSite = this.store.selectSnapshot(AppState.getSite)!;
             const updatedSection = this.store
               .selectSnapshot(
                 (state): SiteSectionStateModel[] => state.siteSections,
@@ -308,11 +310,11 @@ export class SiteSectionsComponent implements OnInit {
                     query.section &&
                     query.section === sectionData.section.name
                   ) {
-                    obj['query'] = { section: updatedSection.name };
+                    obj['query'] = { section: updatedSection!.name };
                   }
 
                   if (this.currentSection === sectionData.section.name) {
-                    obj['params'] = ['/sections', updatedSection.name];
+                    obj['params'] = ['/sections', updatedSection!.name];
                   }
 
                   return obj;
@@ -321,7 +323,7 @@ export class SiteSectionsComponent implements OnInit {
               )
               .subscribe((obj) => {
                 const route =
-                  'params' in obj ? Object.values(obj['params']) : [];
+                  'params' in obj ? Object.values(obj['params']!) : [];
                 const qParams = 'query' in obj ? obj['query'] : {};
 
                 this.router.navigate(route, {

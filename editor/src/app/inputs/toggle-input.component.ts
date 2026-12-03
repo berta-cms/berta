@@ -20,7 +20,7 @@ import { SettingModel, SettingConfigModel } from '../shared/interfaces';
   standalone: false,
 })
 export class ToggleInputComponent {
-  @Input() label: string;
+  @Input() label?: string;
   @Input() value: SettingModel['value'];
   @Input() values: SettingConfigModel['values'];
   @Input() enabledOnUpdate?: boolean;
@@ -34,11 +34,11 @@ export class ToggleInputComponent {
   }
 
   getCheckedValue() {
-    return this.values.find((val) => this.isChecked(val.value)).value;
+    return this.values!.find((val) => this.isChecked(val.value))!.value;
   }
 
   getUncheckedValue() {
-    return this.values.find((val) => !this.isChecked(val.value)).value;
+    return this.values!.find((val) => !this.isChecked(val.value))!.value;
   }
 
   onChange($event: Event) {

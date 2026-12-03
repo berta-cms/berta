@@ -296,7 +296,7 @@ export class AiAssistantState {
             .pipe(
               finalize(() => {
                 const undone =
-                  response.undone.length === message.changes.length;
+                  response.undone.length === message.changes!.length;
                 const messages = getState().messages.map((m, index) =>
                   index !== action.messageIndex
                     ? m

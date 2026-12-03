@@ -33,9 +33,9 @@ export class RenderService {
     }
 
     this.templateName = this.store
-      .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)
+      .selectSnapshot(SiteSettingsState.getCurrentSiteTemplate)!
       .split('-')
-      .shift();
+      .shift()!;
 
     switch (this.templateName) {
       case 'white':

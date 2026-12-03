@@ -12,6 +12,7 @@
     "strictBuiltinIteratorReturn": true,
     "strictFunctionTypes": true,
     "noImplicitAny": true,
+    "strictNullChecks": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": false,
     "noImplicitReturns": true,

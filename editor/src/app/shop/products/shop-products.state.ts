@@ -36,9 +36,9 @@ export class ShopProductsState {
   @Selector([ShopProductsState, AppState.getSite])
   static getCurrentSiteProducts(
     state: ShopProductsModel,
-    site: string,
-  ): Array<ShopProduct> {
-    return state[site];
+    site: string | null,
+  ): Array<ShopProduct> | undefined {
+    return site === null ? undefined : state[site];
   }
 
   constructor(
@@ -52,7 +52,7 @@ export class ShopProductsState {
    */
   @Action(LoadShopProductsAction, { cancelUncompleted: true })
   loadProducts({ patchState }: StateContext<ShopProductsModel>) {
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
 
     // The shop's URLs come with its state, still loading in an editor just opened on the shop
     return this.store$.select(ShopState.getURLs).pipe(
@@ -80,7 +80,7 @@ export class ShopProductsState {
     { getState, patchState }: StateContext<ShopProductsModel>,
     action: UpdateShopProductAction,
   ) {
-    const currentSite = this.store$.selectSnapshot(AppState.getSite);
+    const currentSite = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
     return this.appStateService

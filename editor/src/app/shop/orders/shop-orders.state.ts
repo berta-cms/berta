@@ -38,9 +38,9 @@ export class ShopOrdersState {
   @Selector([ShopOrdersState, AppState.getSite])
   static getCurrentSiteOrdersPage(
     state: ShopOrdersModel,
-    site: string,
-  ): ShopOrdersPage {
-    return state[site];
+    site: string | null,
+  ): ShopOrdersPage | undefined {
+    return site === null ? undefined : state[site];
   }
 
   constructor(
@@ -54,7 +54,7 @@ export class ShopOrdersState {
     { patchState }: StateContext<ShopOrdersModel>,
     action: LoadShopOrdersPageAction,
   ) {
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
 
     // The shop's URLs come with its state, still loading in an editor just opened on the shop
     return this.store$.select(ShopState.getURLs).pipe(
@@ -112,7 +112,7 @@ export class ShopOrdersState {
     field: 'status' | 'admin_notes',
     value: string,
   ) {
-    const site = this.store$.selectSnapshot(AppState.getSite);
+    const site = this.store$.selectSnapshot(AppState.getSite)!;
     const syncURLs = this.store$.selectSnapshot(ShopState.getURLs);
 
     return this.appStateService

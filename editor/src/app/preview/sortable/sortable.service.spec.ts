@@ -154,11 +154,11 @@ describe('SortableService', () => {
     frame.style.width = '1000px';
     frame.style.height = '600px';
     document.body.appendChild(frame);
-    frame.contentDocument.open();
-    frame.contentDocument.write(
+    frame.contentDocument!.open();
+    frame.contentDocument!.write(
       `<!doctype html><html><head><style>${STYLES}</style></head><body></body></html>`,
     );
-    frame.contentDocument.close();
+    frame.contentDocument!.close();
     return frame;
   }
 
@@ -183,10 +183,10 @@ describe('SortableService', () => {
 
   beforeEach(() => {
     iframe = createIframe();
-    doc = iframe.contentDocument;
+    doc = iframe.contentDocument!;
 
     store = jasmine.createSpyObj<Store>('Store', ['dispatch']);
-    store.dispatch.and.returnValue(of(null));
+    store.dispatch.and.returnValue(of(undefined));
     service = new SortableService(store);
   });
 
@@ -339,7 +339,7 @@ describe('SortableService', () => {
     });
 
     it('drops without animations when reduced motion is preferred', () => {
-      spyOn(iframe.contentWindow, 'matchMedia').and.returnValue({
+      spyOn(iframe.contentWindow!, 'matchMedia').and.returnValue({
         matches: true,
       } as MediaQueryList);
 
@@ -483,7 +483,7 @@ describe('SortableService', () => {
     it('keeps sorting after attaching to a reloaded iframe', () => {
       iframe.remove();
       iframe = createIframe();
-      doc = iframe.contentDocument;
+      doc = iframe.contentDocument!;
       setUp(ENTRIES_HTML(['1', '2', '3']));
 
       drag(el('#e1 .xEntryMove'), at(el('#e2'), 0.5, 0.8));
@@ -506,7 +506,7 @@ describe('SortableService', () => {
     setUp(
       ENTRIES_HTML(Array.from({ length: 30 }, (_, index) => `${index + 1}`)),
     );
-    const win = iframe.contentWindow;
+    const win = iframe.contentWindow!;
     const handle = el('#e1 .xEntryMove');
 
     pointer('pointerdown', handle, at(handle));
@@ -530,7 +530,7 @@ describe('SortableService', () => {
       ENTRIES_HTML(Array.from({ length: 30 }, (_, index) => `${index + 1}`)),
     );
     // Entries 11–22 are in view.
-    iframe.contentWindow.scrollTo(0, 500);
+    iframe.contentWindow!.scrollTo(0, 500);
     const handle = el('#e15 .xEntryMove');
 
     pointer('pointerdown', handle, at(handle));
@@ -554,7 +554,7 @@ describe('SortableService', () => {
     document.body.appendChild(iframe);
     await loaded;
 
-    doc = iframe.contentDocument;
+    doc = iframe.contentDocument!;
     doc.head.innerHTML = `<style>${STYLES}</style>`;
     setUp(ENTRIES_HTML(['1', '2']));
 
@@ -656,7 +656,7 @@ describe('SortableService', () => {
       // A captured pointer's click goes to the capturing list instead of
       // the link, so a plain click must leave the pointer uncaptured.
       const capture = spyOn(
-        (iframe.contentWindow as any).Element.prototype,
+        (iframe.contentWindow! as any).Element.prototype,
         'setPointerCapture',
       );
       setUp(SUBMENU_HTML(['a', 'b', 'c']));

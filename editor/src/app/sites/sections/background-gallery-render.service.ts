@@ -15,24 +15,24 @@ export class BackgroundGalleryRenderService {
     let classes = [
       `xBgDataAutoplay-${
         currentSection.mediaCacheData &&
-        currentSection.mediaCacheData['@attributes'] &&
-        currentSection.mediaCacheData['@attributes'].autoplay
-          ? currentSection.mediaCacheData['@attributes'].autoplay
+        currentSection.mediaCacheData!['@attributes'] &&
+        currentSection.mediaCacheData!['@attributes'].autoplay
+          ? currentSection.mediaCacheData!['@attributes'].autoplay
           : ''
       }`,
       `xBgDataImageSize-${
         currentSection.mediaCacheData &&
-        currentSection.mediaCacheData['@attributes'] &&
-        currentSection.mediaCacheData['@attributes'].image_size
-          ? currentSection.mediaCacheData['@attributes'].image_size
+        currentSection.mediaCacheData!['@attributes'] &&
+        currentSection.mediaCacheData!['@attributes'].image_size
+          ? currentSection.mediaCacheData!['@attributes'].image_size
           : ''
       }`,
       'xBgDataFading-',
       `xBgDataAnimation-${
         currentSection.mediaCacheData &&
-        currentSection.mediaCacheData['@attributes'] &&
-        currentSection.mediaCacheData['@attributes'].animation
-          ? currentSection.mediaCacheData['@attributes'].animation
+        currentSection.mediaCacheData!['@attributes'] &&
+        currentSection.mediaCacheData!['@attributes'].animation
+          ? currentSection.mediaCacheData!['@attributes'].animation
           : ''
       }`,
     ];
@@ -48,28 +48,28 @@ export class BackgroundGalleryRenderService {
 
   getGalleryItems(siteSlug: string, currentSection: SiteSectionStateModel) {
     const selectedGridImage = getCookie('_berta_grid_img_link');
-    const currentItemIndex = currentSection.mediaCacheData.file.findIndex(
+    const currentItemIndex = currentSection.mediaCacheData!.file!.findIndex(
       (item) => item['@attributes'].src === selectedGridImage,
     );
 
-    const items = currentSection.mediaCacheData.file.map((item, index) => {
+    const items = currentSection.mediaCacheData!.file!.map((item, index) => {
       let captionStyles: string[] = [];
 
       if (
-        currentSection.mediaCacheData['@attributes'] &&
-        currentSection.mediaCacheData['@attributes'].caption_bg_color
+        currentSection.mediaCacheData!['@attributes'] &&
+        currentSection.mediaCacheData!['@attributes'].caption_bg_color
       ) {
         captionStyles.push(
-          `background-color: ${currentSection.mediaCacheData['@attributes'].caption_bg_color}`,
+          `background-color: ${currentSection.mediaCacheData!['@attributes'].caption_bg_color}`,
         );
       }
 
       if (
-        currentSection.mediaCacheData['@attributes'] &&
-        currentSection.mediaCacheData['@attributes'].caption_color
+        currentSection.mediaCacheData!['@attributes'] &&
+        currentSection.mediaCacheData!['@attributes'].caption_color
       ) {
         captionStyles.push(
-          `color: ${currentSection.mediaCacheData['@attributes'].caption_color}`,
+          `color: ${currentSection.mediaCacheData!['@attributes'].caption_color}`,
         );
       }
 
@@ -113,10 +113,10 @@ export class BackgroundGalleryRenderService {
       items.all.length > 1 || items.all[0].caption.length > 0;
     const showNavigationArrows =
       !isResponsive &&
-      (!currentSection.mediaCacheData['@attributes'] ||
-        (currentSection.mediaCacheData['@attributes'] &&
-          currentSection.mediaCacheData['@attributes'].hide_navigation &&
-          currentSection.mediaCacheData['@attributes'].hide_navigation ==
+      (!currentSection.mediaCacheData!['@attributes'] ||
+        (currentSection.mediaCacheData!['@attributes'] &&
+          currentSection.mediaCacheData!['@attributes'].hide_navigation &&
+          currentSection.mediaCacheData!['@attributes'].hide_navigation ==
             'no'));
     return {
       wrapperAttributes: this.getWrapperAttributes(currentSection),
@@ -138,8 +138,8 @@ export class BackgroundGalleryRenderService {
       !this.USED_IN_TEMPLATES.includes(templateName) ||
       !currentSection ||
       !currentSection.mediaCacheData ||
-      !currentSection.mediaCacheData.file ||
-      currentSection.mediaCacheData.file.length < 1 ||
+      !currentSection.mediaCacheData!.file! ||
+      currentSection.mediaCacheData!.file!.length < 1 ||
       (currentSectionType === 'grid' && !!getCookie('_berta_grid_view'))
     ) {
       return '';

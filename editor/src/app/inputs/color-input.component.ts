@@ -32,7 +32,7 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
   standalone: false,
 })
 export class ColorInputComponent implements OnInit {
-  @Input() label: string;
+  @Input() label?: string;
   @Input() value: string;
   @Output() update = new EventEmitter();
   @Output() inputFocus = new EventEmitter();
