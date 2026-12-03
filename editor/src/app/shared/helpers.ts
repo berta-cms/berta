@@ -268,22 +268,27 @@ export function getIconFromUrl(url: string) {
 }
 
 /**
- * Converts object of attributes to string of HTML attributes, leaving out
- * every value that isn't a non-empty string
+ * Converts object of attributes to string of HTML attributes, the same way as
+ * the API's `Helpers::arrayToHtmlAttributes`: numbers are output as strings,
+ * `true` as "1", and `null`, `undefined`, `false` and '' are left out.
  */
 export function toHtmlAttributes(attributes: {
   [key: string]: string | number | boolean | null | undefined;
 }): string {
   let html = '';
 
-  Object.keys(attributes)
-    .filter((attribute) => {
-      const value = attributes[attribute];
-      return typeof value === 'string' && value.length > 0;
-    })
-    .map((attribute) => {
-      html += ` ${attribute}="${attributes[attribute]}"`;
-    });
+  for (const [attribute, value] of Object.entries(attributes)) {
+    if (
+      value === null ||
+      value === undefined ||
+      value === false ||
+      value === ''
+    ) {
+      continue;
+    }
+
+    html += ` ${attribute}="${value === true ? '1' : value}"`;
+  }
 
   return html;
 }
