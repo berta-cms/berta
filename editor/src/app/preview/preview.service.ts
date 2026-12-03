@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { Store } from '@ngxs/store';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import { map, switchMap, mergeMap } from 'rxjs/operators';
 
 import { AppStateService } from '../app-state/app-state.service';
@@ -353,7 +353,9 @@ export class PreviewService {
             }),
           );
         }
-        return undefined;
+        return throwError(
+          () => new Error(`Unsupported method ${method} for ${url}`),
+        );
 
       case 'sites/sections/entries/move':
         return this.store.dispatch(
