@@ -100,12 +100,9 @@ export class MashupEntriesRenderService {
       return null;
     }
 
-    const width = contentItem.galleryItem!.width
-      ? contentItem.galleryItem!.width
-      : 0;
-    const height = contentItem.galleryItem!.height
-      ? contentItem.galleryItem!.height
-      : 0;
+    // An entry without images has no gallery item
+    const width = contentItem.galleryItem?.width || 0;
+    const height = contentItem.galleryItem?.height || 0;
 
     const viewportWidth = 980;
     const viewportHeight = 800;

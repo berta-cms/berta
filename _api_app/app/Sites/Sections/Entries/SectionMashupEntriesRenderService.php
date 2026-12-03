@@ -54,8 +54,9 @@ class SectionMashupEntriesRenderService
         $viewportWidth = 980;
         $viewportHeight = 800;
 
-        $width = ! empty($entry['item']['galleryItem']['width']) ? $entry['item']['galleryItem']['width'] : 0;
-        $height = ! empty($entry['item']['galleryItem']['height']) ? $entry['item']['galleryItem']['height'] : 0;
+        // The image size ratio can make the size fractional, and rand() takes whole pixels
+        $width = ! empty($entry['item']['galleryItem']['width']) ? (int) round($entry['item']['galleryItem']['width']) : 0;
+        $height = ! empty($entry['item']['galleryItem']['height']) ? (int) round($entry['item']['galleryItem']['height']) : 0;
 
         [$left, $top] = ! empty($entry['content']['positionXY']) ? explode(',', $entry['content']['positionXY']) : [rand(0, $viewportWidth - $width), rand(0, $viewportHeight - $height)];
 

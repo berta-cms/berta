@@ -1,5 +1,7 @@
 <?php
 
+use App\Sites\Sections\Entries\SectionMashupEntriesRenderService;
+
 function renderMashupEntry(array $galleryItem, bool $loadEagerly = false): string
 {
     return view('Sites/Sections/Entries/mashupEntries', [
@@ -49,4 +51,23 @@ it('preloads only the metadata of a video', function () {
     ]);
 
     expect($html)->toContain('<video width="400" controls controlsList="nodownload" preload="metadata">');
+});
+
+it('places an entry with a scaled image size without a deprecation', function () {
+    $service = new SectionMashupEntriesRenderService(null);
+    $getStyles = new ReflectionMethod($service, 'getStyles');
+
+    set_error_handler(function (int $level, string $message) {
+        throw new ErrorException($message, 0, $level);
+    }, E_DEPRECATED);
+
+    try {
+        $styles = $getStyles->invoke($service, [
+            'item' => ['galleryItem' => ['width' => 899.6, 'height' => 599.7]],
+        ], false);
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($styles)->toMatch('/^left:\d+px;top:\d+px$/');
 });
