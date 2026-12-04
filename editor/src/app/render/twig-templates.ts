@@ -1,6 +1,25 @@
 // Auto-generated file - do not edit manually
 
 export const TWIG_TEMPLATES: Record<string, string> = {
+  'Blocks/Definitions/column/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}
+<h{{ level }} class="{{ classes }}">{{ attrs.text }}</h{{ level }}>
+`,
+  'Blocks/Definitions/image/block': `{% if image %}
+  <figure class="{{ classes }}">
+    <img src="{{ image.src }}" alt="{{ attrs.alt ?? '' }}"{% if image.width and image.height %} width="{{ image.width }}" height="{{ image.height }}"{% endif %} loading="lazy">
+    {% if attrs.caption %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
+`,
+  'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
+<div class="{{ classes }}">{{ attrs.text|raw }}</div>
+`,
   'Shop/shoppingCart': `{#
   The shop's cart, which shop.js loads from the cart section (?shopping_cart=1) into its dialog. The site has no page
   of its own for the cart section, the editor shows it to edit the cart's texts.
@@ -789,6 +808,20 @@ export const TWIG_TEMPLATES: Record<string, string> = {
     {{ content.html|raw }}
   {% endif %}
 </div>
+`,
+  'Sites/Sections/blocksTemplate': `<!DOCTYPE html>
+<html>
+  {{ sectionHead|raw }}
+  <body class="{{ bodyClasses }}">
+    {{ googleTagManagerNoscript|raw }}
+    <div class="bb-site">
+      <main class="bb-section">
+        {{ blocks|raw }}
+      </main>
+    </div>
+    {{ sectionFooter|raw }}
+  </body>
+</html>
 `,
   'Sites/Sections/defaultTemplate': `<!DOCTYPE html>
 <!--[if lt IE 7 ]> <html class="ie ie6 ie-old"> <![endif]-->

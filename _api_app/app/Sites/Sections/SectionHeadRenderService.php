@@ -374,7 +374,8 @@ class SectionHeadRenderService
         }
 
         $templateName = explode('-', $siteSettings['template']['template'])[0];
-        $isResponsiveTemplate = isset($siteTemplateSettings['pageLayout']['responsive']) && $siteTemplateSettings['pageLayout']['responsive'] == 'yes';
+        // Block pages always adapt to the screen width, so the blocks template has no setting for it
+        $isResponsiveTemplate = $templateName == 'blocks' || (isset($siteTemplateSettings['pageLayout']['responsive']) && $siteTemplateSettings['pageLayout']['responsive'] == 'yes');
         $isResponsive = $isResponsiveTemplate || (isset($currentSectionType) && $currentSectionType == 'portfolio' && $templateName == 'messy');
         $isAutoResponsive = ! $isResponsive && isset($siteTemplateSettings['pageLayout']['autoResponsive']) && $siteTemplateSettings['pageLayout']['autoResponsive'] == 'yes';
 

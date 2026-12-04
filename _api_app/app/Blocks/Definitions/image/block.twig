@@ -1,0 +1,8 @@
+{% if image %}
+  <figure class="{{ classes }}">
+    <img src="{{ image.src }}" alt="{{ attrs.alt ?? '' }}"{% if image.width and image.height %} width="{{ image.width }}" height="{{ image.height }}"{% endif %} loading="lazy">
+    {% if attrs.caption %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}

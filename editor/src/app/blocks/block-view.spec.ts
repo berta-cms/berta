@@ -1,0 +1,141 @@
+import { toBlockViews } from './block-view';
+
+const MEDIA_URL = '/storage/media';
+
+describe('toBlockViews', () => {
+  it('gives each block the classes of its type and alignment', () => {
+    const [heading, image, columns] = toBlockViews(
+      [
+        { id: 'h', type: 'core/heading' },
+        { id: 'i', type: 'core/image', attrs: { align: 'wide' } },
+        { id: 'c', type: 'core/columns', attrs: { align: 'full' } },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(heading.classes).toBe('bb bb-heading');
+    expect(image.classes).toBe('bb bb-image bb-align-wide');
+    expect(columns.classes).toBe('bb bb-columns bb-align-full');
+  });
+
+  it('ignores an unknown alignment', () => {
+    const [block] = toBlockViews(
+      [{ id: 'p', type: 'core/text', attrs: { align: 'center' } }],
+      MEDIA_URL,
+    );
+
+    expect(block.classes).toBe('bb bb-text');
+  });
+
+  it('leaves out blocks of an unknown type, as the site does', () => {
+    const views = toBlockViews(
+      [
+        { id: 'a', type: 'plugin/heading' },
+        { id: 'b', type: 'core/../heading' },
+        { id: 'c', type: 'core/Heading' },
+        { id: 'd', type: 'core/text' },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(views.map((view) => view.id)).toEqual(['d']);
+  });
+
+  it('shows heading levels 1 to 6 and level 2 for any other level', () => {
+    const levels = toBlockViews(
+      [1, 6, 0, 7, 2.5, '3'].map((level, index) => ({
+        id: `h${index}`,
+        type: 'core/heading',
+        attrs: { level },
+      })),
+      MEDIA_URL,
+    ).map((view) => view.level);
+
+    expect(levels).toEqual([1, 6, 2, 2, 2, 2]);
+  });
+
+  it('shows an image from the block media folder', () => {
+    const [block] = toBlockViews(
+      [
+        {
+          id: 'i',
+          type: 'core/image',
+          attrs: {
+            src: 'coral reef#1.jpg',
+            width: 800,
+            height: 600,
+            alt: 'Reef',
+            caption: 'Coral',
+          },
+        },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(block.image).toEqual({
+      src: '/storage/media/~blocks/coral%20reef%231.jpg',
+      width: 800,
+      height: 600,
+      alt: 'Reef',
+      caption: 'Coral',
+    });
+  });
+
+  it('leaves out the image size unless both width and height are whole numbers', () => {
+    const [block] = toBlockViews(
+      [
+        {
+          id: 'i',
+          type: 'core/image',
+          attrs: { src: 'a.jpg', width: 800, height: '600' },
+        },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(block.image?.width).toBeNull();
+    expect(block.image?.height).toBeNull();
+  });
+
+  it('shows no image for a file name with a path or a leading dot', () => {
+    const images = toBlockViews(
+      ['../a.jpg', 'dir/a.jpg', 'dir\\a.jpg', '.htaccess', '', 5].map(
+        (src, index) => ({
+          id: `i${index}`,
+          type: 'core/image',
+          attrs: { src },
+        }),
+      ),
+      MEDIA_URL,
+    ).map((view) => view.image);
+
+    expect(images).toEqual([null, null, null, null, null, null]);
+  });
+
+  it('shows the children of a block', () => {
+    const [columns] = toBlockViews(
+      [
+        {
+          id: 'c',
+          type: 'core/columns',
+          children: [
+            {
+              id: 'c1',
+              type: 'core/column',
+              children: [
+                { id: 'p', type: 'core/text', attrs: { text: 'Hi' } },
+                { id: 'x', type: 'acme/thing' },
+              ],
+            },
+          ],
+        },
+      ],
+      MEDIA_URL,
+    );
+
+    const [column] = columns.children;
+
+    expect(column.classes).toBe('bb bb-column');
+    expect(column.children.map((child) => child.text)).toEqual(['Hi']);
+  });
+});

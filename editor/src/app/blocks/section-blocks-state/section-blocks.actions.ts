@@ -1,0 +1,35 @@
+export class LoadSectionBlocksAction {
+  static readonly type = 'SECTION_BLOCKS:LOAD';
+  constructor(
+    public site: string,
+    public section: string,
+  ) {}
+}
+
+/**
+ * Moves a block into the children of another block, or to the top level of the section when parentId is null,
+ * before the sibling beforeId, or last when beforeId is null
+ */
+export class MoveSectionBlockAction {
+  static readonly type = 'SECTION_BLOCKS:MOVE';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+    public parentId: string | null,
+    public beforeId: string | null,
+  ) {}
+}
+
+/**
+ * Replaces the given attributes of a block, as its text after editing
+ */
+export class UpdateSectionBlockAttrsAction {
+  static readonly type = 'SECTION_BLOCKS:UPDATE_ATTRS';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+    public attrs: { [key: string]: unknown },
+  ) {}
+}

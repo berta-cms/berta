@@ -45,6 +45,7 @@ import { ShopRegionalCostsState } from './shop/regional-costs/shop-regional-cost
 import { AiAssistantModule } from './ai-assistant/ai-assistant.module';
 import { AiAssistantState } from './ai-assistant/ai-assistant.state';
 import { SiteMediaModule } from './sites/media/site-media.module';
+import { BlocksModule } from './blocks/blocks.module';
 import { SentryConfigService } from './sentry/sentry-config.service';
 import * as Sentry from '@sentry/angular';
 import { Router } from '@angular/router';
@@ -94,6 +95,7 @@ import { editorSyncInterceptor } from './shared/editor-sync';
     SiteSectionsModule,
     SiteMediaModule,
     AiAssistantModule,
+    BlocksModule,
     OverlayModule,
   ],
   providers: [

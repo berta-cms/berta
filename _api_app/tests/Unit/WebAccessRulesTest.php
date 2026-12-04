@@ -120,6 +120,17 @@ it('refuses deleted files kept for undo', function () {
         ->and(valetDriverRoute($this->sitePath, $uri))->toBe('not_found');
 });
 
+it('refuses the blocks files of sections, also of unpublished ones', function (string $uri) {
+    putWebFile($this->sitePath, $uri);
+
+    expect(htaccessRefuses($uri))->toBeTrue()
+        ->and(valetDriverRoute($this->sitePath, $uri))->toBe('not_found');
+})->with([
+    'a root site section' => '/storage/blocks.about.json',
+    'a multisite site section' => '/storage/-sites/second/blocks.about.json',
+    'a preview section' => '/storage/preview/blocks.about.json',
+]);
+
 it('serves media, also in folders named like the shop files folder', function (string $uri) {
     putWebFile($this->sitePath, $uri);
 
@@ -132,6 +143,7 @@ it('serves media, also in folders named like the shop files folder', function (s
     'a site named like the folder' => '/storage/-sites/_shop_files/media/photo.jpg',
     'a media folder named like the undo files folder' => '/storage/media/_undo_files/photo.jpg',
     'a site named like the undo files folder' => '/storage/-sites/_undo_files/media/photo.jpg',
+    'the block media' => '/storage/media/~blocks/photo.jpg',
 ]);
 
 it('redirects a page to its address with the trailing slash', function (string $uri) {
