@@ -7,6 +7,7 @@ use App\Http\Middleware\EditorSync;
 use App\Http\Middleware\RenewEditorToken;
 use App\Http\Middleware\SetupMiddleware;
 use App\Setup\ServerRequirementsController;
+use App\Sites\Sections\Blocks\SectionBlocksController;
 use App\Sites\Sections\Entries\SectionEntriesController;
 use App\Sites\Sections\SiteSectionsController;
 use App\Sites\Sections\Tags\SectionTagsController;
@@ -101,6 +102,7 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::delete('entries', [SectionEntriesController::class, 'delete']);
     Route::patch('entries/move', [SectionEntriesController::class, 'move'])->name('section_entries_move');
     Route::patch('entries/positions', [SectionEntriesController::class, 'positions'])->name('section_entries_positions');
+    Route::get('blocks', [SectionBlocksController::class, 'show'])->name('section_blocks');
     Route::put('entries/galleries', [SectionEntriesController::class, 'galleryOrder'])->name('entry_gallery');
     Route::post('entries/galleries', [SectionEntriesController::class, 'galleryUpload'])->name('entry_gallery_upload');
     Route::patch('entries/galleries', [SectionEntriesController::class, 'galleryCrop']);
