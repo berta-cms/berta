@@ -9,6 +9,7 @@ import {
 import {
   Component,
   DestroyRef,
+  computed,
   ElementRef,
   HostListener,
   Injector,
@@ -16,6 +17,7 @@ import {
   StaticProvider,
   ViewEncapsulation,
   afterEveryRender,
+  afterNextRender,
   effect,
   inject,
   signal,
@@ -36,8 +38,20 @@ import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-s
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  UpdateSectionBlockAttrsAction,
 } from './section-blocks-state/section-blocks.actions';
 import { BlockView, toBlockViews } from './block-view';
+import {
+  BlockTextEditor,
+  BlockTextKind,
+  BlockTextFormat,
+  BlockTextList,
+  BlockTextMark,
+  BlockTextType,
+  NO_FORMAT,
+  createBlockTextEditor,
+  normalizeHref,
+} from './block-text-editor';
 
 interface CanvasView {
   site: string;
@@ -66,6 +80,28 @@ interface Selection {
   injector: Injector;
 }
 
+/**
+ * A block whose text is being edited, until its text goes into the section's blocks
+ */
+interface TextEditing {
+  site: string;
+  section: string;
+  blockId: string;
+  kind: BlockTextKind;
+  element: HTMLElement;
+  drag: CdkDrag;
+  /** Once ProseMirror has loaded */
+  editor: BlockTextEditor | null;
+  /** The text as the editor first had it, to tell whether it was changed */
+  initialValue: string;
+}
+
+/** The blocks whose text is edited in place, and how */
+const TEXT_KINDS: { [name: string]: BlockTextKind } = {
+  text: 'rich',
+  heading: 'plain',
+};
+
 const TOOLBAR_HEIGHT = 36;
 /** How far the pointer moves before the dragged block follows it exactly, not the block's own place */
 const HANDLE_OFFSET_FADE = 80;
@@ -91,7 +127,7 @@ const TOOLBAR_GAP = 6;
         <link rel="stylesheet" [href]="styleUrl" />
       }
       <div class="bb-canvas-scroll" cdkScrollable #scroll>
-        <div class="bb-site" #site (click)="onSiteClick($event)">
+        <div class="bb-site" #site (click)="onSiteClick($event, canvas)">
           <main
             class="bb-section"
             cdkDropList
@@ -157,6 +193,194 @@ const TOOLBAR_GAP = 6;
           </svg>
         </button>
         <span class="bb-toolbar-label">{{ selected.label }}</span>
+        @if (editingRichText()) {
+          @if (linkInput() === null) {
+            <select
+              class="bb-toolbar-type"
+              title="Text type"
+              aria-label="Text type"
+              [value]="editingFormat().type ?? ''"
+              (change)="setTextType($event)"
+            >
+              @if (!editingFormat().type) {
+                <option value=""></option>
+              }
+              <option value="p">Paragraph</option>
+              <option value="h2">Heading 2</option>
+              <option value="h3">Heading 3</option>
+              <option value="h4">Heading 4</option>
+            </select>
+            <!-- A press on these doesn't take the focus from the text being edited -->
+            <button
+              type="button"
+              title="Bold"
+              aria-label="Bold"
+              [class.bb-active]="editingFormat().marks.includes('strong')"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleMark('strong')"
+            >
+              <b>B</b>
+            </button>
+            <button
+              type="button"
+              title="Italic"
+              aria-label="Italic"
+              [class.bb-active]="editingFormat().marks.includes('em')"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleMark('em')"
+            >
+              <i>I</i>
+            </button>
+            <button
+              type="button"
+              title="Link"
+              aria-label="Link"
+              [class.bb-active]="!!editingFormat().link"
+              (mousedown)="$event.preventDefault()"
+              (click)="openLinkInput()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              title="Bulleted list"
+              aria-label="Bulleted list"
+              [class.bb-active]="editingFormat().list === 'bullet'"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleList('bullet')"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <circle cx="2.5" cy="4" r="1.3" fill="currentColor" />
+                <circle cx="2.5" cy="8" r="1.3" fill="currentColor" />
+                <circle cx="2.5" cy="12" r="1.3" fill="currentColor" />
+                <path
+                  d="M6 4h8M6 8h8M6 12h8"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              title="Numbered list"
+              aria-label="Numbered list"
+              [class.bb-active]="editingFormat().list === 'ordered'"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleList('ordered')"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <text x="0.5" y="6" font-size="5.5" fill="currentColor">1</text>
+                <text x="0.5" y="13.5" font-size="5.5" fill="currentColor">
+                  2
+                </text>
+                <path
+                  d="M6 4h8M6 11.5h8"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </button>
+          } @else {
+            <!-- The address of the link: Enter applies it, Escape goes back to the text -->
+            <input
+              #linkField
+              class="bb-toolbar-link"
+              type="text"
+              placeholder="Paste or type a link"
+              aria-label="Link address"
+              [value]="linkInput()"
+              (keydown.enter)="applyLink(linkField.value, $event)"
+              (keydown.escape)="closeLinkInput($event)"
+            />
+            <!-- A press on it leaves the focus in the address field, so Enter still applies the link -->
+            <button
+              type="button"
+              title="Open in a new window"
+              aria-label="Open in a new window"
+              [class.bb-active]="linkNewWindow()"
+              (mousedown)="$event.preventDefault()"
+              (click)="linkNewWindow.set(!linkNewWindow())"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12.5 9v3.5h-9v-9H7M9.5 2.5h4v4M13.5 2.5L8 8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              title="Apply"
+              aria-label="Apply"
+              (click)="applyLink(linkField.value)"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 8.5l3.2 3L13 4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                />
+              </svg>
+            </button>
+            @if (editingFormat().link) {
+              <button
+                type="button"
+                title="Remove link"
+                aria-label="Remove link"
+                (click)="applyLink('')"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 4l8 8M12 4l-8 8"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  />
+                </svg>
+              </button>
+            }
+          }
+        }
         @if (selected.parentId; as parentId) {
           <button
             type="button"
@@ -193,9 +417,8 @@ const TOOLBAR_GAP = 6;
                   cdkDrag
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
-                >
-                  {{ block.text }}
-                </h1>
+                  [textContent]="block.text"
+                ></h1>
               }
               @case (3) {
                 <h3
@@ -203,9 +426,8 @@ const TOOLBAR_GAP = 6;
                   cdkDrag
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
-                >
-                  {{ block.text }}
-                </h3>
+                  [textContent]="block.text"
+                ></h3>
               }
               @case (4) {
                 <h4
@@ -213,9 +435,8 @@ const TOOLBAR_GAP = 6;
                   cdkDrag
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
-                >
-                  {{ block.text }}
-                </h4>
+                  [textContent]="block.text"
+                ></h4>
               }
               @case (5) {
                 <h5
@@ -223,9 +444,8 @@ const TOOLBAR_GAP = 6;
                   cdkDrag
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
-                >
-                  {{ block.text }}
-                </h5>
+                  [textContent]="block.text"
+                ></h5>
               }
               @case (6) {
                 <h6
@@ -233,9 +453,8 @@ const TOOLBAR_GAP = 6;
                   cdkDrag
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
-                >
-                  {{ block.text }}
-                </h6>
+                  [textContent]="block.text"
+                ></h6>
               }
               @default {
                 <h2
@@ -243,20 +462,19 @@ const TOOLBAR_GAP = 6;
                   cdkDrag
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
-                >
-                  {{ block.text }}
-                </h2>
+                  [textContent]="block.text"
+                ></h2>
               }
             }
           }
-          @case ('paragraph') {
-            <p
+          @case ('text') {
+            <div
               [class]="block.classes"
               [innerHTML]="block.text"
               cdkDrag
               [cdkDragData]="block"
               [cdkDragPreviewContainer]="site"
-            ></p>
+            ></div>
           }
           @case ('image') {
             @if (block.image; as image) {
@@ -421,6 +639,58 @@ const TOOLBAR_GAP = 6;
         cursor: grab;
       }
 
+      .bb-toolbar button.bb-active {
+        background-color: #333;
+        color: #fff;
+      }
+
+      .bb-toolbar-type {
+        height: 28px;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .bb-toolbar-type:hover {
+        background-color: #e6e6e6;
+      }
+
+      .bb-toolbar-link {
+        width: 260px;
+        height: 26px;
+        padding: 0 6px;
+        border: 1px solid #ccc;
+        border-radius: 3px;
+        font: inherit;
+      }
+
+      .bb-toolbar b,
+      .bb-toolbar i {
+        font:
+          15px/1 Georgia,
+          serif;
+      }
+
+      /* A block whose text is being edited */
+      .ProseMirror {
+        word-wrap: break-word;
+        white-space: pre-wrap;
+        white-space: break-spaces;
+        font-variant-ligatures: none;
+        outline: none;
+      }
+
+      .ProseMirror-hideselection *::selection {
+        background: transparent;
+      }
+
+      .ProseMirror-hideselection {
+        caret-color: transparent;
+      }
+
       .bb-toolbar-handle svg {
         fill: currentColor;
       }
@@ -486,6 +756,19 @@ export class BlockCanvasComponent implements OnInit {
     equal: isSameSelection,
   });
   readonly dragging = signal(false);
+  readonly editingId = signal<string | null>(null);
+  readonly editingFormat = signal<BlockTextFormat>(NO_FORMAT);
+  /** The address being typed for a link, while the toolbar shows its field */
+  readonly linkInput = signal<string | null>(null);
+  readonly linkNewWindow = signal(false);
+  private linkField = viewChild<ElementRef<HTMLInputElement>>('linkField');
+  readonly editingRichText = computed(
+    () =>
+      !!this.editingId() &&
+      this.editingId() === this.selectedId() &&
+      this.textEditing?.kind === 'rich',
+  );
+  private textEditing: TextEditing | null = null;
 
   constructor() {
     // The frame and toolbar follow the selected block when the blocks change or move…
@@ -509,7 +792,8 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Only the toolbar's handle starts a drag: a press on a block itself doesn't reach CDK
+    // Only the toolbar's handle starts a drag: a press on a block itself doesn't reach CDK. A press in the text being
+    // edited does reach its editor: CDK doesn't drag that block while it's edited.
     const shadowRoot = this.host.nativeElement.shadowRoot as ShadowRoot;
     const stopBlockPress = (event: Event) => {
       const target = event.composedPath()[0];
@@ -517,7 +801,8 @@ export class BlockCanvasComponent implements OnInit {
       if (
         event.isTrusted &&
         target instanceof Element &&
-        target.closest('.bb-site')
+        target.closest('.bb-site') &&
+        !this.textEditing?.element.contains(target)
       ) {
         event.stopPropagation();
       }
@@ -562,7 +847,7 @@ export class BlockCanvasComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(([site, section]) => {
-        this.selectedId.set(null);
+        this.select(null);
         this.store.dispatch(new LoadSectionBlocksAction(site, section));
       });
 
@@ -675,6 +960,7 @@ export class BlockCanvasComponent implements OnInit {
    * CDK asks the lists right after a drag starts, in the same task
    */
   onDragStarting() {
+    this.stopTextEditing();
     this.dragging.set(true);
     this.dragStarting = true;
     queueMicrotask(() => (this.dragStarting = false));
@@ -734,9 +1020,10 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * A click selects the block under it, or nothing outside the blocks. Links in blocks don't leave the editor.
+   * A click selects the block under it, or nothing outside the blocks, and starts editing the text of a heading or
+   * text block where it was clicked. Links in blocks don't leave the editor.
    */
-  onSiteClick(event: MouseEvent) {
+  onSiteClick(event: MouseEvent, canvas: CanvasView) {
     const target = event.target as Element;
 
     if (target.closest('a')) {
@@ -744,20 +1031,178 @@ export class BlockCanvasComponent implements OnInit {
     }
 
     const blockElement = target.closest('.cdk-drag');
-
-    this.selectedId.set(
-      this.drags().find((drag) => drag.element.nativeElement === blockElement)
-        ?.data.id ?? null,
+    const drag = this.drags().find(
+      (each) => each.element.nativeElement === blockElement,
     );
+
+    // A click in the text being edited moves the caret
+    if (drag && drag === this.textEditing?.drag) {
+      return;
+    }
+
+    this.select(drag?.data.id ?? null);
+
+    if (drag && TEXT_KINDS[drag.data.name]) {
+      this.startTextEditing(drag, canvas, {
+        left: event.clientX,
+        top: event.clientY,
+      });
+    }
   }
 
-  select(id: string) {
+  select(id: string | null) {
+    if (this.textEditing && this.textEditing.blockId !== id) {
+      this.stopTextEditing();
+    }
+
     this.selectedId.set(id);
   }
 
-  @HostListener('document:keydown.escape')
-  deselect() {
-    this.selectedId.set(null);
+  /**
+   * Escape leaves the text being edited first, keeping its block selected, then clears the selection
+   */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+
+    if (this.textEditing) {
+      this.stopTextEditing();
+    } else {
+      this.select(null);
+    }
+  }
+
+  toggleMark(mark: BlockTextMark) {
+    this.textEditing?.editor?.toggleMark(mark);
+  }
+
+  setTextType(event: Event) {
+    const select = event.target as HTMLSelectElement;
+
+    if (select.value) {
+      this.textEditing?.editor?.setType(select.value as BlockTextType);
+    }
+
+    // The menu shows the type of the text, also when the text can't take the chosen one
+    select.value = this.editingFormat().type ?? '';
+  }
+
+  toggleList(list: BlockTextList) {
+    this.textEditing?.editor?.toggleList(list);
+  }
+
+  openLinkInput() {
+    this.linkInput.set(this.editingFormat().link ?? '');
+    this.linkNewWindow.set(this.editingFormat().linkNewWindow);
+    afterNextRender(
+      () => {
+        this.linkField()?.nativeElement.focus();
+        this.linkField()?.nativeElement.select();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Links the selected text, or the link at the caret, to the address; no address removes the link. An unsafe
+   * address, as a javascript: one, leaves the field open.
+   */
+  applyLink(value: string, event?: Event) {
+    // The key press would reach the text, which takes the focus back
+    event?.preventDefault();
+    const href = normalizeHref(value);
+
+    if (value.trim() && !href) {
+      return;
+    }
+
+    this.textEditing?.editor?.setLink(href, this.linkNewWindow());
+    this.linkInput.set(null);
+  }
+
+  closeLinkInput(event: Event) {
+    // Not the Escape that leaves the text
+    event.preventDefault();
+    this.linkInput.set(null);
+    this.textEditing?.editor?.focus();
+  }
+
+  private startTextEditing(
+    drag: CdkDrag,
+    canvas: CanvasView,
+    caretAt: { left: number; top: number },
+  ) {
+    const block = drag.data as BlockView;
+    const editing: TextEditing = {
+      site: canvas.site,
+      section: canvas.section,
+      blockId: block.id,
+      kind: TEXT_KINDS[block.name],
+      element: drag.element.nativeElement,
+      drag,
+      editor: null,
+      initialValue: '',
+    };
+
+    this.stopTextEditing();
+    this.textEditing = editing;
+    this.editingId.set(block.id);
+    drag.disabled = true;
+
+    createBlockTextEditor(editing.element, {
+      kind: editing.kind,
+      caretAt,
+      onDone: () => this.stopTextEditing(),
+      onFormatChange: (format) => this.editingFormat.set(format),
+    }).then((editor) => {
+      // Editing ended while ProseMirror was loading
+      if (this.textEditing !== editing) {
+        editor.destroy();
+
+        return;
+      }
+
+      editing.editor = editor;
+      editing.initialValue = editor.value();
+    });
+  }
+
+  /**
+   * Ends editing: the edited text goes into the section's blocks
+   */
+  private stopTextEditing() {
+    const editing = this.textEditing;
+
+    if (!editing) {
+      return;
+    }
+
+    this.textEditing = null;
+    this.editingId.set(null);
+    this.editingFormat.set(NO_FORMAT);
+    this.linkInput.set(null);
+    editing.drag.disabled = false;
+
+    if (!editing.editor) {
+      return;
+    }
+
+    const value = editing.editor.value();
+
+    editing.editor.destroy();
+
+    if (value !== editing.initialValue) {
+      this.store.dispatch(
+        new UpdateSectionBlockAttrsAction(
+          editing.site,
+          editing.section,
+          editing.blockId,
+          { text: value },
+        ),
+      );
+    }
   }
 
   /**
@@ -767,6 +1212,9 @@ export class BlockCanvasComponent implements OnInit {
     if (event.button !== 0) {
       return;
     }
+
+    // An edited block can't be dragged
+    this.stopTextEditing();
 
     // No focus on the handle and no text selection
     event.preventDefault();

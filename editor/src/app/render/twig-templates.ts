@@ -17,7 +17,8 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   </figure>
 {% endif %}
 `,
-  'Blocks/Definitions/paragraph/block': `<p class="{{ classes }}">{{ attrs.text|raw }}</p>
+  'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
+<div class="{{ classes }}">{{ attrs.text|raw }}</div>
 `,
   'Shop/shoppingCart': `{#
   The shop's cart, which shop.js loads from the cart section (?shopping_cart=1) into its dialog. The site has no page

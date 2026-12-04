@@ -10,8 +10,9 @@ import {
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
-import { moveBlock } from '../block-tree';
+import { moveBlock, updateBlockAttrs } from '../block-tree';
 
 @State<SectionBlocksStateModel>({
   name: 'sectionBlocks',
@@ -69,6 +70,33 @@ export class SectionBlocksState {
             action.blockId,
             action.parentId,
             action.beforeId,
+          ),
+        },
+      },
+    });
+  }
+
+  @Action(UpdateSectionBlockAttrsAction)
+  updateSectionBlockAttrs(
+    { getState, patchState }: StateContext<SectionBlocksStateModel>,
+    action: UpdateSectionBlockAttrsAction,
+  ) {
+    const state = getState();
+    const sectionBlocks = state[action.site]?.[action.section];
+
+    if (!sectionBlocks) {
+      return;
+    }
+
+    patchState({
+      [action.site]: {
+        ...state[action.site],
+        [action.section]: {
+          ...sectionBlocks,
+          blocks: updateBlockAttrs(
+            sectionBlocks.blocks,
+            action.blockId,
+            action.attrs,
           ),
         },
       },

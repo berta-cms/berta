@@ -37,6 +37,25 @@ export function moveBlock(
   }));
 }
 
+/**
+ * The blocks with the given attributes of one block replaced. The blocks are returned unchanged when the block isn't
+ * there.
+ */
+export function updateBlockAttrs(
+  blocks: Block[],
+  blockId: string,
+  attrs: { [key: string]: unknown },
+): Block[] {
+  if (!findBlock(blocks, blockId)) {
+    return blocks;
+  }
+
+  return updateBlock(blocks, blockId, (block) => ({
+    ...block,
+    attrs: { ...block.attrs, ...attrs },
+  }));
+}
+
 function findBlock(blocks: Block[], id: string): Block | null {
   for (const block of blocks) {
     if (block.id === id) {

@@ -51,24 +51,24 @@ it('escapes the heading text', function () {
         ->not->toContain('<script>');
 });
 
-it('renders the paragraph text with its inline formatting', function () {
+it('renders the text with its paragraphs, lists and inline formatting', function () {
     $html = renderBlocks([
-        ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Some <strong>bold</strong> text']],
+        ['id' => 't1', 'type' => 'core/text', 'attrs' => ['text' => '<p>Some <strong>bold</strong> text</p><ul><li>One</li></ul>']],
     ]);
 
-    expect($html)->toContain('<p class="bb bb-paragraph">Some <strong>bold</strong> text</p>');
+    expect($html)->toContain('<div class="bb bb-text"><p>Some <strong>bold</strong> text</p><ul><li>One</li></ul></div>');
 });
 
 it('adds the alignment class only for wide and full alignment', function (string $align, string $classes) {
     $html = renderBlocks([
-        ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Text', 'align' => $align]],
+        ['id' => 'p1', 'type' => 'core/text', 'attrs' => ['text' => 'Text', 'align' => $align]],
     ]);
 
-    expect($html)->toContain("<p class=\"{$classes}\">");
+    expect($html)->toContain("<div class=\"{$classes}\">");
 })->with([
-    ['wide', 'bb bb-paragraph bb-align-wide'],
-    ['full', 'bb bb-paragraph bb-align-full'],
-    ['center" onclick="alert(1)', 'bb bb-paragraph'],
+    ['wide', 'bb bb-text bb-align-wide'],
+    ['full', 'bb bb-text bb-align-full'],
+    ['center" onclick="alert(1)', 'bb bb-text'],
 ]);
 
 it('leaves out blocks of unknown types and keeps the others in order', function () {
@@ -78,10 +78,10 @@ it('leaves out blocks of unknown types and keeps the others in order', function 
         ['id' => 'c', 'type' => 'core/../Sites/Sections/blocksTemplate'],
         ['id' => 'd', 'type' => 'other/heading'],
         ['id' => 'e'],
-        ['id' => 'f', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Last']],
+        ['id' => 'f', 'type' => 'core/text', 'attrs' => ['text' => '<p>Last</p>']],
     ]);
 
-    expect(preg_replace('/\s+/', '', $html))->toBe('<h2class="bbbb-heading">First</h2><pclass="bbbb-paragraph">Last</p>');
+    expect(preg_replace('/\s+/', '', $html))->toBe('<h2class="bbbb-heading">First</h2><divclass="bbbb-text"><p>Last</p></div>');
 });
 
 it('renders an image from the block media folder with its size, alt text and caption', function () {
@@ -125,7 +125,7 @@ it('renders the blocks of each column inside the columns', function () {
         ['id' => 'c', 'type' => 'core/columns', 'children' => [
             ['id' => 'c1', 'type' => 'core/column', 'children' => [
                 ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Left']],
-                ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Left text']],
+                ['id' => 'p1', 'type' => 'core/text', 'attrs' => ['text' => '<p>Left text</p>']],
             ]],
             ['id' => 'c2', 'type' => 'core/column', 'children' => [
                 ['id' => 'h2', 'type' => 'core/heading', 'attrs' => ['text' => 'Right']],
@@ -135,7 +135,7 @@ it('renders the blocks of each column inside the columns', function () {
 
     expect(preg_replace('/\s+/', '', $html))->toBe(
         '<divclass="bbbb-columns">'
-        . '<divclass="bbbb-column"><h2class="bbbb-heading">Left</h2><pclass="bbbb-paragraph">Lefttext</p></div>'
+        . '<divclass="bbbb-column"><h2class="bbbb-heading">Left</h2><divclass="bbbb-text"><p>Lefttext</p></div></div>'
         . '<divclass="bbbb-column"><h2class="bbbb-heading">Right</h2></div>'
         . '</div>'
     );

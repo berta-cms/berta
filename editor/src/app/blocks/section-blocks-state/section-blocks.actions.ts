@@ -20,3 +20,16 @@ export class MoveSectionBlockAction {
     public beforeId: string | null,
   ) {}
 }
+
+/**
+ * Replaces the given attributes of a block, as its text after editing
+ */
+export class UpdateSectionBlockAttrsAction {
+  static readonly type = 'SECTION_BLOCKS:UPDATE_ATTRS';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+    public attrs: { [key: string]: unknown },
+  ) {}
+}

@@ -20,11 +20,11 @@ describe('toBlockViews', () => {
 
   it('ignores an unknown alignment', () => {
     const [block] = toBlockViews(
-      [{ id: 'p', type: 'core/paragraph', attrs: { align: 'center' } }],
+      [{ id: 'p', type: 'core/text', attrs: { align: 'center' } }],
       MEDIA_URL,
     );
 
-    expect(block.classes).toBe('bb bb-paragraph');
+    expect(block.classes).toBe('bb bb-text');
   });
 
   it('leaves out blocks of an unknown type, as the site does', () => {
@@ -33,7 +33,7 @@ describe('toBlockViews', () => {
         { id: 'a', type: 'plugin/heading' },
         { id: 'b', type: 'core/../heading' },
         { id: 'c', type: 'core/Heading' },
-        { id: 'd', type: 'core/paragraph' },
+        { id: 'd', type: 'core/text' },
       ],
       MEDIA_URL,
     );
@@ -123,7 +123,7 @@ describe('toBlockViews', () => {
               id: 'c1',
               type: 'core/column',
               children: [
-                { id: 'p', type: 'core/paragraph', attrs: { text: 'Hi' } },
+                { id: 'p', type: 'core/text', attrs: { text: 'Hi' } },
                 { id: 'x', type: 'acme/thing' },
               ],
             },

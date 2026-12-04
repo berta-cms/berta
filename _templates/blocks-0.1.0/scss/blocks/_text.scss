@@ -1,0 +1,11 @@
+@use '../layout';
+
+// Text holds paragraphs, headings and lists, spaced as the blocks around it
+.bb-text {
+  @include layout.flow;
+
+  ul,
+  ol {
+    padding-inline-start: 1.5em;
+  }
+}

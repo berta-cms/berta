@@ -53,7 +53,7 @@ it('renders the section blocks inside the site wrapper of a responsive page', fu
         'rev' => 1,
         'blocks' => [
             ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'About us', 'level' => 1]],
-            ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'We make things.']],
+            ['id' => 'p1', 'type' => 'core/text', 'attrs' => ['text' => '<p>We make things.</p>']],
         ],
     ]));
 
@@ -63,7 +63,7 @@ it('renders the section blocks inside the site wrapper of a responsive page', fu
         ->toContain('<meta name="viewport"')
         ->toContain('/_templates/blocks-0.1.0/style.css')
         ->and(preg_replace('/\s+/', '', $html))->toContain(
-            '<divclass="bb-site"><mainclass="bb-section"><h1class="bbbb-heading">Aboutus</h1><pclass="bbbb-paragraph">Wemakethings.</p></main></div>'
+            '<divclass="bb-site"><mainclass="bb-section"><h1class="bbbb-heading">Aboutus</h1><divclass="bbbb-text"><p>Wemakethings.</p></div></main></div>'
         );
 });
 

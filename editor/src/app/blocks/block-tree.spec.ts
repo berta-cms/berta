@@ -1,13 +1,13 @@
-import { moveBlock } from './block-tree';
+import { moveBlock, updateBlockAttrs } from './block-tree';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
- * A heading and a paragraph, then columns with a column of two blocks and an empty column
+ * A heading and a text, then columns with a column of two blocks and an empty column
  */
 function sectionBlocks(): Block[] {
   return [
     { id: 'h', type: 'core/heading' },
-    { id: 'p', type: 'core/paragraph' },
+    { id: 'p', type: 'core/text' },
     {
       id: 'cols',
       type: 'core/columns',
@@ -17,7 +17,7 @@ function sectionBlocks(): Block[] {
           type: 'core/column',
           children: [
             { id: 'img', type: 'core/image' },
-            { id: 'txt', type: 'core/paragraph' },
+            { id: 'txt', type: 'core/text' },
           ],
         },
         { id: 'c2', type: 'core/column', children: [] },
@@ -105,5 +105,51 @@ describe('moveBlock', () => {
 
     expect(moveBlock(blocks, 'missing', null, null)).toBe(blocks);
     expect(moveBlock(blocks, 'h', 'missing', null)).toBe(blocks);
+  });
+});
+
+describe('updateBlockAttrs', () => {
+  it('replaces the given attributes of a block inside columns, keeping the others', () => {
+    const blocks: Block[] = [
+      {
+        id: 'c',
+        type: 'core/column',
+        children: [
+          { id: 'h', type: 'core/heading', attrs: { text: 'A', level: 3 } },
+        ],
+      },
+    ];
+
+    expect(updateBlockAttrs(blocks, 'h', { text: 'B' })).toEqual([
+      {
+        id: 'c',
+        type: 'core/column',
+        children: [
+          { id: 'h', type: 'core/heading', attrs: { text: 'B', level: 3 } },
+        ],
+      },
+    ]);
+  });
+
+  it('gives attributes to a block without any', () => {
+    expect(
+      updateBlockAttrs([{ id: 'p', type: 'core/text' }], 'p', {
+        text: 'Hi',
+      }),
+    ).toEqual([{ id: 'p', type: 'core/text', attrs: { text: 'Hi' } }]);
+  });
+
+  it('leaves the blocks it was given unchanged', () => {
+    const blocks = sectionBlocks();
+
+    updateBlockAttrs(blocks, 'txt', { text: 'New' });
+
+    expect(blocks).toEqual(sectionBlocks());
+  });
+
+  it('changes nothing when the block is missing', () => {
+    const blocks = sectionBlocks();
+
+    expect(updateBlockAttrs(blocks, 'missing', { text: 'New' })).toBe(blocks);
   });
 });
