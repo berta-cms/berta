@@ -3,6 +3,7 @@
 namespace App\Sites\Sections;
 
 use App\Blocks\BlockRenderService;
+use App\Shared\Storage;
 use App\Sites\Sections\Blocks\SectionBlocksDataService;
 
 /**
@@ -57,7 +58,7 @@ class BlocksTemplateRenderService
                 'googleTagManagerContainerId' => $siteSettings['settings']['googleTagManagerContainerId'],
             ]),
             'bodyClasses' => $this->getBodyClasses($currentSection),
-            'blocks' => $this->getBlocks((string) $siteSlug, $currentSection, $isPreviewMode),
+            'blocks' => $this->getBlocks((string) $siteSlug, $currentSection, $storageService, $isPreviewMode),
             'sectionFooter' => $this->sectionFooterRS->render($siteSettings, $sections, $user, $request, $isEditMode),
         ];
 
@@ -98,7 +99,7 @@ class BlocksTemplateRenderService
      *
      * @param  array<string, mixed>|null  $currentSection
      */
-    private function getBlocks(string $siteSlug, ?array $currentSection, bool $isPreviewMode): string
+    private function getBlocks(string $siteSlug, ?array $currentSection, Storage $storageService, bool $isPreviewMode): string
     {
         if (! $currentSection) {
             return '';
@@ -106,6 +107,6 @@ class BlocksTemplateRenderService
 
         $sectionBlocks = (new SectionBlocksDataService($siteSlug, $currentSection['name'], null, $isPreviewMode))->get();
 
-        return $this->blockRS->render($sectionBlocks['blocks']);
+        return $this->blockRS->render($sectionBlocks['blocks'], $storageService);
     }
 }

@@ -1,8 +1,21 @@
 // Auto-generated file - do not edit manually
 
 export const TWIG_TEMPLATES: Record<string, string> = {
+  'Blocks/Definitions/column/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
   'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}
 <h{{ level }} class="{{ classes }}">{{ attrs.text }}</h{{ level }}>
+`,
+  'Blocks/Definitions/image/block': `{% if image %}
+  <figure class="{{ classes }}">
+    <img src="{{ image.src }}" alt="{{ attrs.alt ?? '' }}"{% if image.width and image.height %} width="{{ image.width }}" height="{{ image.height }}"{% endif %} loading="lazy">
+    {% if attrs.caption %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
 `,
   'Blocks/Definitions/paragraph/block': `<p class="{{ classes }}">{{ attrs.text|raw }}</p>
 `,

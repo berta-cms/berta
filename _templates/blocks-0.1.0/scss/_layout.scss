@@ -1,15 +1,23 @@
+// Blocks that hold other blocks stack them with the same space between them
+@mixin flow {
+  > * {
+    margin: 0;
+  }
+
+  > * + * {
+    margin-block-start: var(--bb-space-m);
+  }
+}
+
 // A section is a column of blocks: each block takes the content width, unless it is aligned wide or full
 .bb-section {
+  @include flow;
+
   padding: var(--bb-space-xl) var(--bb-side-padding);
 
   > * {
     max-width: var(--bb-content-width);
     margin-inline: auto;
-    margin-block: 0;
-  }
-
-  > * + * {
-    margin-block-start: var(--bb-space-m);
   }
 
   > .bb-align-wide {

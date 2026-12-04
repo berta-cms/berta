@@ -1,9 +1,33 @@
 <?php
 
 use App\Blocks\BlockRenderService;
+use App\Shared\Storage;
+use Illuminate\Support\Facades\File;
+
+beforeEach(function () {
+    $this->bertaRoot = sys_get_temp_dir() . '/berta_block_render_' . uniqid();
+    $this->blockMedia = $this->bertaRoot . '/storage/media/~blocks';
+    File::ensureDirectoryExists($this->blockMedia);
+    config(['app.old_berta_root' => $this->bertaRoot]);
+});
+
+afterEach(function () {
+    File::deleteDirectory($this->bertaRoot);
+});
+
+function renderBlocks(array $blocks, bool $isPreview = false): string
+{
+    return (new BlockRenderService)->render($blocks, new Storage('', $isPreview));
+}
+
+function writeBlockImage(string $path, int $width, int $height): void
+{
+    File::ensureDirectoryExists(dirname($path));
+    imagepng(imagecreatetruecolor($width, $height), $path);
+}
 
 it('renders a heading at its level', function () {
-    $html = (new BlockRenderService)->render([
+    $html = renderBlocks([
         ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Hello', 'level' => 3]],
     ]);
 
@@ -11,7 +35,7 @@ it('renders a heading at its level', function () {
 });
 
 it('falls back to a second level heading when the level is not 1 to 6', function (mixed $level) {
-    $html = (new BlockRenderService)->render([
+    $html = renderBlocks([
         ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Hello', 'level' => $level]],
     ]);
 
@@ -19,7 +43,7 @@ it('falls back to a second level heading when the level is not 1 to 6', function
 })->with([7, '1 onclick="alert(1)"', null]);
 
 it('escapes the heading text', function () {
-    $html = (new BlockRenderService)->render([
+    $html = renderBlocks([
         ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => '<script>alert("xss")</script>', 'level' => 2]],
     ]);
 
@@ -28,7 +52,7 @@ it('escapes the heading text', function () {
 });
 
 it('renders the paragraph text with its inline formatting', function () {
-    $html = (new BlockRenderService)->render([
+    $html = renderBlocks([
         ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Some <strong>bold</strong> text']],
     ]);
 
@@ -36,7 +60,7 @@ it('renders the paragraph text with its inline formatting', function () {
 });
 
 it('adds the alignment class only for wide and full alignment', function (string $align, string $classes) {
-    $html = (new BlockRenderService)->render([
+    $html = renderBlocks([
         ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Text', 'align' => $align]],
     ]);
 
@@ -48,7 +72,7 @@ it('adds the alignment class only for wide and full alignment', function (string
 ]);
 
 it('leaves out blocks of unknown types and keeps the others in order', function () {
-    $html = (new BlockRenderService)->render([
+    $html = renderBlocks([
         ['id' => 'a', 'type' => 'core/heading', 'attrs' => ['text' => 'First']],
         ['id' => 'b', 'type' => 'core/unknown'],
         ['id' => 'c', 'type' => 'core/../Sites/Sections/blocksTemplate'],
@@ -58,4 +82,61 @@ it('leaves out blocks of unknown types and keeps the others in order', function 
     ]);
 
     expect(preg_replace('/\s+/', '', $html))->toBe('<h2class="bbbb-heading">First</h2><pclass="bbbb-paragraph">Last</p>');
+});
+
+it('renders an image from the block media folder with its size, alt text and caption', function () {
+    writeBlockImage($this->blockMedia . '/my photo.png', 40, 30);
+
+    $html = renderBlocks([
+        ['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => 'my photo.png', 'alt' => 'A <b>photo</b>', 'caption' => 'Taken <today>']],
+    ]);
+
+    expect($html)->toContain('<figure class="bb bb-image">')
+        ->toContain('<img src="/storage/media/~blocks/my%20photo.png" alt="A &lt;b&gt;photo&lt;/b&gt;" width="40" height="30" loading="lazy">')
+        ->toContain('<figcaption>Taken &lt;today&gt;</figcaption>');
+});
+
+it('takes the image size from the block when it has one', function () {
+    writeBlockImage($this->blockMedia . '/photo.png', 40, 30);
+
+    $html = renderBlocks([
+        ['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => 'photo.png', 'width' => 800, 'height' => 600]],
+    ]);
+
+    expect($html)->toContain('width="800" height="600"');
+});
+
+it('renders the image from the preview media folder in preview mode', function () {
+    writeBlockImage($this->bertaRoot . '/storage/preview/media/~blocks/photo.png', 40, 30);
+
+    $html = renderBlocks([['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => 'photo.png']]], true);
+
+    expect($html)->toContain('src="/storage/preview/media/~blocks/photo.png"');
+});
+
+it('leaves out an image block whose file name points outside the block media folder', function (mixed $src) {
+    $html = renderBlocks([['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => $src]]]);
+
+    expect(trim($html))->toBe('');
+})->with(['../settings.xml', 'sub/photo.png', '.htaccess', '', null]);
+
+it('renders the blocks of each column inside the columns', function () {
+    $html = renderBlocks([
+        ['id' => 'c', 'type' => 'core/columns', 'children' => [
+            ['id' => 'c1', 'type' => 'core/column', 'children' => [
+                ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Left']],
+                ['id' => 'p1', 'type' => 'core/paragraph', 'attrs' => ['text' => 'Left text']],
+            ]],
+            ['id' => 'c2', 'type' => 'core/column', 'children' => [
+                ['id' => 'h2', 'type' => 'core/heading', 'attrs' => ['text' => 'Right']],
+            ]],
+        ]],
+    ]);
+
+    expect(preg_replace('/\s+/', '', $html))->toBe(
+        '<divclass="bbbb-columns">'
+        . '<divclass="bbbb-column"><h2class="bbbb-heading">Left</h2><pclass="bbbb-paragraph">Lefttext</p></div>'
+        . '<divclass="bbbb-column"><h2class="bbbb-heading">Right</h2></div>'
+        . '</div>'
+    );
 });
