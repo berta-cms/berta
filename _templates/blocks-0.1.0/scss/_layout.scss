@@ -1,5 +1,5 @@
-// The page is a column of blocks: each block takes the content width, unless it is aligned wide or full
-.bb-page {
+// A section is a column of blocks: each block takes the content width, unless it is aligned wide or full
+.bb-section {
   padding: var(--bb-space-xl) var(--bb-side-padding);
 
   > * {

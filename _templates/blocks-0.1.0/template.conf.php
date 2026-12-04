@@ -4,7 +4,7 @@
  * The template's section types and settings: their default values for the site engine, and their titles and
  * descriptions for the editor. `$translate` translates a title or description into the editor's language.
  *
- * Pages of this template are built from blocks. The settings are design tokens: style.css.php turns them into
+ * Sections of this template are built from blocks. The settings are design tokens: style.css.php turns them into
  * CSS custom properties on `.bb-site`, and the block styles read those properties.
  *
  * @return Closure(callable(string): string, bool): array{0: array<string, mixed>, 1: array<string, mixed>, 2: array<string, mixed>}
@@ -14,7 +14,7 @@ return static function (callable $translate, bool $isShopEnabled): array {
 
     $fontOptions = array_keys($fontOptions);
 
-    // Section types that list entries (grid, portfolio) are left out: a section of this template is a block page
+    // Section types that list entries (grid, portfolio) are left out: a section of this template holds blocks instead
     $sectionTypes = [
         'default' => [
             'title' => 'Default',
