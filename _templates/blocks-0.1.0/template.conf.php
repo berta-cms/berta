@@ -14,7 +14,7 @@ return static function (callable $translate, bool $isShopEnabled): array {
 
     $fontOptions = array_keys($fontOptions);
 
-    // Section types that list entries (grid, portfolio, shop) are left out: a section of this template is a block page
+    // Section types that list entries (grid, portfolio) are left out: a section of this template is a block page
     $sectionTypes = [
         'default' => [
             'title' => 'Default',
