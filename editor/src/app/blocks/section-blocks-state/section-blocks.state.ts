@@ -7,7 +7,11 @@ import {
   SectionBlocks,
   SectionBlocksStateModel,
 } from './section-blocks-state.model';
-import { LoadSectionBlocksAction } from './section-blocks.actions';
+import {
+  LoadSectionBlocksAction,
+  MoveSectionBlockAction,
+} from './section-blocks.actions';
+import { moveBlock } from '../block-tree';
 
 @State<SectionBlocksStateModel>({
   name: 'sectionBlocks',
@@ -41,5 +45,33 @@ export class SectionBlocksState {
           });
         }),
       );
+  }
+
+  @Action(MoveSectionBlockAction)
+  moveSectionBlock(
+    { getState, patchState }: StateContext<SectionBlocksStateModel>,
+    action: MoveSectionBlockAction,
+  ) {
+    const state = getState();
+    const sectionBlocks = state[action.site]?.[action.section];
+
+    if (!sectionBlocks) {
+      return;
+    }
+
+    patchState({
+      [action.site]: {
+        ...state[action.site],
+        [action.section]: {
+          ...sectionBlocks,
+          blocks: moveBlock(
+            sectionBlocks.blocks,
+            action.blockId,
+            action.parentId,
+            action.beforeId,
+          ),
+        },
+      },
+    });
   }
 }

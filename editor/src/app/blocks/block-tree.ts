@@ -1,0 +1,92 @@
+import { Block } from './section-blocks-state/section-blocks-state.model';
+
+/**
+ * The blocks with one block moved into the children of another block, or to the top level when parentId is null.
+ * The block goes before the sibling beforeId, or last when beforeId is null or not among the siblings. The blocks
+ * are returned unchanged when the block or the parent isn't there, or when the parent is the block itself or inside
+ * it.
+ */
+export function moveBlock(
+  blocks: Block[],
+  blockId: string,
+  parentId: string | null,
+  beforeId: string | null,
+): Block[] {
+  const block = findBlock(blocks, blockId);
+
+  if (
+    !block ||
+    blockId === beforeId ||
+    (parentId !== null &&
+      (parentId === blockId ||
+        !findBlock(blocks, parentId) ||
+        findBlock(block.children ?? [], parentId)))
+  ) {
+    return blocks;
+  }
+
+  const withoutBlock = removeBlock(blocks, blockId);
+
+  if (parentId === null) {
+    return insertBefore(withoutBlock, block, beforeId);
+  }
+
+  return updateBlock(withoutBlock, parentId, (parent) => ({
+    ...parent,
+    children: insertBefore(parent.children ?? [], block, beforeId),
+  }));
+}
+
+function findBlock(blocks: Block[], id: string): Block | null {
+  for (const block of blocks) {
+    if (block.id === id) {
+      return block;
+    }
+
+    const child = findBlock(block.children ?? [], id);
+
+    if (child) {
+      return child;
+    }
+  }
+
+  return null;
+}
+
+function removeBlock(blocks: Block[], id: string): Block[] {
+  return blocks
+    .filter((block) => block.id !== id)
+    .map((block) =>
+      block.children
+        ? { ...block, children: removeBlock(block.children, id) }
+        : block,
+    );
+}
+
+function updateBlock(
+  blocks: Block[],
+  id: string,
+  update: (block: Block) => Block,
+): Block[] {
+  return blocks.map((block) => {
+    if (block.id === id) {
+      return update(block);
+    }
+
+    return block.children
+      ? { ...block, children: updateBlock(block.children, id, update) }
+      : block;
+  });
+}
+
+function insertBefore(
+  blocks: Block[],
+  block: Block,
+  beforeId: string | null,
+): Block[] {
+  const index = blocks.findIndex((sibling) => sibling.id === beforeId);
+
+  return index === -1
+    ? [...blocks, block]
+    : [...blocks.slice(0, index), block, ...blocks.slice(index)];
+}

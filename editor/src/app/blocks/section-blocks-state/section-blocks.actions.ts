@@ -5,3 +5,18 @@ export class LoadSectionBlocksAction {
     public section: string,
   ) {}
 }
+
+/**
+ * Moves a block into the children of another block, or to the top level of the section when parentId is null,
+ * before the sibling beforeId, or last when beforeId is null
+ */
+export class MoveSectionBlockAction {
+  static readonly type = 'SECTION_BLOCKS:MOVE';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+    public parentId: string | null,
+    public beforeId: string | null,
+  ) {}
+}
