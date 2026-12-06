@@ -67,6 +67,27 @@ export function removeBlock(blocks: Block[], blockId: string): Block[] {
 }
 
 /**
+ * The blocks with a new block right after the block afterId, in the same list, or at the end of the section when
+ * afterId is null. The blocks are returned unchanged when afterId isn't there or the new block's id is taken.
+ */
+export function insertBlock(
+  blocks: Block[],
+  block: Block,
+  afterId: string | null,
+): Block[] {
+  if (
+    findBlock(blocks, block.id) ||
+    (afterId !== null && !findBlock(blocks, afterId))
+  ) {
+    return blocks;
+  }
+
+  return afterId === null
+    ? [...blocks, block]
+    : insertAfter(blocks, afterId, block);
+}
+
+/**
  * The blocks with a copy of one block right after it. The copy has the id copyId, and the blocks it holds are
  * copied too, with ids from newId. The blocks are returned unchanged when the block isn't there or copyId is taken.
  */

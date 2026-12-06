@@ -6,6 +6,7 @@ import { AppStateService } from '../../app-state/app-state.service';
 import { SectionBlocks } from './section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
+  InsertSectionBlockAction,
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
   RedoSectionBlocksAction,
@@ -188,6 +189,19 @@ describe('SectionBlocksState undo', () => {
     store.dispatch(new RedoSectionBlocksAction('', 'works'));
     expect(ids()).toEqual(['b']);
     expect(sync.calls.mostRecent().args[1].blocks).toEqual([b]);
+  });
+
+  it('saves an added block, and undoes the addition', () => {
+    const c = { id: 'c', type: 'core/text', attrs: { text: '' } };
+
+    store.dispatch(new InsertSectionBlockAction('', 'works', c, 'a'));
+
+    expect(ids()).toEqual(['a', 'c', 'b']);
+    expect(sync.calls.mostRecent().args[1].blocks[1]).toEqual(c);
+
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+
+    expect(ids()).toEqual(['a', 'b']);
   });
 
   it('saves a duplicated block, and undoes the duplicate', () => {

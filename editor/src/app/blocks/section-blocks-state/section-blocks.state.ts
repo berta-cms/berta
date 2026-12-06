@@ -12,6 +12,7 @@ import {
 } from './section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
+  InsertSectionBlockAction,
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
   RedoSectionBlocksAction,
@@ -22,6 +23,7 @@ import {
 } from './section-blocks.actions';
 import {
   duplicateBlock,
+  insertBlock,
   moveBlock,
   removeBlock,
   updateBlockAttrs,
@@ -114,6 +116,13 @@ export class SectionBlocksState {
   removeSectionBlock(context: Context, action: RemoveSectionBlockAction) {
     this.change(context, action, (blocks) =>
       removeBlock(blocks, action.blockId),
+    );
+  }
+
+  @Action(InsertSectionBlockAction)
+  insertSectionBlock(context: Context, action: InsertSectionBlockAction) {
+    this.change(context, action, (blocks) =>
+      insertBlock(blocks, action.block, action.afterId),
     );
   }
 

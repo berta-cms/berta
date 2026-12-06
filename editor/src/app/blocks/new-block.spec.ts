@@ -1,0 +1,49 @@
+import { INSERTABLE_BLOCKS, newBlock } from './new-block';
+
+describe('newBlock', () => {
+  it('makes an empty second-level heading', () => {
+    expect(newBlock('heading')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/heading',
+      attrs: { text: '', level: 2 },
+    });
+  });
+
+  it('makes an empty text', () => {
+    expect(newBlock('text')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/text',
+      attrs: { text: '' },
+    });
+  });
+
+  it('makes columns with two empty columns', () => {
+    const columns = newBlock('columns');
+
+    expect(columns.type).toBe('core/columns');
+    expect(columns.children?.map((column) => column.type)).toEqual([
+      'core/column',
+      'core/column',
+    ]);
+    expect(columns.children?.map((column) => column.children)).toEqual([
+      [],
+      [],
+    ]);
+  });
+
+  it('gives each block a different id the API accepts', () => {
+    const columns = newBlock('columns');
+    const ids = [columns.id, ...(columns.children ?? []).map((c) => c.id)];
+
+    expect(new Set(ids).size).toBe(3);
+    ids.forEach((id) => expect(id).toMatch(/^[A-Za-z0-9_-]{1,64}$/));
+  });
+
+  it('offers columns only at the top of a section, as a column can hold no columns', () => {
+    expect(
+      INSERTABLE_BLOCKS.filter((block) => block.topLevelOnly).map(
+        (block) => block.name,
+      ),
+    ).toEqual(['columns']);
+  });
+});

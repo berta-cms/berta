@@ -39,6 +39,7 @@ import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
+  InsertSectionBlockAction,
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
   RedoSectionBlocksAction,
@@ -47,6 +48,7 @@ import {
   UpdateSectionBlockAttrsAction,
 } from './section-blocks-state/section-blocks.actions';
 import { BlockView, toBlockViews } from './block-view';
+import { INSERTABLE_BLOCKS, InsertableBlockName, newBlock } from './new-block';
 import {
   BlockTextEditor,
   BlockTextKind,
@@ -154,6 +156,41 @@ const TOOLBAR_GAP = 6;
               "
             ></ng-container>
           </main>
+          <!-- Adds a block at the end of the section; the only way to add one to an empty section. Its clicks don't
+               reach the site, where a click selects the block under it. -->
+          <div class="bb-appender" (click)="$event.stopPropagation()">
+            @if (appenderOpen()) {
+              <div class="bb-toolbar" role="toolbar" aria-label="Add block">
+                <ng-container
+                  *ngTemplateOutlet="
+                    blockChoices;
+                    context: { afterId: null, inColumn: false }
+                  "
+                ></ng-container>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="bb-appender-add"
+                title="Add block"
+                aria-label="Add block"
+                (click)="openAppender()"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 2.5v11M2.5 8h11"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  />
+                </svg>
+              </button>
+            }
+          </div>
         </div>
         @if (selection(); as selected) {
           <div
@@ -234,178 +271,62 @@ const TOOLBAR_GAP = 6;
             <circle cx="8" cy="14" r="1.5" />
           </svg>
         </button>
-        <span class="bb-toolbar-label">{{ selected.label }}</span>
-        @if (editingRichText()) {
-          @if (linkInput() === null) {
-            <select
-              class="bb-toolbar-type"
-              title="Text type"
-              aria-label="Text type"
-              [value]="editingFormat().type ?? ''"
-              (change)="setTextType($event)"
-            >
-              @if (!editingFormat().type) {
-                <option value=""></option>
-              }
-              <option value="p">Paragraph</option>
-              <option value="h2">Heading 2</option>
-              <option value="h3">Heading 3</option>
-              <option value="h4">Heading 4</option>
-            </select>
-            <!-- A press on these doesn't take the focus from the text being edited -->
-            <button
-              type="button"
-              title="Bold"
-              aria-label="Bold"
-              [class.bb-active]="editingFormat().marks.includes('strong')"
-              (mousedown)="$event.preventDefault()"
-              (click)="toggleMark('strong')"
-            >
-              <b>B</b>
-            </button>
-            <button
-              type="button"
-              title="Italic"
-              aria-label="Italic"
-              [class.bb-active]="editingFormat().marks.includes('em')"
-              (mousedown)="$event.preventDefault()"
-              (click)="toggleMark('em')"
-            >
-              <i>I</i>
-            </button>
-            <button
-              type="button"
-              title="Link"
-              aria-label="Link"
-              [class.bb-active]="!!editingFormat().link"
-              (mousedown)="$event.preventDefault()"
-              (click)="openLinkInput()"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
+        <span class="bb-toolbar-label">{{
+          inserterOpen() ? 'Add after:' : selected.label
+        }}</span>
+        @if (inserterOpen()) {
+          <ng-container
+            *ngTemplateOutlet="
+              blockChoices;
+              context: { afterId: selected.id, inColumn: !!selected.parentId }
+            "
+          ></ng-container>
+        } @else {
+          @if (editingRichText()) {
+            @if (linkInput() === null) {
+              <select
+                class="bb-toolbar-type"
+                title="Text type"
+                aria-label="Text type"
+                [value]="editingFormat().type ?? ''"
+                (change)="setTextType($event)"
               >
-                <path
-                  d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                />
-              </svg>
-            </button>
-            <button
-              type="button"
-              title="Bulleted list"
-              aria-label="Bulleted list"
-              [class.bb-active]="editingFormat().list === 'bullet'"
-              (mousedown)="$event.preventDefault()"
-              (click)="toggleList('bullet')"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <circle cx="2.5" cy="4" r="1.3" fill="currentColor" />
-                <circle cx="2.5" cy="8" r="1.3" fill="currentColor" />
-                <circle cx="2.5" cy="12" r="1.3" fill="currentColor" />
-                <path
-                  d="M6 4h8M6 8h8M6 12h8"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-            </button>
-            <button
-              type="button"
-              title="Numbered list"
-              aria-label="Numbered list"
-              [class.bb-active]="editingFormat().list === 'ordered'"
-              (mousedown)="$event.preventDefault()"
-              (click)="toggleList('ordered')"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <text x="0.5" y="6" font-size="5.5" fill="currentColor">1</text>
-                <text x="0.5" y="13.5" font-size="5.5" fill="currentColor">
-                  2
-                </text>
-                <path
-                  d="M6 4h8M6 11.5h8"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-            </button>
-          } @else {
-            <!-- The address of the link: Enter applies it, Escape goes back to the text -->
-            <input
-              #linkField
-              class="bb-toolbar-link"
-              type="text"
-              placeholder="Paste or type a link"
-              aria-label="Link address"
-              [value]="linkInput()"
-              (keydown.enter)="applyLink(linkField.value, $event)"
-              (keydown.escape)="closeLinkInput($event)"
-            />
-            <!-- A press on it leaves the focus in the address field, so Enter still applies the link -->
-            <button
-              type="button"
-              title="Open in a new window"
-              aria-label="Open in a new window"
-              [class.bb-active]="linkNewWindow()"
-              (mousedown)="$event.preventDefault()"
-              (click)="linkNewWindow.set(!linkNewWindow())"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12.5 9v3.5h-9v-9H7M9.5 2.5h4v4M13.5 2.5L8 8"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                />
-              </svg>
-            </button>
-            <button
-              type="button"
-              title="Apply"
-              aria-label="Apply"
-              (click)="applyLink(linkField.value)"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 8.5l3.2 3L13 4.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                />
-              </svg>
-            </button>
-            @if (editingFormat().link) {
+                @if (!editingFormat().type) {
+                  <option value=""></option>
+                }
+                <option value="p">Paragraph</option>
+                <option value="h2">Heading 2</option>
+                <option value="h3">Heading 3</option>
+                <option value="h4">Heading 4</option>
+              </select>
+              <!-- A press on these doesn't take the focus from the text being edited -->
               <button
                 type="button"
-                title="Remove link"
-                aria-label="Remove link"
-                (click)="applyLink('')"
+                title="Bold"
+                aria-label="Bold"
+                [class.bb-active]="editingFormat().marks.includes('strong')"
+                (mousedown)="$event.preventDefault()"
+                (click)="toggleMark('strong')"
+              >
+                <b>B</b>
+              </button>
+              <button
+                type="button"
+                title="Italic"
+                aria-label="Italic"
+                [class.bb-active]="editingFormat().marks.includes('em')"
+                (mousedown)="$event.preventDefault()"
+                (click)="toggleMark('em')"
+              >
+                <i>I</i>
+              </button>
+              <button
+                type="button"
+                title="Link"
+                aria-label="Link"
+                [class.bb-active]="!!editingFormat().link"
+                (mousedown)="$event.preventDefault()"
+                (click)="openLinkInput()"
               >
                 <svg
                   width="16"
@@ -414,67 +335,244 @@ const TOOLBAR_GAP = 6;
                   aria-hidden="true"
                 >
                   <path
-                    d="M4 4l8 8M12 4l-8 8"
+                    d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                title="Bulleted list"
+                aria-label="Bulleted list"
+                [class.bb-active]="editingFormat().list === 'bullet'"
+                (mousedown)="$event.preventDefault()"
+                (click)="toggleList('bullet')"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <circle cx="2.5" cy="4" r="1.3" fill="currentColor" />
+                  <circle cx="2.5" cy="8" r="1.3" fill="currentColor" />
+                  <circle cx="2.5" cy="12" r="1.3" fill="currentColor" />
+                  <path
+                    d="M6 4h8M6 8h8M6 12h8"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                title="Numbered list"
+                aria-label="Numbered list"
+                [class.bb-active]="editingFormat().list === 'ordered'"
+                (mousedown)="$event.preventDefault()"
+                (click)="toggleList('ordered')"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <text x="0.5" y="6" font-size="5.5" fill="currentColor">
+                    1
+                  </text>
+                  <text x="0.5" y="13.5" font-size="5.5" fill="currentColor">
+                    2
+                  </text>
+                  <path
+                    d="M6 4h8M6 11.5h8"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </button>
+            } @else {
+              <!-- The address of the link: Enter applies it, Escape goes back to the text -->
+              <input
+                #linkField
+                class="bb-toolbar-link"
+                type="text"
+                placeholder="Paste or type a link"
+                aria-label="Link address"
+                [value]="linkInput()"
+                (keydown.enter)="applyLink(linkField.value, $event)"
+                (keydown.escape)="closeLinkInput($event)"
+              />
+              <!-- A press on it leaves the focus in the address field, so Enter still applies the link -->
+              <button
+                type="button"
+                title="Open in a new window"
+                aria-label="Open in a new window"
+                [class.bb-active]="linkNewWindow()"
+                (mousedown)="$event.preventDefault()"
+                (click)="linkNewWindow.set(!linkNewWindow())"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12.5 9v3.5h-9v-9H7M9.5 2.5h4v4M13.5 2.5L8 8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                title="Apply"
+                aria-label="Apply"
+                (click)="applyLink(linkField.value)"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 8.5l3.2 3L13 4.5"
+                    fill="none"
                     stroke="currentColor"
                     stroke-width="1.6"
                   />
                 </svg>
               </button>
+              @if (editingFormat().link) {
+                <button
+                  type="button"
+                  title="Remove link"
+                  aria-label="Remove link"
+                  (click)="applyLink('')"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 4l8 8M12 4l-8 8"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                    />
+                  </svg>
+                </button>
+              }
             }
           }
-        }
-        @if (selected.parentId; as parentId) {
+          @if (selected.parentId; as parentId) {
+            <button
+              type="button"
+              title="Select parent block"
+              aria-label="Select parent block"
+              (click)="select(parentId)"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 3 1.5 6.5 5 10M2 6.5h7.5a4 4 0 0 1 4 4V13"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </button>
+          }
           <button
             type="button"
-            title="Select parent block"
-            aria-label="Select parent block"
-            (click)="select(parentId)"
+            title="Add block after"
+            aria-label="Add block after"
+            (click)="openInserter()"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path
-                d="M5 3 1.5 6.5 5 10M2 6.5h7.5a4 4 0 0 1 4 4V13"
+                d="M8 2.5v11M2.5 8h11"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            title="Duplicate block"
+            aria-label="Duplicate block"
+            (click)="duplicateBlock(selected.id)"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.5"
+                stroke-width="1.4"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            title="Remove block"
+            aria-label="Remove block"
+            (click)="removeBlock(selected.id)"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
               />
             </svg>
           </button>
         }
-        <button
-          type="button"
-          title="Duplicate block"
-          aria-label="Duplicate block"
-          (click)="duplicateBlock(selected.id)"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-            />
-          </svg>
-        </button>
-        <button
-          type="button"
-          title="Remove block"
-          aria-label="Remove block"
-          (click)="removeBlock(selected.id)"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-            />
-          </svg>
-        </button>
       </div>
       <!-- A dragged block shows as its name: a tall block would cover the place it goes to -->
       <ng-template cdkDragPreview>
         <div class="bb-drag-chip">{{ selected.label }}</div>
       </ng-template>
+    </ng-template>
+
+    <!-- The blocks that can be added after the block afterId, or at the end of the section when it is null -->
+    <ng-template #blockChoices let-afterId="afterId" let-inColumn="inColumn">
+      @for (type of insertableBlocks; track type.name) {
+        @if (!inColumn || !type.topLevelOnly) {
+          <button
+            type="button"
+            class="bb-choice"
+            (click)="insertBlock(type.name, afterId)"
+          >
+            {{ type.title }}
+          </button>
+        }
+      }
+      <button
+        type="button"
+        title="Close"
+        aria-label="Close"
+        (click)="closeInserter()"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M4 4l8 8M12 4l-8 8"
+            stroke="currentColor"
+            stroke-width="1.6"
+          />
+        </svg>
+      </button>
     </ng-template>
 
     <!-- Each block element is itself the draggable element, so no wrapper comes between it and the block styles -->
@@ -803,6 +901,66 @@ const TOOLBAR_GAP = 6;
         translate: 12px 12px;
       }
 
+      /* An empty heading or text shows what to type, so it can be found and clicked, and while it is edited */
+      .bb-heading:empty::before,
+      .bb-heading.bb-empty::before {
+        content: 'Type a heading';
+      }
+
+      .bb-text:empty::before,
+      .bb-text.bb-empty::before {
+        content: 'Type text';
+      }
+
+      .bb-heading:empty::before,
+      .bb-text:empty::before,
+      .bb-empty::before {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+
+      /* Takes no room while editing, so the caret stays where the text starts */
+      .bb-empty::before {
+        float: left;
+        height: 0;
+      }
+
+      .bb-appender {
+        display: flex;
+        justify-content: center;
+        padding-bottom: var(--bb-space-xl);
+      }
+
+      .bb-appender .bb-toolbar {
+        position: static;
+      }
+
+      .bb-appender-add {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px dashed currentColor;
+        border-radius: 4px;
+        background: none;
+        color: inherit;
+        opacity: 0.5;
+        cursor: pointer;
+      }
+
+      .bb-appender-add:hover,
+      .bb-appender-add:focus-visible {
+        opacity: 1;
+      }
+
+      .bb-toolbar button.bb-choice {
+        width: auto;
+        padding: 0 8px;
+        font: inherit;
+      }
+
       /* An empty column keeps room to drop a block into it */
       .bb-column:empty {
         min-height: 4rem;
@@ -844,6 +1002,11 @@ export class BlockCanvasComponent implements OnInit {
   });
   readonly dragging = signal(false);
   readonly editingId = signal<string | null>(null);
+  /** Whether the selected block's toolbar offers the blocks to add after it */
+  readonly inserterOpen = signal(false);
+  /** Whether the end of the section offers the blocks to add there */
+  readonly appenderOpen = signal(false);
+  readonly insertableBlocks = INSERTABLE_BLOCKS;
   readonly editingFormat = signal<BlockTextFormat>(NO_FORMAT);
   /** The address being typed for a link, while the toolbar shows its field */
   readonly linkInput = signal<string | null>(null);
@@ -1153,7 +1316,68 @@ export class BlockCanvasComponent implements OnInit {
       this.stopTextEditing();
     }
 
+    this.closeInserter();
     this.selectedId.set(id);
+  }
+
+  openInserter() {
+    this.inserterOpen.set(true);
+    this.focusFirstChoice();
+  }
+
+  openAppender() {
+    this.select(null);
+    this.appenderOpen.set(true);
+    this.focusFirstChoice();
+  }
+
+  closeInserter() {
+    this.inserterOpen.set(false);
+    this.appenderOpen.set(false);
+  }
+
+  /**
+   * Adds a new block after the block afterId, or at the end of the section when afterId is null, and selects it. The
+   * text of a new heading or text block is edited right away.
+   */
+  insertBlock(name: InsertableBlockName, afterId: string | null) {
+    const shown = this.shownSection;
+
+    if (!shown) {
+      return;
+    }
+
+    const block = newBlock(name);
+
+    this.select(null);
+    this.store.dispatch(
+      new InsertSectionBlockAction(shown.site, shown.section, block, afterId),
+    );
+    this.select(block.id);
+
+    if (TEXT_KINDS[name]) {
+      afterNextRender(
+        () => {
+          const drag = this.drags().find((each) => each.data.id === block.id);
+
+          if (drag && this.selectedId() === block.id) {
+            this.startTextEditing(drag, shown);
+          }
+        },
+        { injector: this.injector },
+      );
+    }
+  }
+
+  /** Puts the focus on the first block offered, so the keyboard can choose one */
+  private focusFirstChoice() {
+    afterNextRender(
+      () =>
+        (this.host.nativeElement as HTMLElement).shadowRoot
+          ?.querySelector<HTMLElement>('.bb-choice')
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
 
   /**
@@ -1231,6 +1455,8 @@ export class BlockCanvasComponent implements OnInit {
       event.defaultPrevented ||
       event.altKey ||
       this.textEditing ||
+      this.inserterOpen() ||
+      this.appenderOpen() ||
       (focused !== document.body && focused !== this.host.nativeElement)
     ) {
       return;
@@ -1274,7 +1500,9 @@ export class BlockCanvasComponent implements OnInit {
       return;
     }
 
-    if (this.textEditing) {
+    if (this.inserterOpen() || this.appenderOpen()) {
+      this.closeInserter();
+    } else if (this.textEditing) {
       this.stopTextEditing();
     } else {
       this.select(null);
@@ -1338,8 +1566,8 @@ export class BlockCanvasComponent implements OnInit {
 
   private startTextEditing(
     drag: CdkDrag,
-    canvas: CanvasView,
-    caretAt: { left: number; top: number },
+    canvas: { site: string; section: string },
+    caretAt?: { left: number; top: number },
   ) {
     const block = drag.data as BlockView;
     const editing: TextEditing = {

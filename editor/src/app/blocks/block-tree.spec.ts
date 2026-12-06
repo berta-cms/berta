@@ -1,5 +1,6 @@
 import {
   duplicateBlock,
+  insertBlock,
   moveBlock,
   removeBlock,
   updateBlockAttrs,
@@ -223,5 +224,34 @@ describe('duplicateBlock', () => {
 
     expect(duplicateBlock(blocks, 'missing', 'copy')).toBe(blocks);
     expect(duplicateBlock(blocks, 'h', 'img')).toBe(blocks);
+  });
+});
+
+describe('insertBlock', () => {
+  const block = { id: 'new', type: 'core/text' };
+
+  it('adds a block at the end of the section', () => {
+    expect(ids(insertBlock(sectionBlocks(), block, null))).toBe(
+      'h p cols[c1[img txt] c2[]] new',
+    );
+  });
+
+  it('adds a block right after another', () => {
+    expect(ids(insertBlock(sectionBlocks(), block, 'h'))).toBe(
+      'h new p cols[c1[img txt] c2[]]',
+    );
+  });
+
+  it('adds a block after a block in a column, into the column', () => {
+    expect(ids(insertBlock(sectionBlocks(), block, 'txt'))).toBe(
+      'h p cols[c1[img txt new] c2[]]',
+    );
+  });
+
+  it("returns the blocks unchanged when the block to add after isn't there or the new block's id is taken", () => {
+    const blocks = sectionBlocks();
+
+    expect(insertBlock(blocks, block, 'missing')).toBe(blocks);
+    expect(insertBlock(blocks, { ...block, id: 'img' }, null)).toBe(blocks);
   });
 });

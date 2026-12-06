@@ -1,3 +1,5 @@
+import { Block } from './section-blocks-state.model';
+
 export class LoadSectionBlocksAction {
   static readonly type = 'SECTION_BLOCKS:LOAD';
   constructor(
@@ -30,6 +32,19 @@ export class RemoveSectionBlockAction {
     public site: string,
     public section: string,
     public blockId: string,
+  ) {}
+}
+
+/**
+ * Adds a new block right after the block afterId, or at the end of the section when afterId is null
+ */
+export class InsertSectionBlockAction {
+  static readonly type = 'SECTION_BLOCKS:INSERT';
+  constructor(
+    public site: string,
+    public section: string,
+    public block: Block,
+    public afterId: string | null,
   ) {}
 }
 

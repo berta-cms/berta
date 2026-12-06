@@ -92,6 +92,9 @@ export function normalizeHref(value: string): string {
  * Edits the text of a block element in place with Tiptap. The element itself becomes the editor, so the text keeps
  * the block's styles. Tiptap is loaded the first time a block is edited.
  */
+/** On the element while the text being edited is empty, so the canvas can show what to type */
+export const EMPTY_CLASS = 'bb-empty';
+
 export async function createBlockTextEditor(
   element: HTMLElement,
   options: BlockTextEditorOptions,
@@ -160,8 +163,16 @@ export async function createBlockTextEditor(
         },
     // The editor's styles would go to the page's head, which the shadow root of the canvas doesn't see
     injectCSS: false,
-    onTransaction: () => options.onFormatChange?.(formatOf(editor, rich)),
+    onTransaction: () => {
+      markEmpty();
+      options.onFormatChange?.(formatOf(editor, rich));
+    },
   });
+
+  // The element holds the editor's own empty paragraph or line break while the text is empty, so CSS can't tell
+  const markEmpty = () => element.classList.toggle(EMPTY_CLASS, editor.isEmpty);
+
+  markEmpty();
 
   const position = options.caretAt
     ? editor.view.posAtCoords(options.caretAt)
@@ -174,7 +185,13 @@ export async function createBlockTextEditor(
   editor.commands.focus();
   options.onFormatChange?.(formatOf(editor, rich));
 
-  const value = () => (rich ? editor.getHTML() : editor.state.doc.textContent);
+  // Empty rich text is nothing rather than the editor's empty paragraph, so the block shows as empty
+  const value = () =>
+    rich
+      ? editor.isEmpty
+        ? ''
+        : editor.getHTML()
+      : editor.state.doc.textContent;
 
   return {
     value,
@@ -235,7 +252,12 @@ export async function createBlockTextEditor(
       element.removeAttribute('contenteditable');
       element.removeAttribute('translate');
       element.removeAttribute('role');
-      element.classList.remove('tiptap', 'ProseMirror', 'ProseMirror-focused');
+      element.classList.remove(
+        'tiptap',
+        'ProseMirror',
+        'ProseMirror-focused',
+        EMPTY_CLASS,
+      );
       delete (element as HTMLElement & { editor?: Editor }).editor;
 
       if (rich) {
