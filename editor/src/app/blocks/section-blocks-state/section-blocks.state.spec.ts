@@ -6,6 +6,7 @@ import { AppStateService } from '../../app-state/app-state.service';
 import { SectionBlocks } from './section-blocks-state.model';
 import {
   MoveSectionBlockAction,
+  RemoveSectionBlockAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
 import { SectionBlocksState } from './section-blocks.state';
@@ -100,6 +101,21 @@ describe('SectionBlocksState saving', () => {
     answer(1, 6);
 
     expect(store.snapshot().sectionBlocks[''].works.rev).toBe(6);
+  });
+
+  it('saves the blocks of the section after a block is removed', () => {
+    store.dispatch(new RemoveSectionBlockAction('', 'works', 'a'));
+
+    expect(store.snapshot().sectionBlocks[''].works.blocks).toEqual([
+      loaded.blocks[1],
+    ]);
+    expect(savedBlocks(0)).toEqual([loaded.blocks[1]]);
+  });
+
+  it("doesn't save the removal of a block that isn't there", () => {
+    store.dispatch(new RemoveSectionBlockAction('', 'works', 'missing'));
+
+    expect(sync).not.toHaveBeenCalled();
   });
 
   it("doesn't save a move that changes nothing", () => {

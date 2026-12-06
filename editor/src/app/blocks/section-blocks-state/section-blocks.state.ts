@@ -11,10 +11,11 @@ import {
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  RemoveSectionBlockAction,
   SectionBlocksSavedAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
-import { moveBlock, updateBlockAttrs } from '../block-tree';
+import { moveBlock, removeBlock, updateBlockAttrs } from '../block-tree';
 
 /**
  * The blocks of the sections loaded in the editor. A change saves the section's blocks right away.
@@ -111,6 +112,34 @@ export class SectionBlocksState {
     );
 
     // A move moveBlock refuses, as a block into itself
+    if (blocks === sectionBlocks.blocks) {
+      return;
+    }
+
+    patchState({
+      [action.site]: {
+        ...state[action.site],
+        [action.section]: { ...sectionBlocks, blocks },
+      },
+    });
+
+    this.saves$.next({ site: action.site, section: action.section });
+  }
+
+  @Action(RemoveSectionBlockAction)
+  removeSectionBlock(
+    { getState, patchState }: StateContext<SectionBlocksStateModel>,
+    action: RemoveSectionBlockAction,
+  ) {
+    const state = getState();
+    const sectionBlocks = state[action.site]?.[action.section];
+
+    if (!sectionBlocks) {
+      return;
+    }
+
+    const blocks = removeBlock(sectionBlocks.blocks, action.blockId);
+
     if (blocks === sectionBlocks.blocks) {
       return;
     }

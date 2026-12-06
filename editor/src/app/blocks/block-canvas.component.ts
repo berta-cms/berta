@@ -38,6 +38,7 @@ import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-s
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  RemoveSectionBlockAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks-state/section-blocks.actions';
 import { BlockView, toBlockViews } from './block-view';
@@ -398,6 +399,21 @@ const TOOLBAR_GAP = 6;
             </svg>
           </button>
         }
+        <button
+          type="button"
+          title="Remove block"
+          aria-label="Remove block"
+          (click)="removeBlock(selected.id)"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+          </svg>
+        </button>
       </div>
       <!-- A dragged block shows as its name: a tall block would cover the place it goes to -->
       <ng-template cdkDragPreview>
@@ -734,6 +750,8 @@ export class BlockCanvasComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
   private host = inject(ElementRef<HTMLElement>);
+  /** The section the canvas shows */
+  private shownSection: { site: string; section: string } | null = null;
 
   private listInjectors = new WeakMap<CdkDropList, Injector>();
   private toolbarInjectors = new WeakMap<CdkDrag, Injector>();
@@ -847,6 +865,7 @@ export class BlockCanvasComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(([site, section]) => {
+        this.shownSection = { site, section };
         this.select(null);
         this.store.dispatch(new LoadSectionBlocksAction(site, section));
       });
@@ -1064,6 +1083,49 @@ export class BlockCanvasComponent implements OnInit {
     }
 
     this.selectedId.set(id);
+  }
+
+  /**
+   * Removes the block and the blocks it holds. Editing its text ends first, so the editor doesn't stay on it.
+   */
+  removeBlock(id: string) {
+    const shown = this.shownSection;
+
+    if (!shown) {
+      return;
+    }
+
+    this.select(null);
+    this.store.dispatch(
+      new RemoveSectionBlockAction(shown.site, shown.section, id),
+    );
+  }
+
+  /**
+   * Backspace and Delete remove the selected block while no text is being edited in it and nothing outside the
+   * canvas has the focus, as a field of the editor's settings
+   */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    const id = this.selectedId();
+    const focused = document.activeElement;
+
+    if (
+      (event.key !== 'Backspace' && event.key !== 'Delete') ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !id ||
+      this.textEditing ||
+      (focused !== document.body && focused !== this.host.nativeElement)
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    this.removeBlock(id);
   }
 
   /**

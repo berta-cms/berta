@@ -25,13 +25,13 @@ export function moveBlock(
     return blocks;
   }
 
-  const withoutBlock = removeBlock(blocks, blockId);
+  const others = withoutBlock(blocks, blockId);
 
   if (parentId === null) {
-    return insertBefore(withoutBlock, block, beforeId);
+    return insertBefore(others, block, beforeId);
   }
 
-  return updateBlock(withoutBlock, parentId, (parent) => ({
+  return updateBlock(others, parentId, (parent) => ({
     ...parent,
     children: insertBefore(parent.children ?? [], block, beforeId),
   }));
@@ -56,6 +56,14 @@ export function updateBlockAttrs(
   }));
 }
 
+/**
+ * The blocks without one block, and with it the blocks it holds. The blocks are returned unchanged when the block
+ * isn't there.
+ */
+export function removeBlock(blocks: Block[], blockId: string): Block[] {
+  return findBlock(blocks, blockId) ? withoutBlock(blocks, blockId) : blocks;
+}
+
 function findBlock(blocks: Block[], id: string): Block | null {
   for (const block of blocks) {
     if (block.id === id) {
@@ -72,12 +80,12 @@ function findBlock(blocks: Block[], id: string): Block | null {
   return null;
 }
 
-function removeBlock(blocks: Block[], id: string): Block[] {
+function withoutBlock(blocks: Block[], id: string): Block[] {
   return blocks
     .filter((block) => block.id !== id)
     .map((block) =>
       block.children
-        ? { ...block, children: removeBlock(block.children, id) }
+        ? { ...block, children: withoutBlock(block.children, id) }
         : block,
     );
 }

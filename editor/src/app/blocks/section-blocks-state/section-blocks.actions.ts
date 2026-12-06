@@ -22,6 +22,18 @@ export class MoveSectionBlockAction {
 }
 
 /**
+ * Removes a block, and with it the blocks it holds
+ */
+export class RemoveSectionBlockAction {
+  static readonly type = 'SECTION_BLOCKS:REMOVE';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+  ) {}
+}
+
+/**
  * Replaces the given attributes of a block, as its text after editing
  */
 export class UpdateSectionBlockAttrsAction {

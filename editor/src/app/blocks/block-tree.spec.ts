@@ -1,4 +1,4 @@
-import { moveBlock, updateBlockAttrs } from './block-tree';
+import { moveBlock, removeBlock, updateBlockAttrs } from './block-tree';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
@@ -151,5 +151,29 @@ describe('updateBlockAttrs', () => {
     const blocks = sectionBlocks();
 
     expect(updateBlockAttrs(blocks, 'missing', { text: 'New' })).toBe(blocks);
+  });
+});
+
+describe('removeBlock', () => {
+  it('removes a block at the top of the section', () => {
+    expect(ids(removeBlock(sectionBlocks(), 'p'))).toBe(
+      'h cols[c1[img txt] c2[]]',
+    );
+  });
+
+  it('removes a block from a column', () => {
+    expect(ids(removeBlock(sectionBlocks(), 'img'))).toBe(
+      'h p cols[c1[txt] c2[]]',
+    );
+  });
+
+  it('removes the blocks a block holds with it', () => {
+    expect(ids(removeBlock(sectionBlocks(), 'c1'))).toBe('h p cols[c2[]]');
+  });
+
+  it("returns the blocks unchanged when the block isn't there", () => {
+    const blocks = sectionBlocks();
+
+    expect(removeBlock(blocks, 'missing')).toBe(blocks);
   });
 });
