@@ -47,6 +47,28 @@ export class UpdateSectionBlockAttrsAction {
 }
 
 /**
+ * Puts back the blocks as they were before the latest change made in this editor window
+ */
+export class UndoSectionBlocksAction {
+  static readonly type = 'SECTION_BLOCKS:UNDO';
+  constructor(
+    public site: string,
+    public section: string,
+  ) {}
+}
+
+/**
+ * Makes the latest undone change again
+ */
+export class RedoSectionBlocksAction {
+  static readonly type = 'SECTION_BLOCKS:REDO';
+  constructor(
+    public site: string,
+    public section: string,
+  ) {}
+}
+
+/**
  * A section's blocks were saved as the given revision
  */
 export class SectionBlocksSavedAction {

@@ -1,15 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { NgxsModule, Store } from '@ngxs/store';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { AppStateService } from '../../app-state/app-state.service';
 import { SectionBlocks } from './section-blocks-state.model';
 import {
+  LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  RedoSectionBlocksAction,
   RemoveSectionBlockAction,
+  UndoSectionBlocksAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
-import { SectionBlocksState } from './section-blocks.state';
+import { MAX_UNDO, SectionBlocksState } from './section-blocks.state';
 
 describe('SectionBlocksState saving', () => {
   let store: Store;
@@ -50,7 +53,9 @@ describe('SectionBlocksState saving', () => {
     });
 
     store = TestBed.inject(Store);
-    store.reset({ sectionBlocks: { '': { works: loaded } } });
+    store.reset({
+      sectionBlocks: { '': { works: { ...loaded, undo: [], redo: [] } } },
+    });
   });
 
   it('saves the blocks of the section after a move and takes the saved revision', () => {
@@ -122,5 +127,103 @@ describe('SectionBlocksState saving', () => {
     store.dispatch(new MoveSectionBlockAction('', 'works', 'a', 'a', null));
 
     expect(sync).not.toHaveBeenCalled();
+  });
+});
+
+describe('SectionBlocksState undo', () => {
+  let store: Store;
+  let sync: jasmine.Spy;
+
+  const a = { id: 'a', type: 'core/heading', attrs: { text: 'A' } };
+  const b = { id: 'b', type: 'core/heading', attrs: { text: 'B' } };
+
+  const works = () => store.snapshot().sectionBlocks[''].works;
+  const ids = () => works().blocks.map((block: { id: string }) => block.id);
+
+  beforeEach(() => {
+    // Saves answer right away, so each change is saved before the next
+    sync = jasmine
+      .createSpy('sync')
+      .and.callFake((_type: string, data: { blocks?: unknown }) =>
+        of({ version: 1, rev: 1, blocks: data.blocks ?? [a, b] }),
+      );
+
+    TestBed.configureTestingModule({
+      imports: [NgxsModule.forRoot([SectionBlocksState])],
+      providers: [{ provide: AppStateService, useValue: { sync } }],
+    });
+
+    store = TestBed.inject(Store);
+    store.reset({
+      sectionBlocks: {
+        '': {
+          works: { version: 1, rev: 1, blocks: [a, b], undo: [], redo: [] },
+        },
+      },
+    });
+  });
+
+  it('puts back the blocks as they were before the latest change, and saves them', () => {
+    store.dispatch(new RemoveSectionBlockAction('', 'works', 'a'));
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+
+    expect(ids()).toEqual(['a', 'b']);
+    expect(sync.calls.mostRecent().args[1].blocks).toEqual([a, b]);
+  });
+
+  it('undoes the changes one after the other, then redoes them', () => {
+    store.dispatch(new MoveSectionBlockAction('', 'works', 'b', null, 'a'));
+    store.dispatch(new RemoveSectionBlockAction('', 'works', 'a'));
+
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+    expect(ids()).toEqual(['b', 'a']);
+
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+    expect(ids()).toEqual(['a', 'b']);
+
+    store.dispatch(new RedoSectionBlocksAction('', 'works'));
+    expect(ids()).toEqual(['b', 'a']);
+
+    store.dispatch(new RedoSectionBlocksAction('', 'works'));
+    expect(ids()).toEqual(['b']);
+    expect(sync.calls.mostRecent().args[1].blocks).toEqual([b]);
+  });
+
+  it("can't redo once another change is made", () => {
+    store.dispatch(new RemoveSectionBlockAction('', 'works', 'a'));
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+    store.dispatch(
+      new UpdateSectionBlockAttrsAction('', 'works', 'b', { text: 'B2' }),
+    );
+
+    expect(works().redo).toEqual([]);
+  });
+
+  it(`keeps the latest ${MAX_UNDO} changes to undo`, () => {
+    for (let change = 1; change <= MAX_UNDO + 1; change++) {
+      store.dispatch(
+        new UpdateSectionBlockAttrsAction('', 'works', 'a', {
+          text: `A${change}`,
+        }),
+      );
+    }
+
+    expect(works().undo.length).toBe(MAX_UNDO);
+    // The first change can't be undone, so the oldest blocks to go back to are those after it
+    expect(works().undo[0][0].attrs.text).toBe('A1');
+  });
+
+  it("doesn't save when there is nothing to undo or redo", () => {
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+    store.dispatch(new RedoSectionBlocksAction('', 'works'));
+
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it('forgets the changes when the section is loaded again', () => {
+    store.dispatch(new RemoveSectionBlockAction('', 'works', 'a'));
+    store.dispatch(new LoadSectionBlocksAction('', 'works'));
+
+    expect(works().undo).toEqual([]);
   });
 });

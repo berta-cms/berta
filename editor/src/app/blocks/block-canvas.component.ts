@@ -19,6 +19,7 @@ import {
   afterEveryRender,
   afterNextRender,
   effect,
+  ChangeDetectorRef,
   inject,
   signal,
   viewChild,
@@ -38,7 +39,9 @@ import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-s
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  RedoSectionBlocksAction,
   RemoveSectionBlockAction,
+  UndoSectionBlocksAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks-state/section-blocks.actions';
 import { BlockView, toBlockViews } from './block-view';
@@ -57,6 +60,8 @@ import {
 interface CanvasView {
   site: string;
   section: string;
+  canUndo: boolean;
+  canRedo: boolean;
   styleUrls: SafeResourceUrl[];
   blocks: BlockView[];
   /** The ids of the block lists a block can be dragged to: the section and its columns */
@@ -165,6 +170,40 @@ const TOOLBAR_GAP = 6;
             "
           ></ng-container>
         }
+      </div>
+      <div class="bb-toolbar bb-history" role="toolbar" aria-label="History">
+        <button
+          type="button"
+          title="Undo"
+          aria-label="Undo"
+          [disabled]="!canvas.canUndo && !editingId()"
+          (click)="undo()"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M5.5 3 2 6.5 5.5 10M2 6.5h7.5a4 4 0 0 1 0 8H7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          title="Redo"
+          aria-label="Redo"
+          [disabled]="!canvas.canRedo"
+          (click)="redo()"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M10.5 3 14 6.5 10.5 10M14 6.5H6.5a4 4 0 0 0 0 8H9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+          </svg>
+        </button>
       </div>
     }
 
@@ -647,7 +686,19 @@ const TOOLBAR_GAP = 6;
         cursor: pointer;
       }
 
-      .bb-toolbar button:hover {
+      /* Over the canvas's top right corner, not scrolling with the site */
+      .bb-history {
+        top: 8px;
+        right: 16px;
+        z-index: 3;
+      }
+
+      .bb-toolbar button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .bb-toolbar button:hover:not(:disabled) {
         background-color: #e6e6e6;
       }
 
@@ -750,6 +801,7 @@ export class BlockCanvasComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
   private host = inject(ElementRef<HTMLElement>);
+  private changeDetector = inject(ChangeDetectorRef);
   /** The section the canvas shows */
   private shownSection: { site: string; section: string } | null = null;
 
@@ -904,6 +956,8 @@ export class BlockCanvasComponent implements OnInit {
           site,
           section,
           styleUrls,
+          canUndo: blocks.undo.length > 0,
+          canRedo: blocks.redo.length > 0,
           blocks: views,
           listIds: [null, ...columnIds(views)].map((id) => this.listId(id)),
         };
@@ -1102,30 +1156,73 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * Backspace and Delete remove the selected block while no text is being edited in it and nothing outside the
-   * canvas has the focus, as a field of the editor's settings
+   * Puts back the blocks as they were before the latest change. Text being edited goes into the blocks first, so
+   * its edit is the change undone; the Undo button can be used while editing for this.
+   */
+  undo() {
+    const shown = this.shownSection;
+
+    if (shown) {
+      this.select(null);
+      this.store.dispatch(
+        new UndoSectionBlocksAction(shown.site, shown.section),
+      );
+    }
+  }
+
+  redo() {
+    const shown = this.shownSection;
+
+    if (shown) {
+      this.select(null);
+      this.store.dispatch(
+        new RedoSectionBlocksAction(shown.site, shown.section),
+      );
+    }
+  }
+
+  /**
+   * The canvas's keys, while no text is being edited and nothing outside the canvas has the focus, as a field of the
+   * editor's settings: Backspace and Delete remove the selected block, Cmd/Ctrl+Z undoes, Shift+Cmd/Ctrl+Z and
+   * Ctrl+Y redo.
    */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
-    const id = this.selectedId();
     const focused = document.activeElement;
 
     if (
-      (event.key !== 'Backspace' && event.key !== 'Delete') ||
       event.defaultPrevented ||
       event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      !id ||
       this.textEditing ||
       (focused !== document.body && focused !== this.host.nativeElement)
     ) {
       return;
     }
 
-    event.preventDefault();
-    this.removeBlock(id);
+    const key = event.key.toLowerCase();
+    const command = event.metaKey || event.ctrlKey;
+    const id = this.selectedId();
+
+    if (command && key === 'z') {
+      event.preventDefault();
+
+      if (event.shiftKey) {
+        this.redo();
+      } else {
+        this.undo();
+      }
+    } else if (command && !event.shiftKey && key === 'y') {
+      event.preventDefault();
+      this.redo();
+    } else if (
+      !command &&
+      !event.shiftKey &&
+      id &&
+      (key === 'backspace' || key === 'delete')
+    ) {
+      event.preventDefault();
+      this.removeBlock(id);
+    }
   }
 
   /**
@@ -1272,6 +1369,9 @@ export class BlockCanvasComponent implements OnInit {
           { text: value },
         ),
       );
+      // The block's element shows the edited text already. Rendering it now lets the template know that text, so a
+      // change back to the text it had, as an undo right after, updates the element.
+      this.changeDetector.detectChanges();
     }
   }
 

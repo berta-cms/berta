@@ -15,8 +15,19 @@ export interface SectionBlocks {
 }
 
 /**
+ * A section's blocks as loaded in this editor window, with the blocks as they were before each change made here, to
+ * undo the changes, and after each undone change, to redo them
+ */
+export interface LoadedSectionBlocks extends SectionBlocks {
+  /** The oldest first */
+  undo: Block[][];
+  /** The next to redo last */
+  redo: Block[][];
+}
+
+/**
  * The loaded sections' blocks, by site name and section name
  */
 export interface SectionBlocksStateModel {
-  [site: string]: { [section: string]: SectionBlocks };
+  [site: string]: { [section: string]: LoadedSectionBlocks };
 }

@@ -5,20 +5,35 @@ import { catchError, concatMap, tap } from 'rxjs/operators';
 
 import { AppStateService } from '../../app-state/app-state.service';
 import {
+  Block,
+  LoadedSectionBlocks,
   SectionBlocks,
   SectionBlocksStateModel,
 } from './section-blocks-state.model';
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  RedoSectionBlocksAction,
   RemoveSectionBlockAction,
   SectionBlocksSavedAction,
+  UndoSectionBlocksAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
 import { moveBlock, removeBlock, updateBlockAttrs } from '../block-tree';
 
+/** The most changes of a section that can be undone */
+export const MAX_UNDO = 100;
+
+type Context = StateContext<SectionBlocksStateModel>;
+
+interface SectionRef {
+  site: string;
+  section: string;
+}
+
 /**
- * The blocks of the sections loaded in the editor. A change saves the section's blocks right away.
+ * The blocks of the sections loaded in the editor. A change saves the section's blocks right away, and can be undone
+ * until the section's blocks are loaded again.
  */
 @State<SectionBlocksStateModel>({
   name: 'sectionBlocks',
@@ -27,7 +42,7 @@ import { moveBlock, removeBlock, updateBlockAttrs } from '../block-tree';
 @Injectable()
 export class SectionBlocksState {
   /** The sections to save, one save after the other */
-  private saves$ = new Subject<{ site: string; section: string }>();
+  private saves$ = new Subject<SectionRef>();
 
   constructor(
     private appStateService: AppStateService,
@@ -67,10 +82,7 @@ export class SectionBlocksState {
   }
 
   @Action(LoadSectionBlocksAction)
-  loadSectionBlocks(
-    { getState, patchState }: StateContext<SectionBlocksStateModel>,
-    action: LoadSectionBlocksAction,
-  ) {
+  loadSectionBlocks(context: Context, action: LoadSectionBlocksAction) {
     return this.appStateService
       .sync(
         'sectionBlocks',
@@ -78,128 +90,127 @@ export class SectionBlocksState {
         'GET',
       )
       .pipe(
-        tap((sectionBlocks: SectionBlocks) => {
-          // Read the state when the response arrives, as other sections may have loaded meanwhile
-          const state = getState();
-
-          patchState({
-            [action.site]: {
-              ...state[action.site],
-              [action.section]: sectionBlocks,
-            },
-          });
-        }),
+        // Put when the response arrives, as other sections may have loaded meanwhile
+        tap((sectionBlocks: SectionBlocks) =>
+          this.put(context, action, { ...sectionBlocks, undo: [], redo: [] }),
+        ),
       );
   }
 
   @Action(MoveSectionBlockAction)
-  moveSectionBlock(
-    { getState, patchState }: StateContext<SectionBlocksStateModel>,
-    action: MoveSectionBlockAction,
-  ) {
-    const state = getState();
-    const sectionBlocks = state[action.site]?.[action.section];
-
-    if (!sectionBlocks) {
-      return;
-    }
-
-    const blocks = moveBlock(
-      sectionBlocks.blocks,
-      action.blockId,
-      action.parentId,
-      action.beforeId,
+  moveSectionBlock(context: Context, action: MoveSectionBlockAction) {
+    this.change(context, action, (blocks) =>
+      moveBlock(blocks, action.blockId, action.parentId, action.beforeId),
     );
-
-    // A move moveBlock refuses, as a block into itself
-    if (blocks === sectionBlocks.blocks) {
-      return;
-    }
-
-    patchState({
-      [action.site]: {
-        ...state[action.site],
-        [action.section]: { ...sectionBlocks, blocks },
-      },
-    });
-
-    this.saves$.next({ site: action.site, section: action.section });
   }
 
   @Action(RemoveSectionBlockAction)
-  removeSectionBlock(
-    { getState, patchState }: StateContext<SectionBlocksStateModel>,
-    action: RemoveSectionBlockAction,
-  ) {
-    const state = getState();
-    const sectionBlocks = state[action.site]?.[action.section];
-
-    if (!sectionBlocks) {
-      return;
-    }
-
-    const blocks = removeBlock(sectionBlocks.blocks, action.blockId);
-
-    if (blocks === sectionBlocks.blocks) {
-      return;
-    }
-
-    patchState({
-      [action.site]: {
-        ...state[action.site],
-        [action.section]: { ...sectionBlocks, blocks },
-      },
-    });
-
-    this.saves$.next({ site: action.site, section: action.section });
+  removeSectionBlock(context: Context, action: RemoveSectionBlockAction) {
+    this.change(context, action, (blocks) =>
+      removeBlock(blocks, action.blockId),
+    );
   }
 
   @Action(UpdateSectionBlockAttrsAction)
   updateSectionBlockAttrs(
-    { getState, patchState }: StateContext<SectionBlocksStateModel>,
+    context: Context,
     action: UpdateSectionBlockAttrsAction,
   ) {
-    const state = getState();
-    const sectionBlocks = state[action.site]?.[action.section];
+    this.change(context, action, (blocks) =>
+      updateBlockAttrs(blocks, action.blockId, action.attrs),
+    );
+  }
 
-    if (!sectionBlocks) {
+  @Action(UndoSectionBlocksAction)
+  undoSectionBlocks(context: Context, action: UndoSectionBlocksAction) {
+    const sectionBlocks = this.sectionBlocks(context, action);
+
+    if (!sectionBlocks?.undo.length) {
       return;
     }
 
-    patchState({
-      [action.site]: {
-        ...state[action.site],
-        [action.section]: {
-          ...sectionBlocks,
-          blocks: updateBlockAttrs(
-            sectionBlocks.blocks,
-            action.blockId,
-            action.attrs,
-          ),
-        },
-      },
+    this.put(context, action, {
+      ...sectionBlocks,
+      blocks: sectionBlocks.undo[sectionBlocks.undo.length - 1],
+      undo: sectionBlocks.undo.slice(0, -1),
+      redo: [...sectionBlocks.redo, sectionBlocks.blocks],
     });
+    this.saves$.next({ site: action.site, section: action.section });
+  }
 
+  @Action(RedoSectionBlocksAction)
+  redoSectionBlocks(context: Context, action: RedoSectionBlocksAction) {
+    const sectionBlocks = this.sectionBlocks(context, action);
+
+    if (!sectionBlocks?.redo.length) {
+      return;
+    }
+
+    this.put(context, action, {
+      ...sectionBlocks,
+      blocks: sectionBlocks.redo[sectionBlocks.redo.length - 1],
+      undo: [...sectionBlocks.undo, sectionBlocks.blocks],
+      redo: sectionBlocks.redo.slice(0, -1),
+    });
     this.saves$.next({ site: action.site, section: action.section });
   }
 
   @Action(SectionBlocksSavedAction)
-  sectionBlocksSaved(
-    { getState, patchState }: StateContext<SectionBlocksStateModel>,
-    action: SectionBlocksSavedAction,
-  ) {
-    const state = getState();
-    const sectionBlocks = state[action.site]?.[action.section];
+  sectionBlocksSaved(context: Context, action: SectionBlocksSavedAction) {
+    const sectionBlocks = this.sectionBlocks(context, action);
 
     if (!sectionBlocks) {
       return;
     }
 
+    this.put(context, action, { ...sectionBlocks, rev: action.rev });
+  }
+
+  /**
+   * Changes a section's blocks and saves them. The blocks as they were can be undone to; undone changes can't be
+   * redone once another change is made. A change that leaves the blocks as they are, as a move of a block into
+   * itself, is neither kept nor saved.
+   */
+  private change(
+    context: Context,
+    ref: SectionRef,
+    update: (blocks: Block[]) => Block[],
+  ) {
+    const sectionBlocks = this.sectionBlocks(context, ref);
+
+    if (!sectionBlocks) {
+      return;
+    }
+
+    const blocks = update(sectionBlocks.blocks);
+
+    if (blocks === sectionBlocks.blocks) {
+      return;
+    }
+
+    this.put(context, ref, {
+      ...sectionBlocks,
+      blocks,
+      undo: [...sectionBlocks.undo, sectionBlocks.blocks].slice(-MAX_UNDO),
+      redo: [],
+    });
+    this.saves$.next({ site: ref.site, section: ref.section });
+  }
+
+  private sectionBlocks(
+    { getState }: Context,
+    { site, section }: SectionRef,
+  ): LoadedSectionBlocks | undefined {
+    return getState()[site]?.[section];
+  }
+
+  private put(
+    { getState, patchState }: Context,
+    { site, section }: SectionRef,
+    sectionBlocks: LoadedSectionBlocks,
+  ) {
     patchState({
-      [action.site]: {
-        ...state[action.site],
-        [action.section]: { ...sectionBlocks, rev: action.rev },
-      },
+      [site]: { ...getState()[site], [section]: sectionBlocks },
     });
   }
 }
