@@ -47,4 +47,28 @@ class SectionBlocksDataService extends Storage
 
         return $sectionBlocks + $noBlocks;
     }
+
+    /**
+     * Saves the section's blocks, one revision after the saved ones. The file is replaced at once, so a page shown
+     * meanwhile reads either the old blocks or the new ones. The blocks must be valid (BlockDocumentValidator).
+     *
+     * @param  list<array<string, mixed>>  $blocks
+     * @return array{version: int, rev: int, blocks: list<array<string, mixed>>}
+     */
+    public function save(array $blocks): array
+    {
+        $sectionBlocks = ['version' => 1, 'rev' => $this->get()['rev'] + 1, 'blocks' => $blocks];
+        // Named as a blocks file, so the web server refuses it as it refuses them
+        $tempFile = substr($this->jsonFile, 0, -strlen('.json')) . '.' . bin2hex(random_bytes(6)) . '.json';
+
+        file_put_contents($tempFile, json_encode($sectionBlocks, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        if (! rename($tempFile, $this->jsonFile)) {
+            @unlink($tempFile);
+
+            throw new \RuntimeException("Could not save {$this->jsonFile}");
+        }
+
+        return $sectionBlocks;
+    }
 }

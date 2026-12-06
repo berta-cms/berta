@@ -1001,6 +1001,14 @@ export class BlockCanvasComponent implements OnInit {
     event: CdkDragDrop<string | null, string | null, BlockView>,
     canvas: CanvasView,
   ) {
+    // Dropped where it was
+    if (
+      event.container === event.previousContainer &&
+      event.currentIndex === event.previousIndex
+    ) {
+      return;
+    }
+
     const blockId = event.item.data.id;
     // The blocks of the list the block was dropped in, as they were before the drag
     const siblingIds = event.container

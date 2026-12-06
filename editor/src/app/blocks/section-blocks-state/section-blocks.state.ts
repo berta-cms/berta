@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { State, Action, StateContext } from '@ngxs/store';
-import { tap } from 'rxjs/operators';
+import { State, Action, StateContext, Store } from '@ngxs/store';
+import { EMPTY, Subject } from 'rxjs';
+import { catchError, concatMap, tap } from 'rxjs/operators';
 
 import { AppStateService } from '../../app-state/app-state.service';
 import {
@@ -10,17 +11,59 @@ import {
 import {
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
+  SectionBlocksSavedAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
 import { moveBlock, updateBlockAttrs } from '../block-tree';
 
+/**
+ * The blocks of the sections loaded in the editor. A change saves the section's blocks right away.
+ */
 @State<SectionBlocksStateModel>({
   name: 'sectionBlocks',
   defaults: {},
 })
 @Injectable()
 export class SectionBlocksState {
-  constructor(private appStateService: AppStateService) {}
+  /** The sections to save, one save after the other */
+  private saves$ = new Subject<{ site: string; section: string }>();
+
+  constructor(
+    private appStateService: AppStateService,
+    private store: Store,
+  ) {
+    // Each save sends the blocks as they are when it starts, so a later change is never overwritten by an
+    // earlier one. A failed save is shown to the user (AppStateService) and the next one still goes.
+    this.saves$
+      .pipe(
+        concatMap(({ site, section }) => {
+          const sectionBlocks = this.store.selectSnapshot(
+            (state) =>
+              (state.sectionBlocks as SectionBlocksStateModel)[site]?.[section],
+          );
+
+          if (!sectionBlocks) {
+            return EMPTY;
+          }
+
+          return this.appStateService
+            .sync(
+              'sectionBlocks',
+              { site, section, blocks: sectionBlocks.blocks },
+              'PUT',
+            )
+            .pipe(
+              tap((saved: SectionBlocks) =>
+                this.store.dispatch(
+                  new SectionBlocksSavedAction(site, section, saved.rev),
+                ),
+              ),
+              catchError(() => EMPTY),
+            );
+        }),
+      )
+      .subscribe();
+  }
 
   @Action(LoadSectionBlocksAction)
   loadSectionBlocks(
@@ -60,20 +103,26 @@ export class SectionBlocksState {
       return;
     }
 
+    const blocks = moveBlock(
+      sectionBlocks.blocks,
+      action.blockId,
+      action.parentId,
+      action.beforeId,
+    );
+
+    // A move moveBlock refuses, as a block into itself
+    if (blocks === sectionBlocks.blocks) {
+      return;
+    }
+
     patchState({
       [action.site]: {
         ...state[action.site],
-        [action.section]: {
-          ...sectionBlocks,
-          blocks: moveBlock(
-            sectionBlocks.blocks,
-            action.blockId,
-            action.parentId,
-            action.beforeId,
-          ),
-        },
+        [action.section]: { ...sectionBlocks, blocks },
       },
     });
+
+    this.saves$.next({ site: action.site, section: action.section });
   }
 
   @Action(UpdateSectionBlockAttrsAction)
@@ -99,6 +148,28 @@ export class SectionBlocksState {
             action.attrs,
           ),
         },
+      },
+    });
+
+    this.saves$.next({ site: action.site, section: action.section });
+  }
+
+  @Action(SectionBlocksSavedAction)
+  sectionBlocksSaved(
+    { getState, patchState }: StateContext<SectionBlocksStateModel>,
+    action: SectionBlocksSavedAction,
+  ) {
+    const state = getState();
+    const sectionBlocks = state[action.site]?.[action.section];
+
+    if (!sectionBlocks) {
+      return;
+    }
+
+    patchState({
+      [action.site]: {
+        ...state[action.site],
+        [action.section]: { ...sectionBlocks, rev: action.rev },
       },
     });
   }

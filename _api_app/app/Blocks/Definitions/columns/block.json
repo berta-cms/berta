@@ -1,0 +1,8 @@
+{
+  "name": "core/columns",
+  "title": "Columns",
+  "attributes": {
+    "align": { "type": "string", "enum": ["wide", "full"] }
+  },
+  "allowedBlocks": ["core/column"]
+}

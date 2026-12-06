@@ -1,5 +1,6 @@
 <?php
 
+use App\Blocks\BlockDocumentValidator;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\SetupMiddleware;
 use App\Models\User;
@@ -8,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\putJson;
 use function Pest\Laravel\withoutMiddleware;
 
 beforeEach(function () {
@@ -80,4 +82,147 @@ it('returns 422 without a section', function () {
     getJson(route('section_blocks', ['site' => '']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('section');
+});
+
+function savedBlocks(string $site, string $section): array
+{
+    $file = config('app.old_berta_root') . '/storage' . ($site === '' ? '' : "/-sites/{$site}") . "/blocks.{$section}.json";
+
+    return json_decode(file_get_contents($file), true);
+}
+
+function columnsBlock(array $children): array
+{
+    return ['id' => 'cols', 'type' => 'core/columns', 'children' => [['id' => 'col', 'type' => 'core/column', 'children' => $children]]];
+}
+
+it('requires authentication to save blocks', function () {
+    $middleware = Route::getRoutes()->match(request()->create(route('section_blocks'), 'PUT'))->gatherMiddleware();
+
+    expect($middleware)->toContain(Authenticate::class);
+});
+
+it('saves the blocks of a section of the main site and of a subsite, one revision on', function () {
+    file_put_contents($this->storage . '/blocks.works.json', json_encode(worksBlocks('Before')));
+    $blocks = [
+        ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Hello', 'level' => 1]],
+        columnsBlock([['id' => 't1', 'type' => 'core/text', 'attrs' => ['text' => '<p>In a <strong>column</strong></p>']]]),
+    ];
+    $saved = ['version' => 1, 'rev' => 3, 'blocks' => $blocks];
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => $blocks])
+        ->assertOk()
+        ->assertExactJson($saved);
+    putJson(route('section_blocks'), ['site' => 'other', 'section' => 'works', 'blocks' => []])
+        ->assertOk()
+        ->assertExactJson(['version' => 1, 'rev' => 1, 'blocks' => []]);
+
+    expect(savedBlocks('', 'works'))->toBe($saved)
+        ->and(savedBlocks('other', 'works'))->toBe(['version' => 1, 'rev' => 1, 'blocks' => []])
+        ->and(glob($this->storage . '/blocks.works.*.json'))->toBe([]);
+});
+
+it('keeps only the HTML a text block can have', function () {
+    $text = '<h2>Title</h2><p>Hi <script>alert(1)</script><span>gone</span><em>kept</em><br>'
+        . '<a href="javascript:alert(1)">bad</a> <a href="/works/" target="_blank" rel="noopener" onclick="x">good</a></p>'
+        . '<ul><li><p>item</p></li></ul>';
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
+        ['id' => 't1', 'type' => 'core/text', 'attrs' => ['text' => $text]],
+    ]])->assertOk();
+
+    expect(savedBlocks('', 'works')['blocks'][0]['attrs']['text'])->toBe(
+        '<h2>Title</h2><p>Hi <em>kept</em><br /><a>bad</a> <a href="/works/" target="_blank" rel="noopener">good</a></p>'
+        . '<ul><li><p>item</p></li></ul>'
+    );
+});
+
+it('leaves out what a block has besides its id, type, attributes and children', function () {
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
+        ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Hi'], 'extra' => 'x'],
+        ['id' => 'c1', 'type' => 'core/columns', 'attrs' => []],
+    ]])->assertOk();
+
+    expect(savedBlocks('', 'works')['blocks'])->toBe([
+        ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Hi']],
+        ['id' => 'c1', 'type' => 'core/columns', 'children' => []],
+    ]);
+});
+
+it('refuses blocks that are not valid, and keeps the saved ones', function (array $blocks, string $key, string $message) {
+    file_put_contents($this->storage . '/blocks.works.json', json_encode(worksBlocks('Before')));
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => $blocks])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([$key => $message]);
+
+    expect(savedBlocks('', 'works'))->toBe(worksBlocks('Before'));
+})->with([
+    'unknown type' => [[['id' => 'x', 'type' => 'core/table']], 'blocks.0.type', 'The block type is unknown.'],
+    'no id' => [[['type' => 'core/heading']], 'blocks.0.id', 'A block id must have 1 to 64 letters, digits, dashes and underscores.'],
+    'same id twice' => [
+        [['id' => 'h', 'type' => 'core/heading'], columnsBlock([['id' => 'h', 'type' => 'core/heading']])],
+        'blocks.1.children.0.children.0.id',
+        'Another block has the same id.',
+    ],
+    'column at the top' => [[['id' => 'c', 'type' => 'core/column']], 'blocks.0.type', "A Column block can't be at the top of a section."],
+    'heading right in columns' => [
+        [['id' => 'cols', 'type' => 'core/columns', 'children' => [['id' => 'h', 'type' => 'core/heading']]]],
+        'blocks.0.children.0.type',
+        "A Columns block can't hold a Heading block.",
+    ],
+    'columns in a column' => [
+        [columnsBlock([['id' => 'inner', 'type' => 'core/columns']])],
+        'blocks.0.children.0.children.0.type',
+        "A Column block can't hold a Columns block.",
+    ],
+    'children of a heading' => [
+        [['id' => 'h', 'type' => 'core/heading', 'children' => [['id' => 't', 'type' => 'core/text']]]],
+        'blocks.0.children',
+        "A Heading block can't hold blocks.",
+    ],
+    'attribute of a wrong type' => [
+        [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['level' => '2']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Integer expected, "2" received at #->properties:level',
+    ],
+    'unknown attribute' => [
+        [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['color' => 'red']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Additional properties not allowed: color',
+    ],
+]);
+
+it('refuses more blocks than a section can have', function () {
+    $blocks = array_map(
+        fn (int $index) => ['id' => "h{$index}", 'type' => 'core/heading'],
+        range(1, BlockDocumentValidator::MAX_BLOCKS + 1),
+    );
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => $blocks])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['blocks' => 'A section can have at most 1000 blocks.']);
+});
+
+it('returns 404 when saving blocks of a name that is not a section of the site', function () {
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => '../-sites/other/blocks.works', 'blocks' => []])
+        ->assertNotFound();
+
+    expect(glob($this->storage . '/-sites/other/blocks.*'))->toBe([]);
+});
+
+it('returns 422 when saving without a section or blocks', function () {
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => ''])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['section', 'blocks']);
 });

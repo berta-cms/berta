@@ -33,3 +33,15 @@ export class UpdateSectionBlockAttrsAction {
     public attrs: { [key: string]: unknown },
   ) {}
 }
+
+/**
+ * A section's blocks were saved as the given revision
+ */
+export class SectionBlocksSavedAction {
+  static readonly type = 'SECTION_BLOCKS:SAVED';
+  constructor(
+    public site: string,
+    public section: string,
+    public rev: number,
+  ) {}
+}

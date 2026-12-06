@@ -1,0 +1,7 @@
+{
+  "name": "core/column",
+  "title": "Column",
+  "attributes": {},
+  "parent": ["core/columns"],
+  "allowedBlocks": ["core/heading", "core/text", "core/image"]
+}

@@ -103,6 +103,7 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::patch('entries/move', [SectionEntriesController::class, 'move'])->name('section_entries_move');
     Route::patch('entries/positions', [SectionEntriesController::class, 'positions'])->name('section_entries_positions');
     Route::get('blocks', [SectionBlocksController::class, 'show'])->name('section_blocks');
+    Route::put('blocks', [SectionBlocksController::class, 'update']);
     Route::put('entries/galleries', [SectionEntriesController::class, 'galleryOrder'])->name('entry_gallery');
     Route::post('entries/galleries', [SectionEntriesController::class, 'galleryUpload'])->name('entry_gallery_upload');
     Route::patch('entries/galleries', [SectionEntriesController::class, 'galleryCrop']);
