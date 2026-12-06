@@ -1,4 +1,9 @@
-import { moveBlock, removeBlock, updateBlockAttrs } from './block-tree';
+import {
+  duplicateBlock,
+  moveBlock,
+  removeBlock,
+  updateBlockAttrs,
+} from './block-tree';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
@@ -175,5 +180,48 @@ describe('removeBlock', () => {
     const blocks = sectionBlocks();
 
     expect(removeBlock(blocks, 'missing')).toBe(blocks);
+  });
+});
+
+describe('duplicateBlock', () => {
+  /** Ids n1, n2… in the order they are asked for */
+  const counter = () => {
+    let count = 0;
+
+    return () => `n${++count}`;
+  };
+
+  it('puts a copy right after the block', () => {
+    const blocks = duplicateBlock(sectionBlocks(), 'h', 'copy', counter());
+
+    expect(ids(blocks)).toBe('h copy p cols[c1[img txt] c2[]]');
+    expect(blocks[1].type).toBe('core/heading');
+  });
+
+  it('puts a copy of a block in a column into the column', () => {
+    expect(ids(duplicateBlock(sectionBlocks(), 'img', 'copy', counter()))).toBe(
+      'h p cols[c1[img copy txt] c2[]]',
+    );
+  });
+
+  it('copies the blocks a block holds, with new ids', () => {
+    expect(ids(duplicateBlock(sectionBlocks(), 'c1', 'copy', counter()))).toBe(
+      'h p cols[c1[img txt] copy[n2 n3] c2[]]',
+    );
+  });
+
+  it('copies the attributes', () => {
+    const blocks = [{ id: 'h', type: 'core/heading', attrs: { text: 'Hi' } }];
+
+    expect(duplicateBlock(blocks, 'h', 'copy')[1].attrs).toEqual({
+      text: 'Hi',
+    });
+  });
+
+  it("returns the blocks unchanged when the block isn't there or the copy's id is taken", () => {
+    const blocks = sectionBlocks();
+
+    expect(duplicateBlock(blocks, 'missing', 'copy')).toBe(blocks);
+    expect(duplicateBlock(blocks, 'h', 'img')).toBe(blocks);
   });
 });

@@ -28,6 +28,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Store } from '@ngxs/store';
+import { nanoid } from 'nanoid';
 import { Observable, combineLatest } from 'rxjs';
 import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 
@@ -37,6 +38,7 @@ import { SiteSectionsState } from '../sites/sections/sections-state/site-section
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
+  DuplicateSectionBlockAction,
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
   RedoSectionBlocksAction,
@@ -438,6 +440,21 @@ const TOOLBAR_GAP = 6;
             </svg>
           </button>
         }
+        <button
+          type="button"
+          title="Duplicate block"
+          aria-label="Duplicate block"
+          (click)="duplicateBlock(selected.id)"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+            />
+          </svg>
+        </button>
         <button
           type="button"
           title="Remove block"
@@ -1156,6 +1173,26 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
+   * Puts a copy of the block right after it, and selects the copy
+   */
+  duplicateBlock(id: string) {
+    const shown = this.shownSection;
+
+    if (!shown) {
+      return;
+    }
+
+    // Random ids, so blocks made in different editor windows don't get the same id
+    const copyId = nanoid();
+
+    this.select(null);
+    this.store.dispatch(
+      new DuplicateSectionBlockAction(shown.site, shown.section, id, copyId),
+    );
+    this.select(copyId);
+  }
+
+  /**
    * Puts back the blocks as they were before the latest change. Text being edited goes into the blocks first, so
    * its edit is the change undone; the Undo button can be used while editing for this.
    */
@@ -1183,8 +1220,8 @@ export class BlockCanvasComponent implements OnInit {
 
   /**
    * The canvas's keys, while no text is being edited and nothing outside the canvas has the focus, as a field of the
-   * editor's settings: Backspace and Delete remove the selected block, Cmd/Ctrl+Z undoes, Shift+Cmd/Ctrl+Z and
-   * Ctrl+Y redo.
+   * editor's settings: Backspace and Delete remove the selected block, Shift+Cmd/Ctrl+D duplicates it, Cmd/Ctrl+Z
+   * undoes, Shift+Cmd/Ctrl+Z and Ctrl+Y redo.
    */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
@@ -1211,6 +1248,9 @@ export class BlockCanvasComponent implements OnInit {
       } else {
         this.undo();
       }
+    } else if (command && event.shiftKey && id && key === 'd') {
+      event.preventDefault();
+      this.duplicateBlock(id);
     } else if (command && !event.shiftKey && key === 'y') {
       event.preventDefault();
       this.redo();

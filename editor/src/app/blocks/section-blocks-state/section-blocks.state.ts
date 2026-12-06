@@ -11,6 +11,7 @@ import {
   SectionBlocksStateModel,
 } from './section-blocks-state.model';
 import {
+  DuplicateSectionBlockAction,
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
   RedoSectionBlocksAction,
@@ -19,7 +20,12 @@ import {
   UndoSectionBlocksAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks.actions';
-import { moveBlock, removeBlock, updateBlockAttrs } from '../block-tree';
+import {
+  duplicateBlock,
+  moveBlock,
+  removeBlock,
+  updateBlockAttrs,
+} from '../block-tree';
 
 /** The most changes of a section that can be undone */
 export const MAX_UNDO = 100;
@@ -108,6 +114,13 @@ export class SectionBlocksState {
   removeSectionBlock(context: Context, action: RemoveSectionBlockAction) {
     this.change(context, action, (blocks) =>
       removeBlock(blocks, action.blockId),
+    );
+  }
+
+  @Action(DuplicateSectionBlockAction)
+  duplicateSectionBlock(context: Context, action: DuplicateSectionBlockAction) {
+    this.change(context, action, (blocks) =>
+      duplicateBlock(blocks, action.blockId, action.copyId),
     );
   }
 

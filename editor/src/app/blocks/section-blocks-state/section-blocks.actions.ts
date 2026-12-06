@@ -34,6 +34,19 @@ export class RemoveSectionBlockAction {
 }
 
 /**
+ * Puts a copy of a block, with the blocks it holds, right after it. The copy gets the id copyId.
+ */
+export class DuplicateSectionBlockAction {
+  static readonly type = 'SECTION_BLOCKS:DUPLICATE';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+    public copyId: string,
+  ) {}
+}
+
+/**
  * Replaces the given attributes of a block, as its text after editing
  */
 export class UpdateSectionBlockAttrsAction {

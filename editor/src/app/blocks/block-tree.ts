@@ -1,3 +1,5 @@
+import { nanoid } from 'nanoid';
+
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
@@ -64,6 +66,28 @@ export function removeBlock(blocks: Block[], blockId: string): Block[] {
   return findBlock(blocks, blockId) ? withoutBlock(blocks, blockId) : blocks;
 }
 
+/**
+ * The blocks with a copy of one block right after it. The copy has the id copyId, and the blocks it holds are
+ * copied too, with ids from newId. The blocks are returned unchanged when the block isn't there or copyId is taken.
+ */
+export function duplicateBlock(
+  blocks: Block[],
+  blockId: string,
+  copyId: string,
+  newId: () => string = nanoid,
+): Block[] {
+  const block = findBlock(blocks, blockId);
+
+  if (!block || findBlock(blocks, copyId)) {
+    return blocks;
+  }
+
+  return insertAfter(blocks, blockId, {
+    ...copyBlock(block, newId),
+    id: copyId,
+  });
+}
+
 function findBlock(blocks: Block[], id: string): Block | null {
   for (const block of blocks) {
     if (block.id === id) {
@@ -116,4 +140,28 @@ function insertBefore(
   return index === -1
     ? [...blocks, block]
     : [...blocks.slice(0, index), block, ...blocks.slice(index)];
+}
+
+function insertAfter(blocks: Block[], id: string, block: Block): Block[] {
+  return blocks.flatMap((each) => {
+    if (each.id === id) {
+      return [each, block];
+    }
+
+    return [
+      each.children
+        ? { ...each, children: insertAfter(each.children, id, block) }
+        : each,
+    ];
+  });
+}
+
+function copyBlock(block: Block, newId: () => string): Block {
+  return {
+    ...block,
+    id: newId(),
+    ...(block.children && {
+      children: block.children.map((child) => copyBlock(child, newId)),
+    }),
+  };
 }

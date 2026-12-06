@@ -5,6 +5,7 @@ import { of, Subject } from 'rxjs';
 import { AppStateService } from '../../app-state/app-state.service';
 import { SectionBlocks } from './section-blocks-state.model';
 import {
+  DuplicateSectionBlockAction,
   LoadSectionBlocksAction,
   MoveSectionBlockAction,
   RedoSectionBlocksAction,
@@ -187,6 +188,20 @@ describe('SectionBlocksState undo', () => {
     store.dispatch(new RedoSectionBlocksAction('', 'works'));
     expect(ids()).toEqual(['b']);
     expect(sync.calls.mostRecent().args[1].blocks).toEqual([b]);
+  });
+
+  it('saves a duplicated block, and undoes the duplicate', () => {
+    store.dispatch(new DuplicateSectionBlockAction('', 'works', 'a', 'a2'));
+
+    expect(ids()).toEqual(['a', 'a2', 'b']);
+    expect(sync.calls.mostRecent().args[1].blocks[1]).toEqual({
+      ...a,
+      id: 'a2',
+    });
+
+    store.dispatch(new UndoSectionBlocksAction('', 'works'));
+
+    expect(ids()).toEqual(['a', 'b']);
   });
 
   it("can't redo once another change is made", () => {
