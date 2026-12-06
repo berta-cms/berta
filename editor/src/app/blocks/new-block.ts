@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
-export type InsertableBlockName = 'heading' | 'text' | 'columns';
+export type InsertableBlockName = 'heading' | 'text' | 'image' | 'columns';
 
 export interface InsertableBlock {
   name: InsertableBlockName;
@@ -17,12 +17,13 @@ export interface InsertableBlock {
 export const INSERTABLE_BLOCKS: InsertableBlock[] = [
   { name: 'heading', title: 'Heading', topLevelOnly: false },
   { name: 'text', title: 'Text', topLevelOnly: false },
+  { name: 'image', title: 'Image', topLevelOnly: false },
   { name: 'columns', title: 'Columns', topLevelOnly: true },
 ];
 
 /**
  * A new, empty block, with a random id so blocks made in different editor windows don't get the same id. A heading
- * starts as a second-level heading, and columns as two empty columns.
+ * starts as a second-level heading, an image without a file, and columns as two empty columns.
  */
 export function newBlock(name: InsertableBlockName): Block {
   switch (name) {
@@ -34,6 +35,8 @@ export function newBlock(name: InsertableBlockName): Block {
       };
     case 'text':
       return { id: nanoid(), type: 'core/text', attrs: { text: '' } };
+    case 'image':
+      return { id: nanoid(), type: 'core/image' };
     case 'columns':
       return {
         id: nanoid(),

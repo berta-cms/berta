@@ -1,5 +1,6 @@
 <?php
 
+use App\Blocks\BlockMediaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StateController;
 use App\Http\Middleware\Authenticate;
@@ -49,6 +50,7 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::get('sites/render-social-media-links/{site?}', [SitesController::class, 'renderSocialMediaLinks']);
     Route::patch('sites/settings', [SiteSettingsController::class, 'update'])->name('site_settings');
     Route::post('sites/settings/upload', [SiteSettingsController::class, 'upload'])->name('site_settings_upload');
+    Route::post('sites/blocks/media', [BlockMediaController::class, 'upload'])->name('block_media_upload');
     Route::post('sites/settings', [SiteSettingsController::class, 'createChildren']);
     Route::delete('sites/settings', [SiteSettingsController::class, 'deleteChildren']);
     Route::patch('sites/template-settings', [

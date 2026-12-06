@@ -67,24 +67,38 @@ export function removeBlock(blocks: Block[], blockId: string): Block[] {
 }
 
 /**
- * The blocks with a new block right after the block afterId, in the same list, or at the end of the section when
- * afterId is null. The blocks are returned unchanged when afterId isn't there or the new block's id is taken.
+ * The blocks with a new block right after the block afterId, in the same list, or, when afterId is null, at the end
+ * of the children of the block parentId, or of the section when parentId is null too. The blocks are returned
+ * unchanged when afterId or parentId isn't there, the parent holds no blocks, or the new block's id is taken.
  */
 export function insertBlock(
   blocks: Block[],
   block: Block,
   afterId: string | null,
+  parentId: string | null = null,
 ): Block[] {
-  if (
-    findBlock(blocks, block.id) ||
-    (afterId !== null && !findBlock(blocks, afterId))
-  ) {
+  if (findBlock(blocks, block.id)) {
     return blocks;
   }
 
-  return afterId === null
-    ? [...blocks, block]
-    : insertAfter(blocks, afterId, block);
+  if (afterId !== null) {
+    return findBlock(blocks, afterId)
+      ? insertAfter(blocks, afterId, block)
+      : blocks;
+  }
+
+  if (parentId === null) {
+    return [...blocks, block];
+  }
+
+  if (!findBlock(blocks, parentId)?.children) {
+    return blocks;
+  }
+
+  return updateBlock(blocks, parentId, (parent) => ({
+    ...parent,
+    children: [...(parent.children ?? []), block],
+  }));
 }
 
 /**

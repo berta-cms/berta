@@ -36,7 +36,8 @@ export class RemoveSectionBlockAction {
 }
 
 /**
- * Adds a new block right after the block afterId, or at the end of the section when afterId is null
+ * Adds a new block right after the block afterId or, when afterId is null, at the end of the children of the block
+ * parentId, or of the section when parentId is null too
  */
 export class InsertSectionBlockAction {
   static readonly type = 'SECTION_BLOCKS:INSERT';
@@ -45,6 +46,7 @@ export class InsertSectionBlockAction {
     public section: string,
     public block: Block,
     public afterId: string | null,
+    public parentId: string | null = null,
   ) {}
 }
 

@@ -17,6 +17,13 @@ describe('newBlock', () => {
     });
   });
 
+  it('makes an image without a file', () => {
+    expect(newBlock('image')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/image',
+    });
+  });
+
   it('makes columns with two empty columns', () => {
     const columns = newBlock('columns');
 

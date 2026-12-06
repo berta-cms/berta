@@ -248,10 +248,21 @@ describe('insertBlock', () => {
     );
   });
 
-  it("returns the blocks unchanged when the block to add after isn't there or the new block's id is taken", () => {
+  it('adds a block at the end of a column', () => {
+    expect(ids(insertBlock(sectionBlocks(), block, null, 'c2'))).toBe(
+      'h p cols[c1[img txt] c2[new]]',
+    );
+    expect(ids(insertBlock(sectionBlocks(), block, null, 'c1'))).toBe(
+      'h p cols[c1[img txt new] c2[]]',
+    );
+  });
+
+  it("returns the blocks unchanged when the block to add after or into isn't there, holds no blocks, or the new block's id is taken", () => {
     const blocks = sectionBlocks();
 
     expect(insertBlock(blocks, block, 'missing')).toBe(blocks);
+    expect(insertBlock(blocks, block, null, 'missing')).toBe(blocks);
+    expect(insertBlock(blocks, block, null, 'h')).toBe(blocks);
     expect(insertBlock(blocks, { ...block, id: 'img' }, null)).toBe(blocks);
   });
 });

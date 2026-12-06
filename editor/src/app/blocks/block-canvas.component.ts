@@ -25,17 +25,19 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Store } from '@ngxs/store';
 import { nanoid } from 'nanoid';
 import { Observable, combineLatest } from 'rxjs';
-import { distinctUntilChanged, filter, map } from 'rxjs/operators';
+import { distinctUntilChanged, filter, finalize, map } from 'rxjs/operators';
 
 import { AppState } from '../app-state/app.state';
 import { SitesState } from '../sites/sites-state/sites.state';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
+import { FileUploadService } from '../sites/shared/file-upload.service';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
@@ -156,41 +158,9 @@ const TOOLBAR_GAP = 6;
               "
             ></ng-container>
           </main>
-          <!-- Adds a block at the end of the section; the only way to add one to an empty section. Its clicks don't
-               reach the site, where a click selects the block under it. -->
-          <div class="bb-appender" (click)="$event.stopPropagation()">
-            @if (appenderOpen()) {
-              <div class="bb-toolbar" role="toolbar" aria-label="Add block">
-                <ng-container
-                  *ngTemplateOutlet="
-                    blockChoices;
-                    context: { afterId: null, inColumn: false }
-                  "
-                ></ng-container>
-              </div>
-            } @else {
-              <button
-                type="button"
-                class="bb-appender-add"
-                title="Add block"
-                aria-label="Add block"
-                (click)="openAppender()"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M8 2.5v11M2.5 8h11"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  />
-                </svg>
-              </button>
-            }
-          </div>
+          <ng-container
+            *ngTemplateOutlet="appender; context: { parentId: null }"
+          ></ng-container>
         </div>
         @if (selection(); as selected) {
           <div
@@ -546,14 +516,57 @@ const TOOLBAR_GAP = 6;
       </ng-template>
     </ng-template>
 
-    <!-- The blocks that can be added after the block afterId, or at the end of the section when it is null -->
-    <ng-template #blockChoices let-afterId="afterId" let-inColumn="inColumn">
+    <!-- Adds a block at the end of the section (parentId null), the only way to add one to an empty section, or into
+         an empty column. Its clicks don't reach the site, where a click selects the block under it. -->
+    <ng-template #appender let-parentId="parentId">
+      <div class="bb-appender" (click)="$event.stopPropagation()">
+        @if (isAppenderOpen(parentId)) {
+          <div class="bb-toolbar" role="toolbar" aria-label="Add block">
+            <ng-container
+              *ngTemplateOutlet="
+                blockChoices;
+                context: {
+                  afterId: null,
+                  parentId,
+                  inColumn: parentId !== null,
+                }
+              "
+            ></ng-container>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="bb-appender-add"
+            title="Add block"
+            aria-label="Add block"
+            (click)="openAppender(parentId)"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 2.5v11M2.5 8h11"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+            </svg>
+          </button>
+        }
+      </div>
+    </ng-template>
+
+    <!-- The blocks that can be added after the block afterId or, when it is null, at the end of the block parentId's
+         list, or of the section when that is null too -->
+    <ng-template
+      #blockChoices
+      let-afterId="afterId"
+      let-parentId="parentId"
+      let-inColumn="inColumn"
+    >
       @for (type of insertableBlocks; track type.name) {
         @if (!inColumn || !type.topLevelOnly) {
           <button
             type="button"
             class="bb-choice"
-            (click)="insertBlock(type.name, afterId)"
+            (click)="insertBlock(type.name, afterId, parentId ?? null)"
           >
             {{ type.title }}
           </button>
@@ -665,6 +678,44 @@ const TOOLBAR_GAP = 6;
                   <figcaption>{{ image.caption }}</figcaption>
                 }
               </figure>
+            } @else {
+              <!-- An image block without a file takes one dropped on it or chosen -->
+              <figure
+                [class]="block.classes + ' bb-image-empty'"
+                cdkDrag
+                [cdkDragData]="block"
+                [cdkDragPreviewContainer]="site"
+                [class.bb-drop-target]="dropTargetId() === block.id"
+                (dragenter)="onImageDragOver($event, block.id)"
+                (dragover)="onImageDragOver($event, block.id)"
+                (dragleave)="onImageDragLeave($event, block.id)"
+                (drop)="onImageDrop($event, block.id)"
+              >
+                @if (uploadingIds().includes(block.id)) {
+                  <span>Uploading…</span>
+                } @else {
+                  <span>Drop an image here or</span>
+                  <button
+                    type="button"
+                    class="bb-image-choose"
+                    (click)="imageFile.click()"
+                  >
+                    choose a file
+                  </button>
+                  <input
+                    #imageFile
+                    type="file"
+                    accept="image/png,image/jpeg,image/gif"
+                    hidden
+                    (change)="onImageChosen($event, block.id)"
+                  />
+                  @if (uploadErrors()[block.id]; as error) {
+                    <span class="bb-upload-error" role="alert">{{
+                      error
+                    }}</span>
+                  }
+                }
+              </figure>
             }
           }
           @case ('columns') {
@@ -679,6 +730,7 @@ const TOOLBAR_GAP = 6;
                 @if (column.name === 'column') {
                   <div
                     [class]="column.classes"
+                    [class.bb-column-empty]="!column.children.length"
                     cdkDropList
                     #columnList="cdkDropList"
                     [id]="listId(column.id)"
@@ -694,6 +746,14 @@ const TOOLBAR_GAP = 6;
                         injector: listInjector(columnList, columnsDrag)
                       "
                     ></ng-container>
+                    @if (!column.children.length) {
+                      <ng-container
+                        *ngTemplateOutlet="
+                          appender;
+                          context: { parentId: column.id }
+                        "
+                      ></ng-container>
+                    }
                   </div>
                 }
               }
@@ -961,10 +1021,51 @@ const TOOLBAR_GAP = 6;
         font: inherit;
       }
 
-      /* An empty column keeps room to drop a block into it */
-      .bb-column:empty {
+      .bb-image-empty {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3em;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        min-height: 8rem;
+        padding: 1rem;
+        border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+        font-size: 0.875rem;
+      }
+
+      .bb-image-empty.bb-drop-target {
+        border: 2px solid #0c4dff;
+        background-color: color-mix(in srgb, #0c4dff 8%, transparent);
+      }
+
+      .bb-image-choose {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
+      .bb-upload-error {
+        flex-basis: 100%;
+        color: #c00;
+        text-align: center;
+      }
+
+      /* An empty column keeps room to drop a block into it, around its + */
+      .bb-column-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         min-height: 4rem;
         outline: 1px dashed rgb(128 128 128 / 50%);
+      }
+
+      .bb-column-empty .bb-appender {
+        padding-bottom: 0;
       }
     `,
   ],
@@ -977,6 +1078,7 @@ export class BlockCanvasComponent implements OnInit {
   private injector = inject(Injector);
   private host = inject(ElementRef<HTMLElement>);
   private changeDetector = inject(ChangeDetectorRef);
+  private fileUploadService = inject(FileUploadService);
   /** The section the canvas shows */
   private shownSection: { site: string; section: string } | null = null;
 
@@ -1004,9 +1106,15 @@ export class BlockCanvasComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   /** Whether the selected block's toolbar offers the blocks to add after it */
   readonly inserterOpen = signal(false);
-  /** Whether the end of the section offers the blocks to add there */
-  readonly appenderOpen = signal(false);
+  /** The list whose end offers the blocks to add there: the section's (parentId null) or an empty column's */
+  readonly appenderFor = signal<{ parentId: string | null } | null>(null);
   readonly insertableBlocks = INSERTABLE_BLOCKS;
+  /** The image blocks whose file is being uploaded */
+  readonly uploadingIds = signal<string[]>([]);
+  /** The image block a file is being dragged over */
+  readonly dropTargetId = signal<string | null>(null);
+  /** Why the latest upload to an image block failed, by block id */
+  readonly uploadErrors = signal<{ [blockId: string]: string }>({});
   readonly editingFormat = signal<BlockTextFormat>(NO_FORMAT);
   /** The address being typed for a link, while the toolbar shows its field */
   readonly linkInput = signal<string | null>(null);
@@ -1287,6 +1395,12 @@ export class BlockCanvasComponent implements OnInit {
   onSiteClick(event: MouseEvent, canvas: CanvasView) {
     const target = event.target as Element;
 
+    // The click's own handler removed what was clicked, as a + that added a block in its place: it was no click on
+    // a block or on the site around the blocks
+    if (!target.isConnected) {
+      return;
+    }
+
     if (target.closest('a')) {
       event.preventDefault();
     }
@@ -1325,22 +1439,33 @@ export class BlockCanvasComponent implements OnInit {
     this.focusFirstChoice();
   }
 
-  openAppender() {
+  isAppenderOpen(parentId: string | null): boolean {
+    const appender = this.appenderFor();
+
+    return appender !== null && appender.parentId === parentId;
+  }
+
+  openAppender(parentId: string | null) {
     this.select(null);
-    this.appenderOpen.set(true);
+    this.appenderFor.set({ parentId });
     this.focusFirstChoice();
   }
 
   closeInserter() {
     this.inserterOpen.set(false);
-    this.appenderOpen.set(false);
+    this.appenderFor.set(null);
   }
 
   /**
-   * Adds a new block after the block afterId, or at the end of the section when afterId is null, and selects it. The
-   * text of a new heading or text block is edited right away.
+   * Adds a new block after the block afterId or, when afterId is null, at the end of the block parentId's list, or of
+   * the section when parentId is null too, and selects it. The text of a new heading or text block is edited right
+   * away.
    */
-  insertBlock(name: InsertableBlockName, afterId: string | null) {
+  insertBlock(
+    name: InsertableBlockName,
+    afterId: string | null,
+    parentId: string | null = null,
+  ) {
     const shown = this.shownSection;
 
     if (!shown) {
@@ -1351,7 +1476,13 @@ export class BlockCanvasComponent implements OnInit {
 
     this.select(null);
     this.store.dispatch(
-      new InsertSectionBlockAction(shown.site, shown.section, block, afterId),
+      new InsertSectionBlockAction(
+        shown.site,
+        shown.section,
+        block,
+        afterId,
+        parentId,
+      ),
     );
     this.select(block.id);
 
@@ -1378,6 +1509,103 @@ export class BlockCanvasComponent implements OnInit {
           ?.focus(),
       { injector: this.injector },
     );
+  }
+
+  onImageDragOver(event: DragEvent, blockId: string) {
+    if (event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      this.dropTargetId.set(blockId);
+    }
+  }
+
+  /**
+   * The file left the block, not just went from the block onto its text or button
+   */
+  onImageDragLeave(event: DragEvent, blockId: string) {
+    const block = event.currentTarget as HTMLElement;
+
+    if (
+      this.dropTargetId() === blockId &&
+      !block.contains(event.relatedTarget as Node | null)
+    ) {
+      this.dropTargetId.set(null);
+    }
+  }
+
+  onImageDrop(event: DragEvent, blockId: string) {
+    const file = event.dataTransfer?.files[0];
+
+    this.dropTargetId.set(null);
+
+    if (file) {
+      event.preventDefault();
+      this.uploadImage(blockId, file);
+    }
+  }
+
+  onImageChosen(event: Event, blockId: string) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    input.value = '';
+
+    if (file) {
+      this.uploadImage(blockId, file);
+    }
+  }
+
+  /**
+   * Uploads an image file to the site's block media and gives it to the image block, as a change that can be undone.
+   * The API checks the file, and says why it refused one.
+   */
+  private uploadImage(blockId: string, file: File) {
+    const shown = this.shownSection;
+
+    if (!shown) {
+      return;
+    }
+
+    this.uploadingIds.update((ids) => [...ids, blockId]);
+    this.uploadErrors.update(({ [blockId]: _, ...others }) => others);
+
+    this.fileUploadService
+      .upload('blockMediaUpload', { site: shown.site, file })
+      .pipe(
+        finalize(() =>
+          this.uploadingIds.update((ids) => ids.filter((id) => id !== blockId)),
+        ),
+      )
+      .subscribe({
+        next: (media: { src: string; width: number; height: number }) =>
+          this.store.dispatch(
+            new UpdateSectionBlockAttrsAction(
+              shown.site,
+              shown.section,
+              blockId,
+              media,
+            ),
+          ),
+        error: (error: HttpErrorResponse) =>
+          this.uploadErrors.update((errors) => ({
+            ...errors,
+            [blockId]:
+              error.error?.errors?.file?.[0] ??
+              error.error?.message ??
+              'The image could not be uploaded.',
+          })),
+      });
+  }
+
+  /**
+   * A file dropped anywhere else in the canvas would make the browser leave the editor to show it
+   */
+  @HostListener('dragover', ['$event'])
+  @HostListener('drop', ['$event'])
+  onFileDragOutsideImage(event: DragEvent) {
+    if (event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+    }
   }
 
   /**
@@ -1456,7 +1684,7 @@ export class BlockCanvasComponent implements OnInit {
       event.altKey ||
       this.textEditing ||
       this.inserterOpen() ||
-      this.appenderOpen() ||
+      this.appenderFor() !== null ||
       (focused !== document.body && focused !== this.host.nativeElement)
     ) {
       return;
@@ -1500,7 +1728,7 @@ export class BlockCanvasComponent implements OnInit {
       return;
     }
 
-    if (this.inserterOpen() || this.appenderOpen()) {
+    if (this.inserterOpen() || this.appenderFor() !== null) {
       this.closeInserter();
     } else if (this.textEditing) {
       this.stopTextEditing();
