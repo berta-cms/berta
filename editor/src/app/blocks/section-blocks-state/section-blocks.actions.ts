@@ -1,3 +1,4 @@
+import { BlockPlace } from '../block-tree';
 import { Block } from './section-blocks-state.model';
 
 export class LoadSectionBlocksAction {
@@ -36,8 +37,7 @@ export class RemoveSectionBlockAction {
 }
 
 /**
- * Adds a new block right after the block afterId or, when afterId is null, at the end of the children of the block
- * parentId, or of the section when parentId is null too
+ * Adds a new block at a place: after or before a block, or at the end of a block's children or of the section
  */
 export class InsertSectionBlockAction {
   static readonly type = 'SECTION_BLOCKS:INSERT';
@@ -45,8 +45,7 @@ export class InsertSectionBlockAction {
     public site: string,
     public section: string,
     public block: Block,
-    public afterId: string | null,
-    public parentId: string | null = null,
+    public place: BlockPlace,
   ) {}
 }
 

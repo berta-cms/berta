@@ -40,7 +40,8 @@ import { SiteSectionsState } from '../sites/sections/sections-state/site-section
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { FileUploadService } from '../sites/shared/file-upload.service';
 import { BlockSelectionService } from './block-selection.service';
-import { findBlock } from './block-tree';
+import { BlockPlace, findBlock } from './block-tree';
+import { addButtonX, gapAt } from './block-gap';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
@@ -118,6 +119,19 @@ interface TextEditing {
   initialValue: string;
 }
 
+/** A gap between blocks where a block can be added, before a block or after the last of a list, placed in the canvas */
+interface GapView {
+  place: { beforeId: string } | { afterId: string };
+  /** Tells gaps apart: the block the gap is before or after */
+  key: string;
+  inColumn: boolean;
+  top: number;
+  left: number;
+  width: number;
+  /** Where its + is, from the gap's left */
+  addLeft: number;
+}
+
 /** The blocks whose text is edited in place, and how */
 const TEXT_KINDS: { [name: string]: BlockTextKind } = {
   text: 'rich',
@@ -149,7 +163,13 @@ const TOOLBAR_GAP = 6;
       @for (styleUrl of canvas.styleUrls; track $index) {
         <link rel="stylesheet" [href]="styleUrl" />
       }
-      <div class="bb-canvas-scroll" cdkScrollable #scroll>
+      <div
+        class="bb-canvas-scroll"
+        cdkScrollable
+        #scroll
+        (mousemove)="onCanvasMouseMove($event)"
+        (mouseleave)="onCanvasMouseLeave()"
+      >
         <div class="bb-site" #site (click)="onSiteClick($event, canvas)">
           <main
             class="bb-section"
@@ -190,6 +210,56 @@ const TOOLBAR_GAP = 6;
             "
           ></ng-container>
         }
+        <!-- The gap between blocks under the pointer, where a block can be added. Its + is in the middle, or after
+             the toolbar of the selected block when that covers the middle. A gap fades in and out; one for another
+             block is another line. -->
+        @for (gap of shownGaps(); track gap.key) {
+          <div
+            class="bb-gap"
+            animate.enter="bb-gap-enter"
+            animate.leave="bb-gap-leave"
+            [class.bb-gap-open]="gapOpen()"
+            [style.top.px]="gap.top"
+            [style.left.px]="gap.left"
+            [style.width.px]="gap.width"
+          >
+            @if (gapOpen()) {
+              <div class="bb-toolbar" role="toolbar" aria-label="Add block">
+                <ng-container
+                  *ngTemplateOutlet="
+                    blockChoices;
+                    context: {
+                      place: gap.place,
+                      inColumn: gap.inColumn,
+                    }
+                  "
+                ></ng-container>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="bb-gap-add"
+                [style.left.px]="gap.addLeft"
+                title="Add block here"
+                aria-label="Add block here"
+                (click)="openGapInserter()"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 2.5v11M2.5 8h11"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                </svg>
+              </button>
+            }
+          </div>
+        }
       </div>
       <div class="bb-toolbar bb-history" role="toolbar" aria-label="History">
         <button
@@ -229,7 +299,7 @@ const TOOLBAR_GAP = 6;
 
     <ng-template #toolbar let-selected>
       <div
-        class="bb-toolbar"
+        class="bb-toolbar bb-block-toolbar"
         role="toolbar"
         [attr.aria-label]="selected.label"
         [class.bb-hidden]="dragging()"
@@ -259,7 +329,10 @@ const TOOLBAR_GAP = 6;
           <ng-container
             *ngTemplateOutlet="
               blockChoices;
-              context: { afterId: selected.id, inColumn: !!selected.parentId }
+              context: {
+                place: { afterId: selected.id },
+                inColumn: !!selected.parentId,
+              }
             "
           ></ng-container>
         } @else {
@@ -545,8 +618,7 @@ const TOOLBAR_GAP = 6;
               *ngTemplateOutlet="
                 blockChoices;
                 context: {
-                  afterId: null,
-                  parentId,
+                  place: { parentId },
                   inColumn: parentId !== null,
                 }
               "
@@ -572,20 +644,14 @@ const TOOLBAR_GAP = 6;
       </div>
     </ng-template>
 
-    <!-- The blocks that can be added after the block afterId or, when it is null, at the end of the block parentId's
-         list, or of the section when that is null too -->
-    <ng-template
-      #blockChoices
-      let-afterId="afterId"
-      let-parentId="parentId"
-      let-inColumn="inColumn"
-    >
+    <!-- The blocks that can be added at a place: after or before a block, or at the end of a list -->
+    <ng-template #blockChoices let-place="place" let-inColumn="inColumn">
       @for (type of insertableBlocks; track type.name) {
         @if (!inColumn || !type.topLevelOnly) {
           <button
             type="button"
             class="bb-choice"
-            (click)="insertBlock(type.name, afterId, parentId ?? null)"
+            (click)="insertBlock(type.name, place)"
           >
             {{ type.title }}
           </button>
@@ -988,6 +1054,71 @@ const TOOLBAR_GAP = 6;
         cursor: pointer;
       }
 
+      /* A line across a gap between blocks, with a +. The toolbar of the selected block is over it. */
+      .bb-gap {
+        position: absolute;
+        z-index: 1;
+        height: 0;
+        pointer-events: none;
+      }
+
+      .bb-gap:not(.bb-gap-open)::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        right: 0;
+        left: 0;
+        height: 2px;
+        background-color: #0c4dff;
+      }
+
+      .bb-gap-add,
+      .bb-gap .bb-toolbar {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        translate: -50% -50%;
+        pointer-events: auto;
+      }
+
+      .bb-gap-enter {
+        animation: bb-gap-fade 120ms ease-out;
+      }
+
+      /* A line fading out takes no clicks */
+      .bb-gap-leave {
+        animation: bb-gap-fade 120ms ease-in reverse;
+      }
+
+      .bb-gap-leave .bb-gap-add {
+        pointer-events: none;
+      }
+
+      @keyframes bb-gap-fade {
+        from {
+          opacity: 0;
+        }
+      }
+
+      /* Over the toolbar of the selected block, gone while the choice is open */
+      .bb-gap-open {
+        z-index: 3;
+      }
+
+      .bb-gap-add {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background-color: #0c4dff;
+        color: #fff;
+        cursor: pointer;
+      }
+
       /* Over the canvas's top right corner, not scrolling with the site */
       .bb-history {
         top: 8px;
@@ -1284,6 +1415,15 @@ export class BlockCanvasComponent implements OnInit {
   readonly inserterOpen = signal(false);
   /** The list whose end offers the blocks to add there: the section's (parentId null) or an empty column's */
   readonly appenderFor = signal<{ parentId: string | null } | null>(null);
+  /** The gap between blocks under the pointer, with its + */
+  readonly gap = signal<GapView | null>(null);
+  /** Whether the blocks to add in the gap are offered */
+  readonly gapOpen = signal(false);
+  readonly shownGaps = computed(() => {
+    const gap = this.gap();
+
+    return gap ? [gap] : [];
+  });
   readonly insertableBlocks = INSERTABLE_BLOCKS;
   /** The image blocks whose file is being uploaded */
   readonly uploadingIds = signal<string[]>([]);
@@ -1637,18 +1777,15 @@ export class BlockCanvasComponent implements OnInit {
   closeInserter() {
     this.inserterOpen.set(false);
     this.appenderFor.set(null);
+    this.gapOpen.set(false);
+    this.gap.set(null);
   }
 
   /**
-   * Adds a new block after the block afterId or, when afterId is null, at the end of the block parentId's list, or of
-   * the section when parentId is null too, and selects it. The text of a new heading or text block is edited right
+   * Adds a new block at a place, and selects it. The text of a new heading, text or button block is edited right
    * away.
    */
-  insertBlock(
-    name: InsertableBlockName,
-    afterId: string | null,
-    parentId: string | null = null,
-  ) {
+  insertBlock(name: InsertableBlockName, place: BlockPlace) {
     const shown = this.shownSection;
 
     if (!shown) {
@@ -1659,13 +1796,7 @@ export class BlockCanvasComponent implements OnInit {
 
     this.select(null);
     this.store.dispatch(
-      new InsertSectionBlockAction(
-        shown.site,
-        shown.section,
-        block,
-        afterId,
-        parentId,
-      ),
+      new InsertSectionBlockAction(shown.site, shown.section, block, place),
     );
     this.select(block.id);
 
@@ -1681,6 +1812,101 @@ export class BlockCanvasComponent implements OnInit {
         { injector: this.injector },
       );
     }
+  }
+
+  /**
+   * Offers the blocks to add in the gap under the pointer. The gap stays where it is until a block is chosen or the
+   * choice is closed.
+   */
+  openGapInserter() {
+    const gap = this.gap();
+
+    this.select(null);
+    this.gap.set(gap);
+    this.gapOpen.set(true);
+    this.focusFirstChoice();
+  }
+
+  /** Shows the gap between blocks under the pointer, unless blocks to add in a gap are offered or one is dragged */
+  onCanvasMouseMove(event: MouseEvent) {
+    const target = event.composedPath()[0];
+
+    if (
+      this.gapOpen() ||
+      !(target instanceof Element) ||
+      target.closest('.bb-gap')
+    ) {
+      return;
+    }
+
+    const gap = this.dragging() ? null : this.gapNear(target, event);
+    const shown = this.gap();
+
+    if (
+      gap?.key !== shown?.key ||
+      gap?.top !== shown?.top ||
+      gap?.width !== shown?.width ||
+      gap?.addLeft !== shown?.addLeft
+    ) {
+      this.gap.set(gap);
+    }
+  }
+
+  onCanvasMouseLeave() {
+    if (!this.gapOpen()) {
+      this.gap.set(null);
+    }
+  }
+
+  /**
+   * The gap at the pointer in the list of blocks under it: a column's or the section's. The space between the
+   * columns of a columns block is no gap, as a columns block holds only columns, and neither is the space after the
+   * section's last block, where the section's own + is.
+   */
+  private gapNear(target: Element, event: MouseEvent): GapView | null {
+    const list = target.closest<HTMLElement>('.bb-column, .bb-section');
+    const scroll = this.scrollElement()?.nativeElement;
+
+    if (!list || !scroll) {
+      return null;
+    }
+
+    const blocks = [...list.children]
+      .filter(
+        (child): child is HTMLElement =>
+          child instanceof HTMLElement && child.dataset['bbId'] !== undefined,
+      )
+      .map((child) => ({
+        id: child.dataset['bbId']!,
+        rect: child.getBoundingClientRect(),
+      }));
+    const inColumn = list.classList.contains('bb-column');
+    const found = gapAt(event.clientX, event.clientY, blocks);
+    // The section ends with its own +; a column with blocks has none
+    const gap = found && !inColumn && 'afterId' in found.place ? null : found;
+    const toolbar = (this.host.nativeElement as HTMLElement).shadowRoot
+      ?.querySelector('.bb-block-toolbar')
+      ?.getBoundingClientRect();
+    const addX = gap && addButtonX(gap, toolbar ?? null);
+
+    if (!gap || addX === null) {
+      return null;
+    }
+
+    const scrollRect = scroll.getBoundingClientRect();
+
+    return {
+      place: gap.place,
+      key:
+        'beforeId' in gap.place
+          ? `before ${gap.place.beforeId}`
+          : `after ${gap.place.afterId}`,
+      inColumn,
+      top: gap.y - scrollRect.top + scroll.scrollTop,
+      left: gap.left - scrollRect.left + scroll.scrollLeft,
+      width: gap.right - gap.left,
+      addLeft: addX - gap.left,
+    };
   }
 
   /** Puts the focus on the first block offered, so the keyboard can choose one */
@@ -1898,6 +2124,7 @@ export class BlockCanvasComponent implements OnInit {
       this.textEditing ||
       this.inserterOpen() ||
       this.appenderFor() !== null ||
+      this.gapOpen() ||
       !(
         this.isCanvasKey(event) ||
         (undoOrRedo && this.isInspectorControlKey(event))
@@ -1940,7 +2167,7 @@ export class BlockCanvasComponent implements OnInit {
       return;
     }
 
-    if (this.inserterOpen() || this.appenderFor() !== null) {
+    if (this.inserterOpen() || this.appenderFor() !== null || this.gapOpen()) {
       this.closeInserter();
     } else if (this.textEditing) {
       this.stopTextEditing();

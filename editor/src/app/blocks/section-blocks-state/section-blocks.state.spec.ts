@@ -194,7 +194,9 @@ describe('SectionBlocksState undo', () => {
   it('saves an added block, and undoes the addition', () => {
     const c = { id: 'c', type: 'core/text', attrs: { text: '' } };
 
-    store.dispatch(new InsertSectionBlockAction('', 'works', c, 'a'));
+    store.dispatch(
+      new InsertSectionBlockAction('', 'works', c, { afterId: 'a' }),
+    );
 
     expect(ids()).toEqual(['a', 'c', 'b']);
     expect(sync.calls.mostRecent().args[1].blocks[1]).toEqual(c);

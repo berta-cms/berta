@@ -80,35 +80,43 @@ export function removeBlock(blocks: Block[], blockId: string): Block[] {
 }
 
 /**
- * The blocks with a new block right after the block afterId, in the same list, or, when afterId is null, at the end
- * of the children of the block parentId, or of the section when parentId is null too. The blocks are returned
- * unchanged when afterId or parentId isn't there, the parent holds no blocks, or the new block's id is taken.
+ * Where a new block goes: right after or right before a block, in the same list, or at the end of the children of the
+ * block parentId, or of the section when parentId is null
+ */
+export type BlockPlace =
+  { afterId: string } | { beforeId: string } | { parentId: string | null };
+
+/**
+ * The blocks with a new block at a place. The blocks are returned unchanged when the block the place names isn't
+ * there, the parent holds no blocks, or the new block's id is taken.
  */
 export function insertBlock(
   blocks: Block[],
   block: Block,
-  afterId: string | null,
-  parentId: string | null = null,
+  place: BlockPlace,
 ): Block[] {
   if (findBlock(blocks, block.id)) {
     return blocks;
   }
 
-  if (afterId !== null) {
-    return findBlock(blocks, afterId)
-      ? insertAfter(blocks, afterId, block)
+  if ('afterId' in place || 'beforeId' in place) {
+    const after = 'afterId' in place;
+    const id = after ? place.afterId : place.beforeId;
+
+    return findBlock(blocks, id)
+      ? insertNextTo(blocks, id, block, after)
       : blocks;
   }
 
-  if (parentId === null) {
+  if (place.parentId === null) {
     return [...blocks, block];
   }
 
-  if (!findBlock(blocks, parentId)?.children) {
+  if (!findBlock(blocks, place.parentId)?.children) {
     return blocks;
   }
 
-  return updateBlock(blocks, parentId, (parent) => ({
+  return updateBlock(blocks, place.parentId, (parent) => ({
     ...parent,
     children: [...(parent.children ?? []), block],
   }));
@@ -130,10 +138,12 @@ export function duplicateBlock(
     return blocks;
   }
 
-  return insertAfter(blocks, blockId, {
-    ...copyBlock(block, newId),
-    id: copyId,
-  });
+  return insertNextTo(
+    blocks,
+    blockId,
+    { ...copyBlock(block, newId), id: copyId },
+    true,
+  );
 }
 
 /**
@@ -207,15 +217,23 @@ function insertBefore(
     : [...blocks.slice(0, index), block, ...blocks.slice(index)];
 }
 
-function insertAfter(blocks: Block[], id: string, block: Block): Block[] {
+function insertNextTo(
+  blocks: Block[],
+  id: string,
+  block: Block,
+  after: boolean,
+): Block[] {
   return blocks.flatMap((each) => {
     if (each.id === id) {
-      return [each, block];
+      return after ? [each, block] : [block, each];
     }
 
     return [
       each.children
-        ? { ...each, children: insertAfter(each.children, id, block) }
+        ? {
+            ...each,
+            children: insertNextTo(each.children, id, block, after),
+          }
         : each,
     ];
   });

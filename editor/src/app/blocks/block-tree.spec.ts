@@ -269,38 +269,53 @@ describe('insertBlock', () => {
   const block = { id: 'new', type: 'core/text' };
 
   it('adds a block at the end of the section', () => {
-    expect(ids(insertBlock(sectionBlocks(), block, null))).toBe(
+    expect(ids(insertBlock(sectionBlocks(), block, { parentId: null }))).toBe(
       'h p cols[c1[img txt] c2[]] new',
     );
   });
 
   it('adds a block right after another', () => {
-    expect(ids(insertBlock(sectionBlocks(), block, 'h'))).toBe(
+    expect(ids(insertBlock(sectionBlocks(), block, { afterId: 'h' }))).toBe(
       'h new p cols[c1[img txt] c2[]]',
     );
   });
 
   it('adds a block after a block in a column, into the column', () => {
-    expect(ids(insertBlock(sectionBlocks(), block, 'txt'))).toBe(
+    expect(ids(insertBlock(sectionBlocks(), block, { afterId: 'txt' }))).toBe(
       'h p cols[c1[img txt new] c2[]]',
     );
   });
 
   it('adds a block at the end of a column', () => {
-    expect(ids(insertBlock(sectionBlocks(), block, null, 'c2'))).toBe(
+    expect(ids(insertBlock(sectionBlocks(), block, { parentId: 'c2' }))).toBe(
       'h p cols[c1[img txt] c2[new]]',
     );
-    expect(ids(insertBlock(sectionBlocks(), block, null, 'c1'))).toBe(
+    expect(ids(insertBlock(sectionBlocks(), block, { parentId: 'c1' }))).toBe(
       'h p cols[c1[img txt new] c2[]]',
     );
   });
 
-  it("returns the blocks unchanged when the block to add after or into isn't there, holds no blocks, or the new block's id is taken", () => {
+  it('adds a block right before another, the first of a section or column too', () => {
+    expect(ids(insertBlock(sectionBlocks(), block, { beforeId: 'h' }))).toBe(
+      'new h p cols[c1[img txt] c2[]]',
+    );
+    expect(ids(insertBlock(sectionBlocks(), block, { beforeId: 'img' }))).toBe(
+      'h p cols[c1[new img txt] c2[]]',
+    );
+    expect(ids(insertBlock(sectionBlocks(), block, { beforeId: 'cols' }))).toBe(
+      'h p new cols[c1[img txt] c2[]]',
+    );
+  });
+
+  it("returns the blocks unchanged when the block to add next to or into isn't there, holds no blocks, or the new block's id is taken", () => {
     const blocks = sectionBlocks();
 
-    expect(insertBlock(blocks, block, 'missing')).toBe(blocks);
-    expect(insertBlock(blocks, block, null, 'missing')).toBe(blocks);
-    expect(insertBlock(blocks, block, null, 'h')).toBe(blocks);
-    expect(insertBlock(blocks, { ...block, id: 'img' }, null)).toBe(blocks);
+    expect(insertBlock(blocks, block, { afterId: 'missing' })).toBe(blocks);
+    expect(insertBlock(blocks, block, { beforeId: 'missing' })).toBe(blocks);
+    expect(insertBlock(blocks, block, { parentId: 'missing' })).toBe(blocks);
+    expect(insertBlock(blocks, block, { parentId: 'h' })).toBe(blocks);
+    expect(
+      insertBlock(blocks, { ...block, id: 'img' }, { parentId: null }),
+    ).toBe(blocks);
   });
 });

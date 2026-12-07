@@ -122,7 +122,7 @@ export class SectionBlocksState {
   @Action(InsertSectionBlockAction)
   insertSectionBlock(context: Context, action: InsertSectionBlockAction) {
     this.change(context, action, (blocks) =>
-      insertBlock(blocks, action.block, action.afterId, action.parentId),
+      insertBlock(blocks, action.block, action.place),
     );
   }
 
