@@ -1,6 +1,13 @@
 // Auto-generated file - do not edit manually
 
 export const TWIG_TEMPLATES: Record<string, string> = {
+  'Blocks/Definitions/button/block': `{# A button without text shows nothing; a button without a link, or with a link that isn't safe, links nowhere #}
+{% if attrs.text ?? '' %}
+  <div class="{{ classes }}">
+    <a class="bb-button-link"{% if link %} href="{{ link }}"{% if (attrs.newWindow ?? '') == 'yes' %} target="_blank" rel="noopener"{% endif %}{% endif %}>{{ attrs.text }}</a>
+  </div>
+{% endif %}
+`,
   'Blocks/Definitions/column/block': `<div class="{{ classes }}">{{ children|raw }}</div>
 `,
   'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
@@ -16,6 +23,9 @@ export const TWIG_TEMPLATES: Record<string, string> = {
     {% endif %}
   </figure>
 {% endif %}
+`,
+  'Blocks/Definitions/spacer/block': `{% set size = attrs.size in ['s', 'm', 'l', 'xl'] ? attrs.size : 'l' %}
+<div class="{{ classes }} bb-size-{{ size }}" aria-hidden="true"></div>
 `,
   'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
 <div class="{{ classes }}">{{ attrs.text|raw }}</div>

@@ -54,6 +54,42 @@ describe('toBlockViews', () => {
     expect(levels).toEqual([1, 6, 2, 2, 2, 2]);
   });
 
+  it('shows the safe link of a button, and whether it opens in a new window', () => {
+    const views = toBlockViews(
+      [
+        {
+          id: 'a',
+          type: 'core/button',
+          attrs: { text: 'Go', url: '/contact/', newWindow: 'yes' },
+        },
+        { id: 'b', type: 'core/button', attrs: { url: 'javascript:alert(1)' } },
+        { id: 'c', type: 'core/button', attrs: { newWindow: 'no' } },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(views.map((view) => [view.text, view.link, view.newWindow])).toEqual(
+      [
+        ['Go', '/contact/', true],
+        ['', null, false],
+        ['', null, false],
+      ],
+    );
+  });
+
+  it('shows spacers of their size, large for any other', () => {
+    const sizes = toBlockViews(
+      ['s', 'xl', undefined, 'huge'].map((size, index) => ({
+        id: `s${index}`,
+        type: 'core/spacer',
+        attrs: size === undefined ? {} : { size },
+      })),
+      MEDIA_URL,
+    ).map((view) => view.size);
+
+    expect(sizes).toEqual(['s', 'xl', 'l', 'l']);
+  });
+
   it('shows an image from the block media folder', () => {
     const [block] = toBlockViews(
       [

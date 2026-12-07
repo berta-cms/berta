@@ -139,6 +139,25 @@ it('keeps only the HTML a text block can have', function () {
     );
 });
 
+it('saves buttons with a web, email, phone or site link, and spacers, also in columns', function () {
+    $blocks = [
+        ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Web', 'url' => 'HTTPS://example.com', 'newWindow' => 'yes']],
+        ['id' => 'b2', 'type' => 'core/button', 'attrs' => ['text' => 'Mail', 'url' => 'mailto:me@example.com']],
+        ['id' => 'b3', 'type' => 'core/button', 'attrs' => ['text' => 'Call', 'url' => 'tel:+371 2000 0000']],
+        ['id' => 'b4', 'type' => 'core/button', 'attrs' => ['text' => 'Up', 'url' => '#top']],
+        ['id' => 's1', 'type' => 'core/spacer', 'attrs' => ['size' => 'xl']],
+        columnsBlock([
+            ['id' => 'b5', 'type' => 'core/button', 'attrs' => ['text' => 'Works', 'url' => '/works/']],
+            ['id' => 's2', 'type' => 'core/spacer'],
+        ]),
+    ];
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => $blocks])->assertOk();
+
+    expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
+});
+
 it('leaves out what a block has besides its id, type, attributes and children', function () {
     actingAs(new User);
 
@@ -190,6 +209,16 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['level' => '2']]],
         'blocks.0.attrs',
         'The attributes are invalid: Integer expected, "2" received at #->properties:level',
+    ],
+    'link that is not safe' => [
+        [['id' => 'b', 'type' => 'core/button', 'attrs' => ['text' => 'Go', 'url' => 'javascript:alert(1)']]],
+        'blocks.0.attrs',
+        'A link must be a web, email or phone address, or start with / or #.',
+    ],
+    'link with a control character' => [
+        [['id' => 'b', 'type' => 'core/button', 'attrs' => ['text' => 'Go', 'url' => "/a\nb"]]],
+        'blocks.0.attrs',
+        'A link must be a web, email or phone address, or start with / or #.',
     ],
     'unknown attribute' => [
         [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['color' => 'red']]],

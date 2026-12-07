@@ -1,0 +1,32 @@
+{
+  "name": "core/button",
+  "title": "Button",
+  "attributes": {
+    "text": { "type": "string", "maxLength": 200, "default": "" },
+    "url": {
+      "type": "string",
+      "format": "link",
+      "maxLength": 2000,
+      "default": "",
+      "setting": {
+        "title": "Link",
+        "format": "text",
+        "allow_blank": true,
+        "placeholder": "https://",
+        "description": "A web address, a section of this site as /section/, or an email address."
+      }
+    },
+    "newWindow": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Open in a new window",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ]
+      }
+    }
+  }
+}

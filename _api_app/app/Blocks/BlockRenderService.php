@@ -54,6 +54,7 @@ class BlockRenderService
             'classes' => $this->getClasses($name, $attrs),
             'children' => $this->render(is_array($block['children'] ?? null) ? $block['children'] : [], $storage),
             'image' => $name === 'image' ? $this->getImage($attrs, $storage) : null,
+            'link' => $this->getLink($attrs['url'] ?? null),
         ])->render();
     }
 
@@ -78,6 +79,14 @@ class BlockRenderService
         }
 
         return implode(' ', $classes);
+    }
+
+    /**
+     * A block's link, or null for none or one that isn't safe, as in a blocks file changed by hand
+     */
+    private function getLink(mixed $url): ?string
+    {
+        return is_string($url) && $url !== '' && BlockLink::isSafe($url) ? $url : null;
     }
 
     /**

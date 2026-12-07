@@ -3,5 +3,11 @@
   "title": "Column",
   "attributes": {},
   "parent": ["core/columns"],
-  "allowedBlocks": ["core/heading", "core/text", "core/image"]
+  "allowedBlocks": [
+    "core/heading",
+    "core/text",
+    "core/image",
+    "core/button",
+    "core/spacer"
+  ]
 }

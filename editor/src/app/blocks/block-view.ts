@@ -1,3 +1,4 @@
+import { isSafeLink } from './block-link';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
@@ -6,6 +7,7 @@ import { Block } from './section-blocks-state/section-blocks-state.model';
 export const BLOCK_MEDIA_FOLDER = '~blocks';
 
 const ALIGNMENTS = ['wide', 'full'];
+const SIZES = ['s', 'm', 'l', 'xl'];
 
 /**
  * What the canvas shows for a block: the same classes and values the site's Twig templates render
@@ -16,6 +18,12 @@ export interface BlockView {
   classes: string;
   level: number;
   text: string;
+  /** A button's link, null for none or one that isn't safe */
+  link: string | null;
+  /** Whether a button's link opens in a new window */
+  newWindow: boolean;
+  /** A spacer's size, from the Spacing design settings */
+  size: string;
   image: BlockViewImage | null;
   children: BlockView[];
 }
@@ -88,9 +96,18 @@ function toBlockView(block: Block, mediaUrl: string): BlockView | null {
         ? level
         : 2,
     text: typeof attrs['text'] === 'string' ? attrs['text'] : '',
+    link: toLink(attrs['url']),
+    newWindow: attrs['newWindow'] === 'yes',
+    size: SIZES.includes(attrs['size'] as string)
+      ? (attrs['size'] as string)
+      : 'l',
     image: name === 'image' ? toImage(attrs, mediaUrl) : null,
     children: toBlockViews(block.children ?? [], mediaUrl),
   };
+}
+
+function toLink(url: unknown): string | null {
+  return typeof url === 'string' && url !== '' && isSafeLink(url) ? url : null;
 }
 
 /**

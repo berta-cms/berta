@@ -140,3 +140,33 @@ it('renders the blocks of each column inside the columns', function () {
         . '</div>'
     );
 });
+
+it('renders a button with its link', function (array $attrs, string $link) {
+    $html = renderBlocks([
+        ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Contact <me>', ...$attrs]],
+    ]);
+
+    expect(trim($html))->toBe("<div class=\"bb bb-button\">\n    <a class=\"bb-button-link\"{$link}>Contact &lt;me&gt;</a>\n  </div>");
+})->with([
+    'a section' => [['url' => '/contact/'], ' href="/contact/"'],
+    'in a new window' => [['url' => 'https://example.com/?a=1&b="2"', 'newWindow' => 'yes'], ' href="https://example.com/?a=1&amp;b=&quot;2&quot;" target="_blank" rel="noopener"'],
+    'no link' => [['newWindow' => 'yes'], ''],
+    'a link that is not safe' => [['url' => 'javascript:alert(1)'], ''],
+]);
+
+it('leaves out a button without text', function () {
+    expect(trim(renderBlocks([['id' => 'b1', 'type' => 'core/button', 'attrs' => ['url' => '/contact/']]])))->toBe('');
+});
+
+it('renders a spacer of its size, large when it has none', function (mixed $size, string $class) {
+    $html = renderBlocks([
+        ['id' => 's1', 'type' => 'core/spacer', 'attrs' => $size === null ? [] : ['size' => $size]],
+    ]);
+
+    expect(trim($html))->toBe("<div class=\"bb bb-spacer {$class}\" aria-hidden=\"true\"></div>");
+})->with([
+    ['s', 'bb-size-s'],
+    ['xl', 'bb-size-xl'],
+    [null, 'bb-size-l'],
+    ['huge" onclick="alert(1)', 'bb-size-l'],
+]);

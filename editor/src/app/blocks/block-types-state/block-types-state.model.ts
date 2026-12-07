@@ -5,6 +5,8 @@ import { SettingConfigModel } from '../../shared/interfaces';
  */
 export interface BlockAttributeType {
   type?: string;
+  /** Rich text (`richtext`) or a link (`link`), which the server checks besides the JSON Schema */
+  format?: string;
   enum?: unknown[];
   default?: unknown;
   setting?: SettingConfigModel;

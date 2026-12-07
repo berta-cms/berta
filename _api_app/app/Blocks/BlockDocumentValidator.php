@@ -11,7 +11,8 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 /**
  * Checks the blocks of a section before they are saved, against the block definitions (BlockRegistry): each block
  * has a unique id, a known type, attributes as its definition describes them, and is in a block that may hold it.
- * Rich text keeps only the HTML a text block can have, since the site shows it as it is.
+ * Rich text keeps only the HTML a text block can have, since the site shows it as it is, and a link (an attribute of
+ * the `link` format) must be safe to show (BlockLink).
  *
  * @phpstan-import-type BlockDefinition from BlockRegistry
  *
@@ -208,6 +209,12 @@ class BlockDocumentValidator
         foreach ($definition['attributes'] as $name => $attribute) {
             if (($attribute['format'] ?? null) === 'richtext' && isset($attrs[$name])) {
                 $attrs[$name] = $this->richTextSanitizer->sanitizeFor('body', $attrs[$name]);
+            }
+
+            if (($attribute['format'] ?? null) === 'link' && ($attrs[$name] ?? '') !== '' && ! BlockLink::isSafe($attrs[$name])) {
+                $this->errors[$path] = 'A link must be a web, email or phone address, or start with / or #.';
+
+                return [];
             }
         }
 

@@ -34,6 +34,7 @@ import { Observable, combineLatest } from 'rxjs';
 import { distinctUntilChanged, filter, finalize, map } from 'rxjs/operators';
 
 import { AppState } from '../app-state/app.state';
+import { AppStateModel } from '../app-state/app-state.interface';
 import { SitesState } from '../sites/sites-state/sites.state';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
@@ -121,6 +122,7 @@ interface TextEditing {
 const TEXT_KINDS: { [name: string]: BlockTextKind } = {
   text: 'rich',
   heading: 'plain',
+  button: 'plain',
 };
 
 const TOOLBAR_HEIGHT = 36;
@@ -745,6 +747,35 @@ const TOOLBAR_GAP = 6;
               </figure>
             }
           }
+          @case ('button') {
+            <!-- Its text is edited in the link, data-bb-text -->
+            <div
+              [class]="block.classes"
+              cdkDrag
+              [attr.data-bb-id]="block.id"
+              [cdkDragData]="block"
+              [cdkDragPreviewContainer]="site"
+            >
+              <a
+                class="bb-button-link"
+                data-bb-text
+                [attr.href]="block.link"
+                [attr.target]="block.link && block.newWindow ? '_blank' : null"
+                [attr.rel]="block.link && block.newWindow ? 'noopener' : null"
+                [textContent]="block.text"
+              ></a>
+            </div>
+          }
+          @case ('spacer') {
+            <div
+              [class]="block.classes + ' bb-size-' + block.size"
+              aria-hidden="true"
+              cdkDrag
+              [attr.data-bb-id]="block.id"
+              [cdkDragData]="block"
+              [cdkDragPreviewContainer]="site"
+            ></div>
+          }
           @case ('columns') {
             <div
               [class]="block.classes"
@@ -1020,11 +1051,26 @@ const TOOLBAR_GAP = 6;
         content: 'Type text';
       }
 
+      .bb-button-link:empty::before,
+      .bb-button-link.bb-empty::before {
+        content: 'Add text';
+      }
+
       .bb-heading:empty::before,
       .bb-text:empty::before,
+      .bb-button-link:empty::before,
       .bb-empty::before {
         opacity: 0.4;
         pointer-events: none;
+      }
+
+      /* A spacer is empty space on the site; the canvas shows where it is, in the site's own text color */
+      .bb-spacer {
+        background: repeating-linear-gradient(
+          -45deg,
+          transparent 0 6px,
+          color-mix(in srgb, currentColor 12%, transparent) 6px 7px
+        );
       }
 
       /* Takes no room while editing, so the caret stays where the text starts */
@@ -1266,12 +1312,15 @@ export class BlockCanvasComponent implements OnInit {
     const styleUrls$ = combineLatest([
       site$,
       this.store.select(SiteSettingsState.getCurrentSiteTemplate),
+      this.store.select((state: { app: AppStateModel }) => state.app.version),
     ]).pipe(
       distinctUntilChanged(
-        ([siteA, templateA], [siteB, templateB]) =>
-          siteA === siteB && templateA === templateB,
+        ([siteA, templateA, versionA], [siteB, templateB, versionB]) =>
+          siteA === siteB && templateA === templateB && versionA === versionB,
       ),
-      map(([site, template]) => this.getStyleUrls(site, template)),
+      map(([site, template, version]) =>
+        this.getStyleUrls(site, template, version),
+      ),
     );
 
     this.canvas$ = combineLatest([
@@ -1436,8 +1485,8 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * A click selects the block under it, or the column, or nothing outside the blocks, and starts editing the text of a heading or
-   * text block where it was clicked. Links in blocks don't leave the editor.
+   * A click selects the block under it, or the column, or nothing outside the blocks, and starts editing the text of a heading,
+   * text or button block where it was clicked. Links in blocks don't leave the editor.
    */
   onSiteClick(event: MouseEvent, canvas: CanvasView) {
     const target = event.target as Element;
@@ -1454,8 +1503,11 @@ export class BlockCanvasComponent implements OnInit {
 
     const blockElement = target.closest<HTMLElement>('[data-bb-id]');
 
-    // A click in the text being edited moves the caret
-    if (blockElement && blockElement === this.textEditing?.element) {
+    // A click in the block being edited moves the caret
+    if (
+      blockElement &&
+      blockElement.dataset['bbId'] === this.textEditing?.blockId
+    ) {
       return;
     }
 
@@ -1909,7 +1961,7 @@ export class BlockCanvasComponent implements OnInit {
       section: canvas.section,
       blockId: block.id,
       kind: TEXT_KINDS[block.name],
-      element: drag.element.nativeElement,
+      element: textElement(drag.element.nativeElement),
       drag,
       editor: null,
       initialValue: '',
@@ -2096,9 +2148,14 @@ export class BlockCanvasComponent implements OnInit {
    * The template's styles, and the site's design settings as CSS custom properties. The design is read fresh each
    * time the site or template changes, past the browser's cache.
    */
+  /**
+   * The template's styles, as the site links them: style.css with the Berta version, so an update loads its new
+   * styles, and the design settings, never from the cache
+   */
   private getStyleUrls(
     site: string,
     template: string | undefined,
+    version: string,
   ): SafeResourceUrl[] {
     if (!template) {
       return [];
@@ -2108,7 +2165,7 @@ export class BlockCanvasComponent implements OnInit {
     const siteQuery = site ? `&site=${encodeURIComponent(site)}` : '';
 
     return [
-      `${templateUrl}/style.css`,
+      `${templateUrl}/style.css?${encodeURIComponent(version)}`,
       `${templateUrl}/style.css.php?${Date.now()}${siteQuery}`,
     ].map((url) => this.sanitizer.bypassSecurityTrustResourceUrl(url));
   }
@@ -2136,4 +2193,14 @@ function isSameSelection(a: Selection | null, b: Selection | null): boolean {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+/**
+ * The element of a block that holds its text: the block element, or the element in it marked data-bb-text, as a
+ * button's link
+ */
+function textElement(blockElement: HTMLElement): HTMLElement {
+  return (
+    blockElement.querySelector<HTMLElement>('[data-bb-text]') ?? blockElement
+  );
 }

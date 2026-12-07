@@ -24,6 +24,21 @@ describe('newBlock', () => {
     });
   });
 
+  it('makes a button without text or link', () => {
+    expect(newBlock('button')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/button',
+      attrs: { text: '' },
+    });
+  });
+
+  it('makes a spacer of the default size', () => {
+    expect(newBlock('spacer')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/spacer',
+    });
+  });
+
   it('makes columns with two empty columns', () => {
     const columns = newBlock('columns');
 

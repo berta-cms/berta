@@ -6,6 +6,7 @@ import {
   BlockSelectionService,
   SelectedBlock,
 } from './block-selection.service';
+import { toLinkAddress } from './block-link';
 import { findBlock } from './block-tree';
 import {
   BlockAttributeType,
@@ -141,10 +142,15 @@ export class BlockInspectorComponent {
   });
 
   /**
-   * An empty choice of an attribute with fixed values, as the content width of an image, removes the attribute
+   * An empty choice of an attribute with fixed values, as the content width of an image, removes the attribute. A
+   * link is tidied as `toLinkAddress` does, so it's one the server takes.
    */
   update(field: InspectorField, value: unknown) {
     const enumValues = field.attribute.enum;
+
+    if (field.attribute.format === 'link' && typeof value === 'string') {
+      value = toLinkAddress(value);
+    }
 
     this.store.dispatch(
       new UpdateSectionBlockAttrsAction(
