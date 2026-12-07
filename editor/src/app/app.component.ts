@@ -56,7 +56,10 @@ import { SiteSettingsState } from './sites/settings/site-settings.state';
       </aside>
       <section>
         @if (isBlocksTemplate$ | async) {
-          <berta-block-canvas></berta-block-canvas>
+          <div class="blocks-editor">
+            <berta-block-canvas></berta-block-canvas>
+            <berta-block-inspector></berta-block-inspector>
+          </div>
         } @else {
           <berta-preview></berta-preview>
         }
@@ -122,6 +125,13 @@ import { SiteSettingsState } from './sites/settings/site-settings.state';
         flex-grow: 1;
         display: flex;
         flex-direction: column;
+      }
+
+      /* The block canvas, and the inspector of its selected block at its right */
+      .blocks-editor {
+        flex-grow: 1;
+        display: flex;
+        min-height: 0;
       }
 
       iframe {

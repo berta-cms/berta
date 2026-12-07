@@ -40,21 +40,34 @@ export function moveBlock(
 }
 
 /**
- * The blocks with the given attributes of one block replaced. The blocks are returned unchanged when the block isn't
- * there.
+ * The blocks with the given attributes of one block replaced; an attribute given as null is removed. The blocks are
+ * returned unchanged when the block isn't there or already has these attributes.
  */
 export function updateBlockAttrs(
   blocks: Block[],
   blockId: string,
   attrs: { [key: string]: unknown },
 ): Block[] {
-  if (!findBlock(blocks, blockId)) {
+  const block = findBlock(blocks, blockId);
+
+  if (
+    !block ||
+    Object.entries(attrs).every(([name, value]) =>
+      value === null
+        ? !(name in (block.attrs ?? {}))
+        : block.attrs?.[name] === value,
+    )
+  ) {
     return blocks;
   }
 
-  return updateBlock(blocks, blockId, (block) => ({
-    ...block,
-    attrs: { ...block.attrs, ...attrs },
+  return updateBlock(blocks, blockId, (found) => ({
+    ...found,
+    attrs: Object.fromEntries(
+      Object.entries({ ...found.attrs, ...attrs }).filter(
+        ([, value]) => value !== null,
+      ),
+    ),
   }));
 }
 
@@ -123,7 +136,10 @@ export function duplicateBlock(
   });
 }
 
-function findBlock(blocks: Block[], id: string): Block | null {
+/**
+ * The block with the id, also inside other blocks, or null when it isn't there
+ */
+export function findBlock(blocks: Block[], id: string): Block | null {
   for (const block of blocks) {
     if (block.id === id) {
       return block;

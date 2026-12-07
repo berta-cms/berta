@@ -5,7 +5,8 @@ namespace App\Blocks;
 /**
  * The block types, each from the `block.json` in its folder of `Blocks/Definitions`. As in the WordPress block editor,
  * a definition names the type and describes its attributes as JSON Schema properties; `allowedBlocks` lists the
- * blocks it holds, and `parent` the only blocks it can be in.
+ * blocks it holds, and `parent` the only blocks it can be in. An attribute with a `setting`, in the format of the
+ * editor's settings, is set in the editor's block inspector.
  *
  * @phpstan-type BlockDefinition array{
  *     name: string,

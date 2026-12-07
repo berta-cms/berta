@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Blocks\BlockRegistry;
 use App\Configuration\SiteSettingsConfigService;
 use App\Configuration\SiteTemplatesConfigService;
 use App\Shared\ChangeMarker;
@@ -121,6 +122,7 @@ class StateController extends Controller
 
         $state['siteTemplates'] = $siteTemplatesConfigService->get($lang);
         $state['siteSettingsConfig'] = $siteSettingsConfigService->get($lang);
+        $state['blockTypes'] = (new BlockRegistry)->all();
 
         return response()->json($state);
     }

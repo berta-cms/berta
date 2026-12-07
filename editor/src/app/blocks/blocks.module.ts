@@ -3,17 +3,25 @@ import { CommonModule } from '@angular/common';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { NgxsModule } from '@ngxs/store';
 
+import { SitesSharedModule } from '../sites/shared/sites-shared.module';
 import { SectionBlocksState } from './section-blocks-state/section-blocks.state';
+import { BlockTypesState } from './block-types-state/block-types.state';
 import { BlockCanvasComponent } from './block-canvas.component';
 import { BlockDragDirective } from './block-drag.directive';
+import { BlockInspectorComponent } from './block-inspector.component';
 
 @NgModule({
   imports: [
     CommonModule,
     DragDropModule,
-    NgxsModule.forFeature([SectionBlocksState]),
+    SitesSharedModule,
+    NgxsModule.forFeature([SectionBlocksState, BlockTypesState]),
   ],
-  declarations: [BlockCanvasComponent, BlockDragDirective],
-  exports: [BlockCanvasComponent],
+  declarations: [
+    BlockCanvasComponent,
+    BlockDragDirective,
+    BlockInspectorComponent,
+  ],
+  exports: [BlockCanvasComponent, BlockInspectorComponent],
 })
 export class BlocksModule {}

@@ -145,6 +145,32 @@ describe('updateBlockAttrs', () => {
     ).toEqual([{ id: 'p', type: 'core/text', attrs: { text: 'Hi' } }]);
   });
 
+  it('removes the attributes given as null', () => {
+    expect(
+      updateBlockAttrs(
+        [
+          {
+            id: 'i',
+            type: 'core/image',
+            attrs: { src: 'a.jpg', align: 'wide' },
+          },
+        ],
+        'i',
+        { align: null },
+      ),
+    ).toEqual([{ id: 'i', type: 'core/image', attrs: { src: 'a.jpg' } }]);
+  });
+
+  it('returns the blocks unchanged when the block has the attributes already', () => {
+    const blocks: Block[] = [
+      { id: 'h', type: 'core/heading', attrs: { text: 'A', level: 2 } },
+    ];
+
+    expect(updateBlockAttrs(blocks, 'h', { level: 2, align: null })).toBe(
+      blocks,
+    );
+  });
+
   it('leaves the blocks it was given unchanged', () => {
     const blocks = sectionBlocks();
 

@@ -38,6 +38,8 @@ import { SitesState } from '../sites/sites-state/sites.state';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { FileUploadService } from '../sites/shared/file-upload.service';
+import { BlockSelectionService } from './block-selection.service';
+import { findBlock } from './block-tree';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
@@ -1125,6 +1127,7 @@ export class BlockCanvasComponent implements OnInit {
   private host = inject(ElementRef<HTMLElement>);
   private changeDetector = inject(ChangeDetectorRef);
   private fileUploadService = inject(FileUploadService);
+  private blockSelection = inject(BlockSelectionService);
   /** The section the canvas shows */
   private shownSection: { site: string; section: string } | null = null;
   /** The blocks the canvas shows, by id */
@@ -1198,6 +1201,8 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.destroyRef.onDestroy(() => this.blockSelection.selected.set(null));
+
     // Only the toolbar's handle starts a drag: a press on a block itself doesn't reach CDK. A press in the text being
     // edited does reach its editor: CDK doesn't drag that block while it's edited.
     const shadowRoot = this.host.nativeElement.shadowRoot as ShadowRoot;
@@ -1473,6 +1478,12 @@ export class BlockCanvasComponent implements OnInit {
 
     this.closeInserter();
     this.selectedId.set(id);
+
+    const shown = this.shownSection;
+
+    this.blockSelection.selected.set(
+      id && shown ? { ...shown, blockId: id } : null,
+    );
   }
 
   openInserter() {
@@ -1687,15 +1698,17 @@ export class BlockCanvasComponent implements OnInit {
 
   /**
    * Puts back the blocks as they were before the latest change. Text being edited goes into the blocks first, so
-   * its edit is the change undone; the Undo button can be used while editing for this.
+   * its edit is the change undone; the Undo button can be used while editing for this. The selected block stays
+   * selected, unless the undone change added it.
    */
   undo() {
     const shown = this.shownSection;
 
     if (shown) {
-      this.select(null);
-      this.store.dispatch(
-        new UndoSectionBlocksAction(shown.site, shown.section),
+      this.keepingSelection(shown, () =>
+        this.store.dispatch(
+          new UndoSectionBlocksAction(shown.site, shown.section),
+        ),
       );
     }
   }
@@ -1704,21 +1717,49 @@ export class BlockCanvasComponent implements OnInit {
     const shown = this.shownSection;
 
     if (shown) {
-      this.select(null);
-      this.store.dispatch(
-        new RedoSectionBlocksAction(shown.site, shown.section),
+      this.keepingSelection(shown, () =>
+        this.store.dispatch(
+          new RedoSectionBlocksAction(shown.site, shown.section),
+        ),
       );
+    }
+  }
+
+  /**
+   * Makes a change to the shown blocks after the text being edited went into them, then selects the block selected
+   * before, if it's still there
+   */
+  private keepingSelection(
+    shown: { site: string; section: string },
+    change: () => void,
+  ) {
+    const id = this.selectedId();
+
+    this.select(null);
+    change();
+
+    const blocks = this.store.selectSnapshot(
+      (state: { sectionBlocks: SectionBlocksStateModel }) =>
+        state.sectionBlocks[shown.site]?.[shown.section]?.blocks,
+    );
+
+    if (id && blocks && findBlock(blocks, id)) {
+      this.select(id);
     }
   }
 
   /**
    * The canvas's keys, while no text is being edited and nothing outside the canvas has the focus, as a field of the
    * editor's settings: Backspace and Delete remove the selected block, Shift+Cmd/Ctrl+D duplicates it, Cmd/Ctrl+Z
-   * undoes, Shift+Cmd/Ctrl+Z and Ctrl+Y redo.
+   * undoes, Shift+Cmd/Ctrl+Z and Ctrl+Y redo. Undo and redo also work from the block inspector's controls that take
+   * no text.
    */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
-    const focused = document.activeElement;
+    const key = event.key.toLowerCase();
+    const command = event.metaKey || event.ctrlKey;
+    const id = this.selectedId();
+    const undoOrRedo = command && (key === 'z' || key === 'y');
 
     if (
       event.defaultPrevented ||
@@ -1726,14 +1767,13 @@ export class BlockCanvasComponent implements OnInit {
       this.textEditing ||
       this.inserterOpen() ||
       this.appenderFor() !== null ||
-      (focused !== document.body && focused !== this.host.nativeElement)
+      !(
+        this.isCanvasKey(event) ||
+        (undoOrRedo && this.isInspectorControlKey(event))
+      )
     ) {
       return;
     }
-
-    const key = event.key.toLowerCase();
-    const command = event.metaKey || event.ctrlKey;
-    const id = this.selectedId();
 
     if (command && key === 'z') {
       event.preventDefault();
@@ -1765,7 +1805,7 @@ export class BlockCanvasComponent implements OnInit {
    */
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event) {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || !this.isCanvasKey(event)) {
       return;
     }
 
@@ -1776,6 +1816,31 @@ export class BlockCanvasComponent implements OnInit {
     } else {
       this.select(null);
     }
+  }
+
+  /**
+   * A key pressed in the canvas or with nothing focused. A key in a field outside the canvas, as of the block
+   * inspector, is the field's, even when the field lets go of the focus on it, as on Escape.
+   */
+  private isCanvasKey(event: Event): boolean {
+    return (
+      event.target === document.body || event.target === this.host.nativeElement
+    );
+  }
+
+  /**
+   * A key on a control of the block inspector that takes no text, as the button of a select, which keeps the focus
+   * after a choice. Undo and redo of the blocks work there; in a text field they are the field's own.
+   */
+  private isInspectorControlKey(event: Event): boolean {
+    const target = event.target;
+
+    return (
+      target instanceof HTMLElement &&
+      !!target.closest('berta-block-inspector') &&
+      !target.matches('input, textarea, select') &&
+      !target.isContentEditable
+    );
   }
 
   toggleMark(mark: BlockTextMark) {
