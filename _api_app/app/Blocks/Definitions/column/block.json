@@ -8,6 +8,8 @@
     "core/text",
     "core/image",
     "core/button",
+    "core/video",
+    "core/separator",
     "core/spacer"
   ]
 }

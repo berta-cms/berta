@@ -170,3 +170,52 @@ it('renders a spacer of its size, large when it has none', function (mixed $size
     [null, 'bb-size-l'],
     ['huge" onclick="alert(1)', 'bb-size-l'],
 ]);
+
+dataset('video addresses', [
+    'YouTube watch page' => ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    'YouTube short link without https' => ['youtu.be/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    'YouTube Shorts on mobile' => ['https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    'YouTube embed' => ['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
+    'Vimeo' => ['https://vimeo.com/76979871', 'https://player.vimeo.com/video/76979871'],
+    'unlisted Vimeo' => ['https://vimeo.com/76979871/8272103f6e', 'https://player.vimeo.com/video/76979871?h=8272103f6e'],
+    'Vimeo player' => ['https://player.vimeo.com/video/76979871?h=8272103f6e&autoplay=1', 'https://player.vimeo.com/video/76979871?h=8272103f6e'],
+    'YouTube id too short' => ['https://youtu.be/abc', null],
+    'YouTube id with a quote' => ['https://www.youtube.com/watch?v=dQw4w9WgX"Q', null],
+    'other site' => ['https://example.com/watch?v=dQw4w9WgXcQ', null],
+    'look-alike host' => ['https://youtube.com.example.com/watch?v=dQw4w9WgXcQ', null],
+    'Vimeo channel' => ['https://vimeo.com/channels/staffpicks', null],
+    'not a web address' => ['javascript:alert(1)//youtu.be/dQw4w9WgXcQ', null],
+]);
+
+it('embeds a YouTube or Vimeo video in its own player, and nothing for other addresses', function (string $url, ?string $src) {
+    $html = renderBlocks([
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => $url]],
+    ]);
+
+    if ($src === null) {
+        expect(trim($html))->toBe('');
+
+        return;
+    }
+
+    expect($html)->toContain('<figure class="bb bb-video">')
+        ->toContain('<iframe src="' . htmlspecialchars($src) . '" title="Video" loading="lazy"');
+})->with('video addresses');
+
+it('renders a video with its caption as its title, and its alignment', function () {
+    $html = renderBlocks([
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'caption' => 'A "film"', 'align' => 'wide']],
+    ]);
+
+    expect($html)->toContain('<figure class="bb bb-video bb-align-wide">')
+        ->toContain('title="A &quot;film&quot;"')
+        ->toContain('<figcaption>A &quot;film&quot;</figcaption>');
+});
+
+it('renders a separator as a line of its width', function (array $attrs, string $classes) {
+    expect(trim(renderBlocks([['id' => 's1', 'type' => 'core/separator', 'attrs' => $attrs]])))->toBe("<hr class=\"{$classes}\">");
+})->with([
+    'content width' => [[], 'bb bb-separator'],
+    'wide' => [['align' => 'wide'], 'bb bb-separator bb-align-wide'],
+    'full width' => [['align' => 'full'], 'bb bb-separator bb-align-full'],
+]);

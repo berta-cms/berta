@@ -1,0 +1,37 @@
+{
+  "name": "core/video",
+  "title": "Video",
+  "attributes": {
+    "url": {
+      "type": "string",
+      "maxLength": 2000,
+      "default": "",
+      "setting": {
+        "title": "Video address",
+        "format": "text",
+        "allow_blank": true,
+        "placeholder": "https://youtu.be/…",
+        "description": "The address of a video on YouTube or Vimeo."
+      }
+    },
+    "caption": {
+      "type": "string",
+      "maxLength": 1000,
+      "default": "",
+      "setting": { "title": "Caption", "format": "text", "allow_blank": true }
+    },
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  }
+}

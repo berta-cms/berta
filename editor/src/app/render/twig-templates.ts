@@ -24,11 +24,23 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   </figure>
 {% endif %}
 `,
+  'Blocks/Definitions/separator/block': `<hr class="{{ classes }}">
+`,
   'Blocks/Definitions/spacer/block': `{% set size = attrs.size in ['s', 'm', 'l', 'xl'] ? attrs.size : 'l' %}
 <div class="{{ classes }} bb-size-{{ size }}" aria-hidden="true"></div>
 `,
   'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
 <div class="{{ classes }}">{{ attrs.text|raw }}</div>
+`,
+  'Blocks/Definitions/video/block': `{# A video of YouTube or Vimeo, in their own player; an address of any other video shows nothing #}
+{% if video %}
+  <figure class="{{ classes }}">
+    <iframe src="{{ video.src }}" title="{{ (attrs.caption ?? '') ?: 'Video' }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% if attrs.caption ?? '' %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
 `,
   'Shop/shoppingCart': `{#
   The shop's cart, which shop.js loads from the cart section (?shopping_cart=1) into its dialog. The site has no page

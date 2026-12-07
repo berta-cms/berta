@@ -32,6 +32,17 @@ describe('newBlock', () => {
     });
   });
 
+  it('makes a video without an address, and a separator', () => {
+    expect(newBlock('video')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/video',
+    });
+    expect(newBlock('separator')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/separator',
+    });
+  });
+
   it('makes a spacer of the default size', () => {
     expect(newBlock('spacer')).toEqual({
       id: jasmine.any(String),

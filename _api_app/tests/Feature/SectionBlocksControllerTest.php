@@ -139,7 +139,7 @@ it('keeps only the HTML a text block can have', function () {
     );
 });
 
-it('saves buttons with a web, email, phone or site link, and spacers, also in columns', function () {
+it('saves buttons with a web, email, phone or site link, spacers, videos and separators, also in columns', function () {
     $blocks = [
         ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Web', 'url' => 'HTTPS://example.com', 'newWindow' => 'yes']],
         ['id' => 'b2', 'type' => 'core/button', 'attrs' => ['text' => 'Mail', 'url' => 'mailto:me@example.com']],
@@ -149,7 +149,11 @@ it('saves buttons with a web, email, phone or site link, and spacers, also in co
         columnsBlock([
             ['id' => 'b5', 'type' => 'core/button', 'attrs' => ['text' => 'Works', 'url' => '/works/']],
             ['id' => 's2', 'type' => 'core/spacer'],
+            ['id' => 'v2', 'type' => 'core/video', 'attrs' => ['url' => 'not a video yet']],
+            ['id' => 'hr2', 'type' => 'core/separator'],
         ]),
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'caption' => 'Film', 'align' => 'full']],
+        ['id' => 'hr1', 'type' => 'core/separator', 'attrs' => ['align' => 'wide']],
     ];
     actingAs(new User);
 

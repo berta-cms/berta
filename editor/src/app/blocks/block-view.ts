@@ -1,4 +1,5 @@
 import { isSafeLink } from './block-link';
+import { BlockVideo, toBlockVideo } from './block-video';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
@@ -18,6 +19,8 @@ export interface BlockView {
   classes: string;
   level: number;
   text: string;
+  /** The url attribute as the block has it, as a video's address */
+  url: string;
   /** A button's link, null for none or one that isn't safe */
   link: string | null;
   /** Whether a button's link opens in a new window */
@@ -25,6 +28,10 @@ export interface BlockView {
   /** A spacer's size, from the Spacing design settings */
   size: string;
   image: BlockViewImage | null;
+  /** A video block's video, null for none or an address of no YouTube or Vimeo video */
+  video: BlockVideo | null;
+  /** The caption of an image or video */
+  caption: string;
   children: BlockView[];
 }
 
@@ -96,12 +103,18 @@ function toBlockView(block: Block, mediaUrl: string): BlockView | null {
         ? level
         : 2,
     text: typeof attrs['text'] === 'string' ? attrs['text'] : '',
+    url: typeof attrs['url'] === 'string' ? attrs['url'] : '',
     link: toLink(attrs['url']),
     newWindow: attrs['newWindow'] === 'yes',
     size: SIZES.includes(attrs['size'] as string)
       ? (attrs['size'] as string)
       : 'l',
     image: name === 'image' ? toImage(attrs, mediaUrl) : null,
+    video:
+      name === 'video' && typeof attrs['url'] === 'string'
+        ? toBlockVideo(attrs['url'])
+        : null,
+    caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
     children: toBlockViews(block.children ?? [], mediaUrl),
   };
 }

@@ -55,6 +55,7 @@ class BlockRenderService
             'children' => $this->render(is_array($block['children'] ?? null) ? $block['children'] : [], $storage),
             'image' => $name === 'image' ? $this->getImage($attrs, $storage) : null,
             'link' => $this->getLink($attrs['url'] ?? null),
+            'video' => $name === 'video' && is_string($attrs['url'] ?? null) ? BlockVideo::fromUrl($attrs['url']) : null,
         ])->render();
     }
 

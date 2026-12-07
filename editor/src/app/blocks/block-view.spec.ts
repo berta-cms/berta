@@ -77,6 +77,28 @@ describe('toBlockViews', () => {
     );
   });
 
+  it('shows the video of a video block, with its caption', () => {
+    const [video, other, empty] = toBlockViews(
+      [
+        {
+          id: 'a',
+          type: 'core/video',
+          attrs: { url: 'youtu.be/dQw4w9WgXcQ', caption: 'Song' },
+        },
+        { id: 'b', type: 'core/video', attrs: { url: 'example.com' } },
+        { id: 'c', type: 'core/video' },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(video.video?.src).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+    expect(video.caption).toBe('Song');
+    expect([other.video, other.url]).toEqual([null, 'example.com']);
+    expect([empty.video, empty.url]).toEqual([null, '']);
+  });
+
   it('shows spacers of their size, large for any other', () => {
     const sizes = toBlockViews(
       ['s', 'xl', undefined, 'huge'].map((size, index) => ({

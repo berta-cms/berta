@@ -1,0 +1,16 @@
+// A video fills its width at the 16:9 shape of most videos
+.bb-video {
+  iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+  }
+
+  figcaption {
+    margin-block-start: var(--bb-space-s);
+    color: var(--bb-color-muted);
+    font-size: 0.875em;
+  }
+}

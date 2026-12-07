@@ -747,6 +747,54 @@ const TOOLBAR_GAP = 6;
               </figure>
             }
           }
+          @case ('video') {
+            @if (block.video; as video) {
+              <figure
+                [class]="block.classes"
+                cdkDrag
+                [attr.data-bb-id]="block.id"
+                [cdkDragData]="block"
+                [cdkDragPreviewContainer]="site"
+              >
+                <iframe
+                  [src]="videoSrc(video.src)"
+                  [title]="block.caption || 'Video'"
+                  loading="lazy"
+                  allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                  allowfullscreen
+                  referrerpolicy="strict-origin-when-cross-origin"
+                ></iframe>
+                @if (block.caption) {
+                  <figcaption>{{ block.caption }}</figcaption>
+                }
+              </figure>
+            } @else {
+              <!-- A video block without the address of a video, which the site leaves out -->
+              <figure
+                [class]="block.classes + ' bb-video-empty'"
+                cdkDrag
+                [attr.data-bb-id]="block.id"
+                [cdkDragData]="block"
+                [cdkDragPreviewContainer]="site"
+              >
+                @if (block.url) {
+                  This address isn't of a video on YouTube or Vimeo.
+                } @else {
+                  Add the address of a video on YouTube or Vimeo in the block's
+                  settings.
+                }
+              </figure>
+            }
+          }
+          @case ('separator') {
+            <hr
+              [class]="block.classes"
+              cdkDrag
+              [attr.data-bb-id]="block.id"
+              [cdkDragData]="block"
+              [cdkDragPreviewContainer]="site"
+            />
+          }
           @case ('button') {
             <!-- Its text is edited in the link, data-bb-text -->
             <div
@@ -1128,6 +1176,36 @@ const TOOLBAR_GAP = 6;
         font-size: 0.875rem;
       }
 
+      .bb-video-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        aspect-ratio: 16 / 9;
+        max-height: 12rem;
+        padding: 1rem;
+        border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+        font-size: 0.875rem;
+        text-align: center;
+      }
+
+      /* A click on a video selects its block; the video plays on the site */
+      .bb-video iframe {
+        pointer-events: none;
+      }
+
+      /* A separator is a thin line: room around it takes the clicks that select it */
+      .bb-separator {
+        position: relative;
+        overflow: visible;
+      }
+
+      .bb-separator::after {
+        content: '';
+        position: absolute;
+        inset: -8px 0;
+      }
+
       .bb-image-empty.bb-drop-target {
         border: 2px solid #0c4dff;
         background-color: color-mix(in srgb, #0c4dff 8%, transparent);
@@ -1168,6 +1246,7 @@ const TOOLBAR_GAP = 6;
 export class BlockCanvasComponent implements OnInit {
   private store = inject(Store);
   private sanitizer = inject(DomSanitizer);
+  private videoSrcs = new Map<string, SafeResourceUrl>();
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
   private host = inject(ElementRef<HTMLElement>);
@@ -2148,6 +2227,21 @@ export class BlockCanvasComponent implements OnInit {
    * The template's styles, and the site's design settings as CSS custom properties. The design is read fresh each
    * time the site or template changes, past the browser's cache.
    */
+  /**
+   * The player of a video, trusted as toBlockVideo builds it from the video's id only. Each address is trusted once,
+   * so the player isn't loaded again at every change detection.
+   */
+  videoSrc(src: string): SafeResourceUrl {
+    let trusted = this.videoSrcs.get(src);
+
+    if (!trusted) {
+      trusted = this.sanitizer.bypassSecurityTrustResourceUrl(src);
+      this.videoSrcs.set(src, trusted);
+    }
+
+    return trusted;
+  }
+
   /**
    * The template's styles, as the site links them: style.css with the Berta version, so an update loads its new
    * styles, and the design settings, never from the cache
