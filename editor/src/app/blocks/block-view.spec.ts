@@ -1,4 +1,4 @@
-import { toBlockViews } from './block-view';
+import { placeBlockViews, toBlockViews } from './block-view';
 
 const MEDIA_URL = '/storage/media';
 
@@ -137,5 +137,42 @@ describe('toBlockViews', () => {
 
     expect(column.classes).toBe('bb bb-column');
     expect(column.children.map((child) => child.text)).toEqual(['Hi']);
+  });
+});
+
+describe('placeBlockViews', () => {
+  it('places each block, inside other blocks too, under the block that holds it', () => {
+    const placed = placeBlockViews(
+      toBlockViews(
+        [
+          { id: 'h', type: 'core/heading' },
+          {
+            id: 'cols',
+            type: 'core/columns',
+            children: [
+              {
+                id: 'c1',
+                type: 'core/column',
+                children: [{ id: 't', type: 'core/text' }],
+              },
+            ],
+          },
+        ],
+        MEDIA_URL,
+      ),
+    );
+
+    expect(
+      [...placed].map(([id, { block, parentId }]) => [
+        id,
+        block.name,
+        parentId,
+      ]),
+    ).toEqual([
+      ['h', 'heading', null],
+      ['cols', 'columns', null],
+      ['c1', 'column', 'cols'],
+      ['t', 'text', 'c1'],
+    ]);
   });
 });

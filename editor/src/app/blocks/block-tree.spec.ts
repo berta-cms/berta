@@ -177,6 +177,18 @@ describe('removeBlock', () => {
     expect(ids(removeBlock(sectionBlocks(), 'c1'))).toBe('h p cols[c2[]]');
   });
 
+  it('removes a column', () => {
+    expect(ids(removeBlock(sectionBlocks(), 'c2'))).toBe(
+      'h p cols[c1[img txt]]',
+    );
+  });
+
+  it('removes the columns block with its last column', () => {
+    const blocks = removeBlock(sectionBlocks(), 'c2');
+
+    expect(ids(removeBlock(blocks, 'c1'))).toBe('h p');
+  });
+
   it("returns the blocks unchanged when the block isn't there", () => {
     const blocks = sectionBlocks();
 

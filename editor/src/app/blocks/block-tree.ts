@@ -59,8 +59,8 @@ export function updateBlockAttrs(
 }
 
 /**
- * The blocks without one block, and with it the blocks it holds. The blocks are returned unchanged when the block
- * isn't there.
+ * The blocks without one block, and with it the blocks it holds. A columns block whose last column is removed goes
+ * too, as it would show nothing. The blocks are returned unchanged when the block isn't there.
  */
 export function removeBlock(blocks: Block[], blockId: string): Block[] {
   return findBlock(blocks, blockId) ? withoutBlock(blocks, blockId) : blocks;
@@ -140,13 +140,27 @@ function findBlock(blocks: Block[], id: string): Block | null {
 }
 
 function withoutBlock(blocks: Block[], id: string): Block[] {
-  return blocks
-    .filter((block) => block.id !== id)
-    .map((block) =>
-      block.children
-        ? { ...block, children: withoutBlock(block.children, id) }
-        : block,
-    );
+  return blocks.flatMap((block) => {
+    if (block.id === id) {
+      return [];
+    }
+
+    if (!block.children) {
+      return [block];
+    }
+
+    const children = withoutBlock(block.children, id);
+
+    if (
+      block.type === 'core/columns' &&
+      block.children.length > 0 &&
+      children.length === 0
+    ) {
+      return [];
+    }
+
+    return [{ ...block, children }];
+  });
 }
 
 function updateBlock(

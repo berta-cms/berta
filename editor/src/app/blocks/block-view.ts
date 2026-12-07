@@ -37,6 +37,28 @@ export function toBlockViews(blocks: Block[], mediaUrl: string): BlockView[] {
     .filter((view): view is BlockView => view !== null);
 }
 
+/** A shown block and the block that holds it, null at the top of the section */
+export interface PlacedBlockView {
+  block: BlockView;
+  parentId: string | null;
+}
+
+/**
+ * Each shown block by its id, the blocks inside other blocks too
+ */
+export function placeBlockViews(
+  blocks: BlockView[],
+  parentId: string | null = null,
+  placed = new Map<string, PlacedBlockView>(),
+): Map<string, PlacedBlockView> {
+  for (const block of blocks) {
+    placed.set(block.id, { block, parentId });
+    placeBlockViews(block.children, block.id, placed);
+  }
+
+  return placed;
+}
+
 function toBlockView(block: Block, mediaUrl: string): BlockView | null {
   const match = /^core\/([a-z][a-z0-9-]*)$/.exec(block.type ?? '');
 

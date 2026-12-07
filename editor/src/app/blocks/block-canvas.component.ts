@@ -49,7 +49,12 @@ import {
   UndoSectionBlocksAction,
   UpdateSectionBlockAttrsAction,
 } from './section-blocks-state/section-blocks.actions';
-import { BlockView, toBlockViews } from './block-view';
+import {
+  BlockView,
+  PlacedBlockView,
+  placeBlockViews,
+  toBlockViews,
+} from './block-view';
 import { INSERTABLE_BLOCKS, InsertableBlockName, newBlock } from './new-block';
 import {
   BlockTextEditor,
@@ -79,9 +84,11 @@ interface CanvasView {
  */
 interface Selection {
   id: string;
+  /** The block's type, as column */
+  name: string;
   label: string;
   element: HTMLElement;
-  /** The block that holds the selected block, if it can be selected */
+  /** The block that holds the selected block, null at the top of the section */
   parentId: string | null;
   top: number;
   left: number;
@@ -464,20 +471,28 @@ const TOOLBAR_GAP = 6;
               </svg>
             </button>
           }
-          <button
-            type="button"
-            title="Add block after"
-            aria-label="Add block after"
-            (click)="openInserter()"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                d="M8 2.5v11M2.5 8h11"
-                stroke="currentColor"
-                stroke-width="1.6"
-              />
-            </svg>
-          </button>
+          <!-- Next to a column goes only another column, which Duplicate adds -->
+          @if (selected.name !== 'column') {
+            <button
+              type="button"
+              title="Add block after"
+              aria-label="Add block after"
+              (click)="openInserter()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 2.5v11M2.5 8h11"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                />
+              </svg>
+            </button>
+          }
           <button
             type="button"
             title="Duplicate block"
@@ -588,7 +603,8 @@ const TOOLBAR_GAP = 6;
       </button>
     </ng-template>
 
-    <!-- Each block element is itself the draggable element, so no wrapper comes between it and the block styles -->
+    <!-- Each block element is itself the draggable element, so no wrapper comes between it and the block styles. The
+         canvas finds a block's element by its data-bb-id. -->
     <ng-template #blockList let-blocks let-canvas="canvas" let-site="site">
       @for (block of blocks; track block.id) {
         @switch (block.name) {
@@ -598,6 +614,7 @@ const TOOLBAR_GAP = 6;
                 <h1
                   [class]="block.classes"
                   cdkDrag
+                  [attr.data-bb-id]="block.id"
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
                   [textContent]="block.text"
@@ -607,6 +624,7 @@ const TOOLBAR_GAP = 6;
                 <h3
                   [class]="block.classes"
                   cdkDrag
+                  [attr.data-bb-id]="block.id"
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
                   [textContent]="block.text"
@@ -616,6 +634,7 @@ const TOOLBAR_GAP = 6;
                 <h4
                   [class]="block.classes"
                   cdkDrag
+                  [attr.data-bb-id]="block.id"
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
                   [textContent]="block.text"
@@ -625,6 +644,7 @@ const TOOLBAR_GAP = 6;
                 <h5
                   [class]="block.classes"
                   cdkDrag
+                  [attr.data-bb-id]="block.id"
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
                   [textContent]="block.text"
@@ -634,6 +654,7 @@ const TOOLBAR_GAP = 6;
                 <h6
                   [class]="block.classes"
                   cdkDrag
+                  [attr.data-bb-id]="block.id"
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
                   [textContent]="block.text"
@@ -643,6 +664,7 @@ const TOOLBAR_GAP = 6;
                 <h2
                   [class]="block.classes"
                   cdkDrag
+                  [attr.data-bb-id]="block.id"
                   [cdkDragData]="block"
                   [cdkDragPreviewContainer]="site"
                   [textContent]="block.text"
@@ -655,6 +677,7 @@ const TOOLBAR_GAP = 6;
               [class]="block.classes"
               [innerHTML]="block.text"
               cdkDrag
+              [attr.data-bb-id]="block.id"
               [cdkDragData]="block"
               [cdkDragPreviewContainer]="site"
             ></div>
@@ -664,6 +687,7 @@ const TOOLBAR_GAP = 6;
               <figure
                 [class]="block.classes"
                 cdkDrag
+                [attr.data-bb-id]="block.id"
                 [cdkDragData]="block"
                 [cdkDragPreviewContainer]="site"
               >
@@ -683,6 +707,7 @@ const TOOLBAR_GAP = 6;
               <figure
                 [class]="block.classes + ' bb-image-empty'"
                 cdkDrag
+                [attr.data-bb-id]="block.id"
                 [cdkDragData]="block"
                 [cdkDragPreviewContainer]="site"
                 [class.bb-drop-target]="dropTargetId() === block.id"
@@ -723,42 +748,63 @@ const TOOLBAR_GAP = 6;
               [class]="block.classes"
               cdkDrag
               #columnsDrag="cdkDrag"
+              [attr.data-bb-id]="block.id"
               [cdkDragData]="block"
               [cdkDragPreviewContainer]="site"
+              cdkDropList
+              #columnsList="cdkDropList"
+              cdkDropListOrientation="mixed"
+              [cdkDropListData]="block.id"
+              (cdkDropListDropped)="onDrop($event, canvas)"
             >
-              @for (column of block.children; track column.id) {
-                @if (column.name === 'column') {
-                  <div
-                    [class]="column.classes"
-                    [class.bb-column-empty]="!column.children.length"
-                    cdkDropList
-                    #columnList="cdkDropList"
-                    [id]="listId(column.id)"
-                    [cdkDropListData]="column.id"
-                    [cdkDropListConnectedTo]="canvas.listIds"
-                    [cdkDropListEnterPredicate]="isInnermostList"
-                    (cdkDropListDropped)="onDrop($event, canvas)"
-                  >
-                    <ng-container
-                      *ngTemplateOutlet="
-                        blockList;
-                        context: { $implicit: column.children, canvas, site };
-                        injector: listInjector(columnList, columnsDrag)
-                      "
-                    ></ng-container>
-                    @if (!column.children.length) {
-                      <ng-container
-                        *ngTemplateOutlet="
-                          appender;
-                          context: { parentId: column.id }
-                        "
-                      ></ng-container>
-                    }
-                  </div>
-                }
-              }
+              <ng-container
+                *ngTemplateOutlet="
+                  columns;
+                  context: { $implicit: block.children, canvas, site };
+                  injector: listInjector(columnsList, columnsDrag)
+                "
+              ></ng-container>
             </div>
           }
+        }
+      }
+    </ng-template>
+
+    <!-- The columns of a columns block. A column is dragged in its columns block's list, connected to no other list,
+         and is itself the list of its blocks. Mixed orientation sorts the columns also when they stack on narrow
+         screens. -->
+    <ng-template #columns let-blocks let-canvas="canvas" let-site="site">
+      @for (column of blocks; track column.id) {
+        @if (column.name === 'column') {
+          <div
+            [class]="column.classes"
+            [class.bb-column-empty]="!column.children.length"
+            [attr.data-bb-id]="column.id"
+            cdkDrag
+            #columnDrag="cdkDrag"
+            [cdkDragData]="column"
+            [cdkDragPreviewContainer]="site"
+            cdkDropList
+            #columnList="cdkDropList"
+            [id]="listId(column.id)"
+            [cdkDropListData]="column.id"
+            [cdkDropListConnectedTo]="canvas.listIds"
+            [cdkDropListEnterPredicate]="isInnermostList"
+            (cdkDropListDropped)="onDrop($event, canvas)"
+          >
+            <ng-container
+              *ngTemplateOutlet="
+                blockList;
+                context: { $implicit: column.children, canvas, site };
+                injector: listInjector(columnList, columnDrag)
+              "
+            ></ng-container>
+            @if (!column.children.length) {
+              <ng-container
+                *ngTemplateOutlet="appender; context: { parentId: column.id }"
+              ></ng-container>
+            }
+          </div>
         }
       }
     </ng-template>
@@ -1081,6 +1127,8 @@ export class BlockCanvasComponent implements OnInit {
   private fileUploadService = inject(FileUploadService);
   /** The section the canvas shows */
   private shownSection: { site: string; section: string } | null = null;
+  /** The blocks the canvas shows, by id */
+  private shownBlocks = new Map<string, PlacedBlockView>();
 
   private listInjectors = new WeakMap<CdkDropList, Injector>();
   private toolbarInjectors = new WeakMap<CdkDrag, Injector>();
@@ -1240,6 +1288,8 @@ export class BlockCanvasComponent implements OnInit {
 
         const views = toBlockViews(blocks.blocks, currentSite.mediaUrl);
 
+        this.shownBlocks = placeBlockViews(views);
+
         return {
           site,
           section,
@@ -1258,7 +1308,9 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * The injector of the blocks in a list: they belong to the list and, inside columns, to the dragged columns block
+   * The injector of the blocks in a list: they belong to the list and, inside a column or a columns block, to the
+   * dragged column or columns block. CDK finds a block's list and parent drag only here: it looks them up skipping
+   * the block's own element, and Angular then skips the elements around a block rendered with an injector too.
    */
   listInjector(list: CdkDropList, parentDrag?: CdkDrag): Injector {
     let injector = this.listInjectors.get(list);
@@ -1333,29 +1385,19 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * The list under a point. Over a block that holds lists but outside them, as in the gap between columns, there
-   * is none: the block being dragged stays where it is until it reaches one of the lists.
+   * The list under a point. In the gap between columns that is the columns block's list of columns, which takes no
+   * blocks: the block being dragged stays where it is until it reaches one of the lists.
    */
   private listAt({ x, y }: Point): Element | null {
     const shadowRoot = this.host.nativeElement.shadowRoot as ShadowRoot;
-    let element = shadowRoot.elementFromPoint(x, y);
+    const element = shadowRoot.elementFromPoint(x, y);
 
     // The placeholder is a copy of the dragged block: lists inside it are no lists
-    element =
-      element?.closest('.cdk-drag-placeholder')?.parentElement ?? element;
-
-    while (element && !element.classList.contains('cdk-drop-list')) {
-      if (
-        element.classList.contains('cdk-drag') &&
-        element.querySelector('.cdk-drop-list')
-      ) {
-        return null;
-      }
-
-      element = element.parentElement;
-    }
-
-    return element;
+    return (
+      (
+        element?.closest('.cdk-drag-placeholder')?.parentElement ?? element
+      )?.closest('.cdk-drop-list') ?? null
+    );
   }
 
   onDrop(
@@ -1389,7 +1431,7 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * A click selects the block under it, or nothing outside the blocks, and starts editing the text of a heading or
+   * A click selects the block under it, or the column, or nothing outside the blocks, and starts editing the text of a heading or
    * text block where it was clicked. Links in blocks don't leave the editor.
    */
   onSiteClick(event: MouseEvent, canvas: CanvasView) {
@@ -1405,17 +1447,16 @@ export class BlockCanvasComponent implements OnInit {
       event.preventDefault();
     }
 
-    const blockElement = target.closest('.cdk-drag');
-    const drag = this.drags().find(
-      (each) => each.element.nativeElement === blockElement,
-    );
+    const blockElement = target.closest<HTMLElement>('[data-bb-id]');
 
     // A click in the text being edited moves the caret
-    if (drag && drag === this.textEditing?.drag) {
+    if (blockElement && blockElement === this.textEditing?.element) {
       return;
     }
 
-    this.select(drag?.data.id ?? null);
+    this.select(blockElement?.dataset['bbId'] ?? null);
+
+    const drag = this.dragOf(blockElement);
 
     if (drag && TEXT_KINDS[drag.data.name]) {
       this.startTextEditing(drag, canvas, {
@@ -1923,38 +1964,53 @@ export class BlockCanvasComponent implements OnInit {
     }
 
     const id = this.selectedId();
-    const drags = this.drags();
-    const drag = id ? drags.find((each) => each.data.id === id) : undefined;
+    const placed = id ? this.shownBlocks.get(id) : undefined;
+    const element = id ? this.blockElement(id) : null;
     const scroll = this.scrollElement()?.nativeElement;
 
-    if (!drag || !scroll) {
+    if (!placed || !element || !scroll) {
       this.selection.set(null);
 
       return;
     }
 
-    const element = drag.element.nativeElement as HTMLElement;
+    const drag = this.dragOf(element);
     const rect = element.getBoundingClientRect();
     const scrollRect = scroll.getBoundingClientRect();
     const top = rect.top - scrollRect.top + scroll.scrollTop;
-    const parentElement = element.parentElement?.closest('.cdk-drag');
     const toolbarTop = top - TOOLBAR_HEIGHT - TOOLBAR_GAP;
 
     this.selection.set({
-      id: drag.data.id,
-      label: blockLabel(drag.data),
+      id: placed.block.id,
+      name: placed.block.name,
+      label: blockLabel(placed.block),
       element,
-      parentId:
-        drags.find((each) => each.element.nativeElement === parentElement)?.data
-          .id ?? null,
+      parentId: placed.parentId,
       top,
       left: rect.left - scrollRect.left + scroll.scrollLeft,
       width: rect.width,
       height: rect.height,
       // Over the block, or inside its top when there is no room above
       toolbarTop: toolbarTop >= 0 ? toolbarTop : top + TOOLBAR_GAP,
-      injector: this.toolbarInjector(drag),
+      injector: drag ? this.toolbarInjector(drag) : this.injector,
     });
+  }
+
+  private blockElement(id: string): HTMLElement | null {
+    return (
+      (
+        this.host.nativeElement as HTMLElement
+      ).shadowRoot?.querySelector<HTMLElement>(
+        `[data-bb-id="${CSS.escape(id)}"]`,
+      ) ?? null
+    );
+  }
+
+  /** The drag of a block's element */
+  private dragOf(element: Element | null): CdkDrag<BlockView> | undefined {
+    return element
+      ? this.drags().find((each) => each.element.nativeElement === element)
+      : undefined;
   }
 
   private toolbarInjector(drag: CdkDrag): Injector {
