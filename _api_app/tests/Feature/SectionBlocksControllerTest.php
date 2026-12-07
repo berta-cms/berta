@@ -162,6 +162,19 @@ it('saves buttons with a web, email, phone or site link, spacers, videos and sep
     expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
 });
 
+it('leaves out line breaks at the start and end of paragraphs, and empty paragraphs at the start and end of rich text', function () {
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
+        ['id' => 't1', 'type' => 'core/text', 'attrs' => ['text' => '<p></p><p><br></p><p>&nbsp;</p><p>A</p><p></p><p>B</p><p> </p><p><br /></p>']],
+        ['id' => 't2', 'type' => 'core/text', 'attrs' => ['text' => '<p></p><p><br></p>']],
+        ['id' => 't3', 'type' => 'core/text', 'attrs' => ['text' => '<p><br>A<br>B<br></p><p><br><br></p><h2>T<br></h2><ul><li><p> <br>C </p></li></ul>']],
+    ]])->assertOk();
+
+    expect(array_column(array_column(savedBlocks('', 'works')['blocks'], 'attrs'), 'text'))
+        ->toBe(['<p>A</p><p></p><p>B</p>', '', '<p>A<br />B</p><p></p><h2>T</h2><ul><li><p>C</p></li></ul>']);
+});
+
 it('leaves out what a block has besides its id, type, attributes and children', function () {
     actingAs(new User);
 

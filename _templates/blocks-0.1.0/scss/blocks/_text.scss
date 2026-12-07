@@ -8,4 +8,9 @@
   ol {
     padding-inline-start: 1.5em;
   }
+
+  // An empty paragraph is a blank line, as it is while the text is edited
+  p:empty::before {
+    content: '\200b';
+  }
 }

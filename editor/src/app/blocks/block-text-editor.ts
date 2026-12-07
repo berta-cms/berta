@@ -1,5 +1,7 @@
 import type { Editor } from '@tiptap/core';
 
+import { tidyRichText } from './rich-text';
+
 /**
  * Rich text is a text block's: paragraphs, headings and lists with bold, italic and links. Plain text is a heading
  * block's.
@@ -185,12 +187,13 @@ export async function createBlockTextEditor(
   editor.commands.focus();
   options.onFormatChange?.(formatOf(editor, rich));
 
-  // Empty rich text is nothing rather than the editor's empty paragraph, so the block shows as empty
+  // Empty rich text is nothing rather than the editor's empty paragraph, so the block shows as empty. It is tidied as
+  // the server does.
   const value = () =>
     rich
       ? editor.isEmpty
         ? ''
-        : editor.getHTML()
+        : tidyRichText(editor.getHTML())
       : editor.state.doc.textContent;
 
   return {

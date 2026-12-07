@@ -11,7 +11,8 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 /**
  * Checks the blocks of a section before they are saved, against the block definitions (BlockRegistry): each block
  * has a unique id, a known type, attributes as its definition describes them, and is in a block that may hold it.
- * Rich text keeps only the HTML a text block can have, since the site shows it as it is, and a link (an attribute of
+ * Rich text keeps only the HTML a text block can have, since the site shows it as it is, with line breaks only
+ * between text and without empty paragraphs at its start and end, and a link (an attribute of
  * the `link` format) must be safe to show (BlockLink).
  *
  * @phpstan-import-type BlockDefinition from BlockRegistry
@@ -26,6 +27,20 @@ class BlockDocumentValidator
 
     /** The longest rich text, as its attribute's maxLength in the text block's definition */
     private const MAX_RICH_TEXT_LENGTH = 100000;
+
+    /**
+     * Line breaks and spaces right inside the start or the end of a paragraph, heading or list item. They are left out:
+     * a line break at the end of a paragraph shows on the site as nothing, though the editor shows a blank line.
+     */
+    private const BREAKS_AT_STARTS = '~(<(?:p|h2|h3|h4|li)>)(?:\s|<br\s*/?>)+~';
+
+    private const BREAKS_AT_ENDS = '~(?:\s|<br\s*/?>)+(</(?:p|h2|h3|h4|li)>)~';
+
+    /**
+     * Empty paragraphs at the start or the end of rich text, holding nothing but spaces and line breaks. They are
+     * left out: the space they'd make is between the blocks already. Empty paragraphs between others stay.
+     */
+    private const EMPTY_PARAGRAPHS_AT_ENDS = '~^(?:\s*<p>(?:[\s\x{00A0}]|&nbsp;|<br\s*/?>)*</p>)+|(?:<p>(?:[\s\x{00A0}]|&nbsp;|<br\s*/?>)*</p>\s*)+$~u';
 
     private HtmlSanitizer $richTextSanitizer;
 
@@ -208,7 +223,7 @@ class BlockDocumentValidator
 
         foreach ($definition['attributes'] as $name => $attribute) {
             if (($attribute['format'] ?? null) === 'richtext' && isset($attrs[$name])) {
-                $attrs[$name] = $this->richTextSanitizer->sanitizeFor('body', $attrs[$name]);
+                $attrs[$name] = $this->tidyRichText($this->richTextSanitizer->sanitizeFor('body', $attrs[$name]));
             }
 
             if (($attribute['format'] ?? null) === 'link' && ($attrs[$name] ?? '') !== '' && ! BlockLink::isSafe($attrs[$name])) {
@@ -219,6 +234,17 @@ class BlockDocumentValidator
         }
 
         return $attrs;
+    }
+
+    /**
+     * Rich text with a line break only between text, and without empty paragraphs at its start and end
+     */
+    private function tidyRichText(string $html): string
+    {
+        $html = preg_replace(self::BREAKS_AT_STARTS, '$1', $html);
+        $html = preg_replace(self::BREAKS_AT_ENDS, '$1', $html);
+
+        return preg_replace(self::EMPTY_PARAGRAPHS_AT_ENDS, '', $html);
     }
 
     /**
