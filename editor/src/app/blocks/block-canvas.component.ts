@@ -44,6 +44,8 @@ import { FileUploadService } from '../sites/shared/file-upload.service';
 import { BlockSelectionService } from './block-selection.service';
 import { BlockPlace, findBlock } from './block-tree';
 import { addButtonX, gapAt } from './block-gap';
+import { canHold } from './block-rules';
+import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
   DuplicateSectionBlockAction,
@@ -126,7 +128,6 @@ interface GapView {
   place: { beforeId: string } | { afterId: string };
   /** Tells gaps apart: the block the gap is before or after */
   key: string;
-  inColumn: boolean;
   top: number;
   left: number;
   width: number;
@@ -138,10 +139,13 @@ interface GapView {
 interface InserterView {
   from: 'toolbar' | 'gap' | 'appender';
   place: BlockPlace;
-  /** Whether the place is in a column, where not all blocks can be */
-  inColumn: boolean;
+  /** Whether the place takes blocks of a type, as core/heading */
+  allows: (type: string) => boolean;
   origin: HTMLElement;
 }
+
+/** The blocks that hold a list of blocks of any type they allow, as the section does */
+const LIST_BLOCKS = ['column', 'group'];
 
 /** The blocks whose text is edited in place, and how */
 const TEXT_KINDS: { [name: string]: BlockTextKind } = {
@@ -160,7 +164,7 @@ const TOOLBAR_GAP = 6;
  * that loads the template's own styles, so the section looks as on the site and the editor's styles don't reach it.
  * Its markup is the markup of the site's Twig templates.
  *
- * Blocks are dragged within the section and its columns. The blocks of a list come from a template declared outside
+ * Blocks are dragged within the section, its columns and its groups, to the places their types allow. The blocks of a list come from a template declared outside
  * the list, so the list, and the block that holds it, are handed to them through the outlet's injector.
  *
  * A click selects a block. Its frame and toolbar are drawn over the site, not in it, so the blocks keep their markup.
@@ -535,11 +539,7 @@ const TOOLBAR_GAP = 6;
             aria-haspopup="dialog"
             [attr.aria-expanded]="inserterOpen()"
             (click)="
-              openInserter(
-                { afterId: selected.id },
-                !!selected.parentId,
-                $any($event.currentTarget)
-              )
+              openInserter({ afterId: selected.id }, $any($event.currentTarget))
             "
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -589,7 +589,7 @@ const TOOLBAR_GAP = 6;
     </ng-template>
 
     <!-- Adds a block at the end of the section (parentId null), the only way to add one to an empty section, or into
-         an empty column. Its clicks don't reach the site, where a click selects the block under it. -->
+         an empty column or group. Its clicks don't reach the site, where a click selects the block under it. -->
     <ng-template #appender let-parentId="parentId">
       <div class="bb-appender" (click)="$event.stopPropagation()">
         <button
@@ -627,7 +627,7 @@ const TOOLBAR_GAP = 6;
     >
       @for (inserter of shownInserter(); track inserter) {
         <berta-block-inserter
-          [inColumn]="inserter.inColumn"
+          [allows]="inserter.allows"
           (choose)="insertBlock($event, inserter.place)"
         ></berta-block-inserter>
       }
@@ -850,6 +850,37 @@ const TOOLBAR_GAP = 6;
               [cdkDragPreviewContainer]="site"
             ></div>
           }
+          @case ('group') {
+            <div
+              [class]="block.classes"
+              [class.bb-list-empty]="!block.children.length"
+              cdkDrag
+              #groupDrag="cdkDrag"
+              [attr.data-bb-id]="block.id"
+              [cdkDragData]="block"
+              [cdkDragPreviewContainer]="site"
+              cdkDropList
+              #groupList="cdkDropList"
+              [id]="listId(block.id)"
+              [cdkDropListData]="block.id"
+              [cdkDropListConnectedTo]="canvas.listIds"
+              [cdkDropListEnterPredicate]="isInnermostList"
+              (cdkDropListDropped)="onDrop($event, canvas)"
+            >
+              <ng-container
+                *ngTemplateOutlet="
+                  blockList;
+                  context: { $implicit: block.children, canvas, site };
+                  injector: listInjector(groupList, groupDrag)
+                "
+              ></ng-container>
+              @if (!block.children.length) {
+                <ng-container
+                  *ngTemplateOutlet="appender; context: { parentId: block.id }"
+                ></ng-container>
+              }
+            </div>
+          }
           @case ('columns') {
             <div
               [class]="block.classes"
@@ -885,7 +916,7 @@ const TOOLBAR_GAP = 6;
         @if (column.name === 'column') {
           <div
             [class]="column.classes"
-            [class.bb-column-empty]="!column.children.length"
+            [class.bb-list-empty]="!column.children.length"
             [attr.data-bb-id]="column.id"
             cdkDrag
             #columnDrag="cdkDrag"
@@ -1304,17 +1335,25 @@ const TOOLBAR_GAP = 6;
         text-align: center;
       }
 
-      /* An empty column keeps room to drop a block into it, around its + */
-      .bb-column-empty {
-        display: flex;
-        align-items: center;
-        justify-content: center;
+      /* An empty column or group keeps room to drop a block into it, with its + in the middle… */
+      .bb-list-empty {
         min-height: 4rem;
         outline: 1px dashed rgb(128 128 128 / 50%);
       }
 
-      .bb-column-empty .bb-appender {
+      .bb-list-empty > .bb-appender {
+        align-items: center;
+        min-height: 4rem;
         padding-bottom: 0;
+      }
+
+      /* …and while a block is dragged over it, shows the block where it will go, in place of the + */
+      .bb-list-empty:has(> .cdk-drag-placeholder) > .bb-appender {
+        display: none;
+      }
+
+      .bb-list-empty > .cdk-drag-placeholder {
+        margin-block-start: 0;
       }
     `,
   ],
@@ -1359,6 +1398,9 @@ export class BlockCanvasComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   /** The place the blocks to add are offered for, if they are */
   readonly inserter = signal<InserterView | null>(null);
+  private blockTypes = this.store.selectSignal(
+    (state: { blockTypes: BlockTypesStateModel }) => state.blockTypes,
+  );
   /** The open inserter, as a list, so another place makes another inserter, with its own search */
   readonly shownInserter = computed(() => {
     const inserter = this.inserter();
@@ -1538,7 +1580,7 @@ export class BlockCanvasComponent implements OnInit {
           canUndo: blocks.undo.length > 0,
           canRedo: blocks.redo.length > 0,
           blocks: views,
-          listIds: [null, ...columnIds(views)].map((id) => this.listId(id)),
+          listIds: [null, ...listBlockIds(views)].map((id) => this.listId(id)),
         };
       }),
     );
@@ -1573,7 +1615,8 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * The lists that take a dragged block. A list inside the dragged block takes nothing.
+   * The lists that take a dragged block: those whose block can hold its type. A list inside the dragged block takes
+   * nothing.
    *
    * CDK asks every list when the drag starts, and lists that refuse then are left out until the drop. After that, a
    * block goes into the innermost list under the pointer: CDK offers it to every list whose area holds the pointer,
@@ -1582,7 +1625,10 @@ export class BlockCanvasComponent implements OnInit {
   isInnermostList = (drag: CdkDrag, list: CdkDropList): boolean => {
     const listElement = list.element.nativeElement;
 
-    if (drag.element.nativeElement.contains(listElement)) {
+    if (
+      drag.element.nativeElement.contains(listElement) ||
+      !this.allowsIn(list.data)(blockType(drag.data))
+    ) {
       return false;
     }
 
@@ -1726,8 +1772,13 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /** Offers the blocks to add after the selected block, or stops offering them */
-  openInserter(place: BlockPlace, inColumn: boolean, origin: HTMLElement) {
-    this.toggleInserter({ from: 'toolbar', place, inColumn, origin });
+  openInserter(place: BlockPlace, origin: HTMLElement) {
+    this.toggleInserter({
+      from: 'toolbar',
+      place,
+      allows: this.allowsAt(place),
+      origin,
+    });
   }
 
   isAppenderOpen(parentId: string | null): boolean {
@@ -1751,9 +1802,33 @@ export class BlockCanvasComponent implements OnInit {
     this.inserter.set({
       from: 'appender',
       place: { parentId },
-      inColumn: parentId !== null,
+      allows: this.allowsIn(parentId),
       origin,
     });
+  }
+
+  /** Whether a block of a type can be at a place: in the block that holds the block it is next to */
+  private allowsAt(place: BlockPlace): (type: string) => boolean {
+    if ('parentId' in place) {
+      return this.allowsIn(place.parentId);
+    }
+
+    const nextTo = 'afterId' in place ? place.afterId : place.beforeId;
+
+    return this.allowsIn(this.shownBlocks.get(nextTo)?.parentId ?? null);
+  }
+
+  /** Whether a block of a type can be in a shown block, or at the top of the section (parent id null) */
+  private allowsIn(parentId: string | null): (type: string) => boolean {
+    const parent = parentId === null ? null : this.shownBlocks.get(parentId);
+    const types = this.blockTypes();
+
+    if (parent === undefined) {
+      return () => false;
+    }
+
+    return (type) =>
+      canHold(types, parent ? blockType(parent.block) : null, type);
   }
 
   /** The + the inserter is below; while it is closed, any element will do */
@@ -1844,7 +1919,7 @@ export class BlockCanvasComponent implements OnInit {
     this.inserter.set({
       from: 'gap',
       place: gap.place,
-      inColumn: gap.inColumn,
+      allows: this.allowsAt(gap.place),
       origin,
     });
   }
@@ -1881,12 +1956,14 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * The gap at the pointer in the list of blocks under it: a column's or the section's. The space between the
-   * columns of a columns block is no gap, as a columns block holds only columns, and neither is the space after the
-   * section's last block, where the section's own + is.
+   * The gap at the pointer in the list of blocks under it: a column's, a group's or the section's. The space between
+   * the columns of a columns block is no gap, as a columns block holds only columns, and neither is the space after
+   * the section's last block, where the section's own + is.
    */
   private gapNear(target: Element, event: MouseEvent): GapView | null {
-    const list = target.closest<HTMLElement>('.bb-column, .bb-section');
+    const list = target.closest<HTMLElement>(
+      '.bb-column, .bb-group, .bb-section',
+    );
     const scroll = this.scrollElement()?.nativeElement;
 
     if (!list || !scroll) {
@@ -1902,10 +1979,10 @@ export class BlockCanvasComponent implements OnInit {
         id: child.dataset['bbId']!,
         rect: child.getBoundingClientRect(),
       }));
-    const inColumn = list.classList.contains('bb-column');
+    const inSection = list.classList.contains('bb-section');
     const found = gapAt(event.clientX, event.clientY, blocks);
-    // The section ends with its own +; a column with blocks has none
-    const gap = found && !inColumn && 'afterId' in found.place ? null : found;
+    // The section ends with its own +; a column or group with blocks has none
+    const gap = found && inSection && 'afterId' in found.place ? null : found;
     const toolbar = (this.host.nativeElement as HTMLElement).shadowRoot
       ?.querySelector('.bb-block-toolbar')
       ?.getBoundingClientRect();
@@ -1923,7 +2000,6 @@ export class BlockCanvasComponent implements OnInit {
         'beforeId' in gap.place
           ? `before ${gap.place.beforeId}`
           : `after ${gap.place.afterId}`,
-      inColumn,
       top: gap.y - scrollRect.top + scroll.scrollTop,
       left: gap.left - scrollRect.left + scroll.scrollLeft,
       width: gap.right - gap.left,
@@ -2499,11 +2575,16 @@ export class BlockCanvasComponent implements OnInit {
   }
 }
 
-function columnIds(blocks: BlockView[]): string[] {
+/** The blocks whose blocks are a list a block can be dragged to: columns and groups */
+function listBlockIds(blocks: BlockView[]): string[] {
   return blocks.flatMap((block) => [
-    ...(block.name === 'column' ? [block.id] : []),
-    ...columnIds(block.children),
+    ...(LIST_BLOCKS.includes(block.name) ? [block.id] : []),
+    ...listBlockIds(block.children),
   ]);
+}
+
+function blockType(block: BlockView): string {
+  return `core/${block.name}`;
 }
 
 function blockLabel(block: BlockView): string {

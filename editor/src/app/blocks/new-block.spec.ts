@@ -72,23 +72,29 @@ describe('newBlock', () => {
     ids.forEach((id) => expect(id).toMatch(/^[A-Za-z0-9_-]{1,64}$/));
   });
 
-  it('offers columns only at the top of a section, as a column can hold no columns', () => {
-    expect(
-      INSERTABLE_BLOCKS.filter((block) => block.topLevelOnly).map(
-        (block) => block.name,
-      ),
-    ).toEqual(['columns']);
+  it('makes an empty group', () => {
+    expect(newBlock('group')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/group',
+      children: [],
+    });
   });
 });
 
 describe('insertableBlocks', () => {
+  const all = () => true;
+  const noContainers = (type: string) =>
+    type !== 'core/columns' && type !== 'core/group';
   const names = (inColumn: boolean, search?: string) =>
-    insertableBlocks(inColumn, search).map((block) => block.name);
+    insertableBlocks(inColumn ? noContainers : all, search).map(
+      (block) => block.name,
+    );
 
-  it('offers all blocks at the top of a section, and no columns in a column', () => {
+  it('offers the blocks of the types the place allows', () => {
     expect(names(false)).toEqual(INSERTABLE_BLOCKS.map((block) => block.name));
     expect(names(true)).not.toContain('columns');
-    expect(names(true).length).toBe(INSERTABLE_BLOCKS.length - 1);
+    expect(names(true)).not.toContain('group');
+    expect(names(true).length).toBe(INSERTABLE_BLOCKS.length - 2);
   });
 
   it('finds blocks by their title, then by a keyword, ignoring case and extra spaces', () => {
@@ -109,7 +115,7 @@ describe('insertableBlocks', () => {
     expect(names(false, 'link')).toEqual(['text', 'button']);
   });
 
-  it('finds no blocks for a search that matches none, nor columns in a column', () => {
+  it('finds no blocks for a search that matches none, nor blocks of types the place refuses', () => {
     expect(names(false, 'gallery')).toEqual([]);
     expect(names(true, 'grid')).toEqual([]);
     expect(names(false, 'grid')).toEqual(['columns']);

@@ -10,7 +10,8 @@ export type InsertableBlockName =
   | 'button'
   | 'separator'
   | 'spacer'
-  | 'columns';
+  | 'columns'
+  | 'group';
 
 export type InsertableBlockCategory = 'text' | 'media' | 'design';
 
@@ -22,8 +23,6 @@ export interface InsertableBlock {
   keywords: string[];
   /** The path of its 24×24 icon, drawn as a line */
   icon: string;
-  /** Whether the block can only be at the top of a section, not in a column */
-  topLevelOnly: boolean;
 }
 
 export const INSERTABLE_BLOCK_CATEGORIES: {
@@ -45,7 +44,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'text',
     keywords: ['title', 'headline', 'subtitle'],
     icon: 'M6 5v14M18 5v14M6 12h12',
-    topLevelOnly: false,
   },
   {
     name: 'text',
@@ -53,7 +51,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'text',
     keywords: ['paragraph', 'list', 'link'],
     icon: 'M4 6h16M4 10h16M4 14h16M4 18h10',
-    topLevelOnly: false,
   },
   {
     name: 'image',
@@ -61,7 +58,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'media',
     keywords: ['photo', 'picture'],
     icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M16.5 8.5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0',
-    topLevelOnly: false,
   },
   {
     name: 'video',
@@ -69,7 +65,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'media',
     keywords: ['youtube', 'vimeo', 'movie', 'film'],
     icon: 'M3 6h18v12H3zM10 9.5v5l4.5-2.5z',
-    topLevelOnly: false,
   },
   {
     name: 'button',
@@ -77,7 +72,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'design',
     keywords: ['link', 'call to action'],
     icon: 'M5 8h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM8 12h8',
-    topLevelOnly: false,
   },
   {
     name: 'separator',
@@ -85,7 +79,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'design',
     keywords: ['divider', 'line', 'horizontal rule'],
     icon: 'M3 12h18M9 7h6M9 17h6',
-    topLevelOnly: false,
   },
   {
     name: 'spacer',
@@ -93,7 +86,6 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'design',
     keywords: ['space', 'gap', 'empty'],
     icon: 'M4 4h16M4 20h16M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3',
-    topLevelOnly: false,
   },
   {
     name: 'columns',
@@ -101,21 +93,32 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'design',
     keywords: ['layout', 'grid', 'row', 'side by side'],
     icon: 'M4 5h7v14H4zM13 5h7v14h-7z',
-    topLevelOnly: true,
+  },
+  {
+    name: 'group',
+    title: 'Group',
+    category: 'design',
+    keywords: ['container', 'box', 'wrapper', 'background'],
+    icon: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8v6H8z',
   },
 ];
 
+/** The type of the blocks an insertable block makes, as core/heading */
+export function insertableBlockType(name: InsertableBlockName): string {
+  return `core/${name}`;
+}
+
 /**
- * The blocks that can be added at a place, in a column or at the top of a section. Searched for, those whose title
- * starts with the words come first, then those whose title has them, then those with a keyword that starts with them.
+ * The blocks that can be added at a place: those whose type it allows. Searched for, those whose title starts with
+ * the words come first, then those whose title has them, then those with a keyword that starts with them.
  */
 export function insertableBlocks(
-  inColumn: boolean,
+  allows: (type: string) => boolean,
   search = '',
 ): InsertableBlock[] {
   const words = search.trim().toLowerCase().replace(/\s+/g, ' ');
-  const allowed = INSERTABLE_BLOCKS.filter(
-    (block) => !inColumn || !block.topLevelOnly,
+  const allowed = INSERTABLE_BLOCKS.filter((block) =>
+    allows(insertableBlockType(block.name)),
   );
 
   if (!words) {
@@ -144,7 +147,7 @@ export function insertableBlocks(
 /**
  * A new, empty block, with a random id so blocks made in different editor windows don't get the same id. A heading
  * starts as a second-level heading, an image without a file, a video without an address, a button without a link, a
- * spacer of the default size, and columns as two empty columns.
+ * spacer of the default size, a group without blocks, and columns as two empty columns.
  */
 export function newBlock(name: InsertableBlockName): Block {
   switch (name) {
@@ -166,6 +169,8 @@ export function newBlock(name: InsertableBlockName): Block {
       return { id: nanoid(), type: 'core/button', attrs: { text: '' } };
     case 'spacer':
       return { id: nanoid(), type: 'core/spacer' };
+    case 'group':
+      return { id: nanoid(), type: 'core/group', children: [] };
     case 'columns':
       return {
         id: nanoid(),

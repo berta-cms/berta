@@ -12,6 +12,8 @@ export const TWIG_TEMPLATES: Record<string, string> = {
 `,
   'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
 `,
+  'Blocks/Definitions/group/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
   'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}
 <h{{ level }} class="{{ classes }}">{{ attrs.text }}</h{{ level }}>
 `,

@@ -171,8 +171,8 @@ import {
   ],
 })
 export class BlockInserterComponent {
-  /** Whether the place is in a column, where blocks that go only at the top of a section aren't offered */
-  readonly inColumn = input(false);
+  /** Whether the place takes blocks of a type, as core/heading */
+  readonly allows = input<(type: string) => boolean>(() => true);
   readonly choose = output<InsertableBlockName>();
 
   readonly query = signal('');
@@ -181,12 +181,10 @@ export class BlockInserterComponent {
 
   /** The blocks found, or null while nothing is searched for */
   readonly found = computed((): InsertableBlock[] | null =>
-    this.query().trim()
-      ? insertableBlocks(this.inColumn(), this.query())
-      : null,
+    this.query().trim() ? insertableBlocks(this.allows(), this.query()) : null,
   );
   readonly groups = computed(() => {
-    const blocks = insertableBlocks(this.inColumn());
+    const blocks = insertableBlocks(this.allows());
 
     return INSERTABLE_BLOCK_CATEGORIES.map((group) => ({
       ...group,

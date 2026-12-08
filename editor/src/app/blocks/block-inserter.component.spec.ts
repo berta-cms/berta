@@ -4,13 +4,13 @@ import { BlockInserterComponent } from './block-inserter.component';
 import { InsertableBlockName } from './new-block';
 
 describe('BlockInserterComponent', () => {
-  function create(inColumn = false) {
+  function create(allows: (type: string) => boolean = () => true) {
     TestBed.configureTestingModule({ declarations: [BlockInserterComponent] });
 
     const fixture = TestBed.createComponent(BlockInserterComponent);
     const chosen: InsertableBlockName[] = [];
 
-    fixture.componentRef.setInput('inColumn', inColumn);
+    fixture.componentRef.setInput('allows', allows);
     fixture.componentInstance.choose.subscribe((name) => chosen.push(name));
     fixture.detectChanges();
 
@@ -33,7 +33,7 @@ describe('BlockInserterComponent', () => {
     return { element, search, chosen, texts, type, press };
   }
 
-  it('offers the blocks by category, without columns in a column', () => {
+  it('offers the blocks the place allows by category', () => {
     const top = create();
 
     expect(top.texts('.block-inserter-category')).toEqual([
@@ -45,9 +45,18 @@ describe('BlockInserterComponent', () => {
 
     TestBed.resetTestingModule();
 
-    expect(create(true).texts('.block-inserter-block')).not.toContain(
-      'Columns',
-    );
+    const inColumn = create((type) => type !== 'core/columns');
+
+    expect(inColumn.texts('.block-inserter-block')).not.toContain('Columns');
+    expect(inColumn.texts('.block-inserter-block')).toContain('Group');
+
+    TestBed.resetTestingModule();
+
+    expect(
+      create((type) => type === 'core/heading').texts(
+        '.block-inserter-category',
+      ),
+    ).toEqual(['Text']);
   });
 
   it('shows the blocks found without categories, and says when none are', () => {

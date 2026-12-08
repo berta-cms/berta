@@ -9,12 +9,8 @@
   }
 }
 
-// A section is a column of blocks: each block takes the content width, unless it is aligned wide or full
-.bb-section {
-  @include flow;
-
-  padding: var(--bb-space-xl) var(--bb-side-padding);
-
+// Each block of a list takes the content width, unless it is aligned wide or full
+@mixin constrained {
   > * {
     max-width: var(--bb-content-width);
     margin-inline: auto;
@@ -26,6 +22,17 @@
 
   > .bb-align-full {
     max-width: none;
+  }
+}
+
+// A section is a column of blocks. A full-width block reaches the edges of the screen.
+.bb-section {
+  @include flow;
+  @include constrained;
+
+  padding: var(--bb-space-xl) var(--bb-side-padding);
+
+  > .bb-align-full {
     margin-inline: calc(-1 * var(--bb-side-padding));
   }
 }

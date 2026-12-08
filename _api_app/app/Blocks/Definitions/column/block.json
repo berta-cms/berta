@@ -10,6 +10,7 @@
     "core/button",
     "core/video",
     "core/separator",
-    "core/spacer"
+    "core/spacer",
+    "core/group"
   ]
 }

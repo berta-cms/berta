@@ -162,6 +162,22 @@ it('saves buttons with a web, email, phone or site link, spacers, videos and sep
     expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
 });
 
+it('saves groups at the top of a section and in columns', function () {
+    $blocks = [
+        ['id' => 'g1', 'type' => 'core/group', 'attrs' => ['align' => 'wide'], 'children' => [
+            ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'In a group', 'level' => 2]],
+            ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Go', 'url' => '/works/']],
+        ]],
+        ['id' => 'g2', 'type' => 'core/group', 'children' => []],
+        columnsBlock([['id' => 'g3', 'type' => 'core/group', 'children' => [['id' => 's1', 'type' => 'core/spacer']]]]),
+    ];
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => $blocks])->assertOk();
+
+    expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
+});
+
 it('leaves out line breaks at the start and end of paragraphs, and empty paragraphs at the start and end of rich text', function () {
     actingAs(new User);
 
@@ -216,6 +232,16 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [columnsBlock([['id' => 'inner', 'type' => 'core/columns']])],
         'blocks.0.children.0.children.0.type',
         "A Column block can't hold a Columns block.",
+    ],
+    'group in a group' => [
+        [['id' => 'g', 'type' => 'core/group', 'children' => [['id' => 'inner', 'type' => 'core/group']]]],
+        'blocks.0.children.0.type',
+        "A Group block can't hold a Group block.",
+    ],
+    'columns in a group' => [
+        [['id' => 'g', 'type' => 'core/group', 'children' => [['id' => 'cols', 'type' => 'core/columns', 'children' => []]]]],
+        'blocks.0.children.0.type',
+        "A Group block can't hold a Columns block.",
     ],
     'children of a heading' => [
         [['id' => 'h', 'type' => 'core/heading', 'children' => [['id' => 't', 'type' => 'core/text']]]],

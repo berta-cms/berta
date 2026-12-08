@@ -141,6 +141,18 @@ it('renders the blocks of each column inside the columns', function () {
     );
 });
 
+it('renders the blocks of a group inside it, with its width', function () {
+    $html = renderBlocks([
+        ['id' => 'g', 'type' => 'core/group', 'attrs' => ['align' => 'full'], 'children' => [
+            ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Inside']],
+        ]],
+    ]);
+
+    expect(preg_replace('/\s+/', '', $html))->toBe(
+        '<divclass="bbbb-groupbb-align-full"><h2class="bbbb-heading">Inside</h2></div>'
+    );
+});
+
 it('renders a button with its link', function (array $attrs, string $link) {
     $html = renderBlocks([
         ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Contact <me>', ...$attrs]],
