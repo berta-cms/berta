@@ -1,5 +1,6 @@
 <?php
 
+use App\Blocks\BlockRegistry;
 use App\Blocks\BlockRenderService;
 use App\Shared\Storage;
 use Illuminate\Support\Facades\File;
@@ -231,3 +232,47 @@ it('renders a separator as a line of its width', function (array $attrs, string 
     'wide' => [['align' => 'wide'], 'bb bb-separator bb-align-wide'],
     'full width' => [['align' => 'full'], 'bb bb-separator bb-align-full'],
 ]);
+
+/**
+ * The cases the editor's tests check too (block-style.spec.ts), so the canvas shows the blocks' design options as the site
+ *
+ * @return array{selectors: array<string, array<string, string>>, cases: list<array{title: string, blocks: list<array<string, mixed>>, css: string}>}
+ */
+function blockStyleFixtures(): array
+{
+    return json_decode(file_get_contents(dirname(__DIR__, 3) . '/editor/src/app/blocks/block-style.fixtures.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+dataset('block style fixtures', function () {
+    $fixtures = blockStyleFixtures();
+
+    foreach ($fixtures['cases'] as $case) {
+        yield $case['title'] => [$case['blocks'], $case['css']];
+    }
+});
+
+it('renders the style sheet of the blocks\' design options as the editor does', function (array $blocks, string $css) {
+    expect((new BlockRenderService)->renderStyles($blocks))->toBe($css);
+})->with('block style fixtures');
+
+it('applies the design options to the elements the block types name, as the editor does', function () {
+    $selectors = array_filter(array_map(
+        fn (array $definition) => $definition['selectors'] ?? null,
+        (new BlockRegistry)->all(),
+    ));
+
+    expect($selectors)->toBe(blockStyleFixtures()['selectors']);
+});
+
+it('gives a block with design options the class its style rule names', function () {
+    $html = renderBlocks([
+        ['id' => 'g1', 'type' => 'core/group', 'attrs' => ['align' => 'wide'], 'style' => ['spacing' => ['padding' => ['top' => 'l']]], 'children' => [
+            ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Go'], 'style' => ['color' => ['background' => '#000000']]],
+            ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Plain'], 'style' => ['color' => ['text' => 'not a colour']]],
+        ]],
+    ]);
+
+    expect(preg_replace('/\s+/', '', $html))->toBe(
+        '<divclass="bbbb-groupbb-align-widebb-s-g1"><divclass="bbbb-buttonbb-s-b1"><aclass="bb-button-link">Go</a></div><h2class="bbbb-heading">Plain</h2></div>'
+    );
+});

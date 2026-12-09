@@ -58,7 +58,7 @@ class BlocksTemplateRenderService
                 'googleTagManagerContainerId' => $siteSettings['settings']['googleTagManagerContainerId'],
             ]),
             'bodyClasses' => $this->getBodyClasses($currentSection),
-            'blocks' => $this->getBlocks((string) $siteSlug, $currentSection, $storageService, $isPreviewMode),
+            ...$this->getBlocks((string) $siteSlug, $currentSection, $storageService, $isPreviewMode),
             'sectionFooter' => $this->sectionFooterRS->render($siteSettings, $sections, $user, $request, $isEditMode),
         ];
 
@@ -95,18 +95,23 @@ class BlocksTemplateRenderService
     }
 
     /**
-     * The section's blocks as HTML. Only a section of the site is read, so the address can't point at another file.
+     * The section's blocks as HTML, and the style sheet of their design options. Only a section of the site is read,
+     * so the address can't point at another file.
      *
      * @param  array<string, mixed>|null  $currentSection
+     * @return array{blocks: string, blockStyles: string}
      */
-    private function getBlocks(string $siteSlug, ?array $currentSection, Storage $storageService, bool $isPreviewMode): string
+    private function getBlocks(string $siteSlug, ?array $currentSection, Storage $storageService, bool $isPreviewMode): array
     {
         if (! $currentSection) {
-            return '';
+            return ['blocks' => '', 'blockStyles' => ''];
         }
 
         $sectionBlocks = (new SectionBlocksDataService($siteSlug, $currentSection['name'], null, $isPreviewMode))->get();
 
-        return $this->blockRS->render($sectionBlocks['blocks'], $storageService);
+        return [
+            'blocks' => $this->blockRS->render($sectionBlocks['blocks'], $storageService),
+            'blockStyles' => $this->blockRS->renderStyles($sectionBlocks['blocks']),
+        ];
     }
 }

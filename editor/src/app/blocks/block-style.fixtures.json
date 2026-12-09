@@ -1,0 +1,88 @@
+{
+  "selectors": {
+    "core/button": { "color": ".bb-button-link" }
+  },
+  "cases": [
+    {
+      "title": "palette colours and paddings of a group, and the colour of a heading inside it",
+      "blocks": [
+        {
+          "id": "g1",
+          "type": "core/group",
+          "style": {
+            "spacing": {
+              "padding": { "left": "m", "top": "xl", "bottom": "l" }
+            },
+            "color": {
+              "link": "accent",
+              "background": "text",
+              "text": "background"
+            }
+          },
+          "children": [
+            {
+              "id": "h1",
+              "type": "core/heading",
+              "style": { "color": { "text": "muted" } }
+            }
+          ]
+        }
+      ],
+      "css": ".bb-site .bb-s-g1 { --bb-color-text: var(--bb-palette-background); color: var(--bb-palette-background); --bb-color-background: var(--bb-palette-text); background-color: var(--bb-palette-text); --bb-color-link: var(--bb-palette-accent); --bb-color-link-hover: var(--bb-palette-accent); }\n.bb-site .bb-s-g1 { padding-top: var(--bb-space-xl); padding-bottom: var(--bb-space-l); padding-left: var(--bb-space-m); }\n.bb-site .bb-s-h1 { --bb-color-text: var(--bb-palette-muted); color: var(--bb-palette-muted); }"
+    },
+    {
+      "title": "custom colours, in lower case, on the link of a button, one with its opacity",
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "core/button",
+          "style": { "color": { "text": "#FFFFFF", "background": "#1F5EFF80" } }
+        }
+      ],
+      "css": ".bb-site .bb-s-b1 .bb-button-link { --bb-color-text: #ffffff; color: #ffffff; --bb-color-background: #1f5eff80; background-color: #1f5eff80; }"
+    },
+    {
+      "title": "a column's background, inside columns without a style",
+      "blocks": [
+        {
+          "id": "cols",
+          "type": "core/columns",
+          "children": [
+            {
+              "id": "c1",
+              "type": "core/column",
+              "style": { "color": { "background": "accent" } },
+              "children": []
+            },
+            { "id": "c2", "type": "core/column", "children": [] }
+          ]
+        }
+      ],
+      "css": ".bb-site .bb-s-c1 { --bb-color-background: var(--bb-palette-accent); background-color: var(--bb-palette-accent); }"
+    },
+    {
+      "title": "nothing for values that aren't valid, as in a blocks file changed by hand",
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "core/text",
+          "style": {
+            "color": {
+              "text": "red; } body { display: none",
+              "link": "#1234567",
+              "background": ["accent"]
+            },
+            "spacing": { "padding": { "top": "huge", "bottom": 1 } }
+          }
+        },
+        {
+          "id": "bad id",
+          "type": "core/heading",
+          "style": { "color": { "text": "accent" } }
+        },
+        { "id": "s1", "type": "core/separator", "style": "accent" }
+      ],
+      "css": ""
+    }
+  ]
+}

@@ -20,6 +20,7 @@ import {
   SectionBlocksSavedAction,
   UndoSectionBlocksAction,
   UpdateSectionBlockAttrsAction,
+  UpdateSectionBlockStyleAction,
 } from './section-blocks.actions';
 import {
   duplicateBlock,
@@ -27,6 +28,7 @@ import {
   moveBlock,
   removeBlock,
   updateBlockAttrs,
+  updateBlockStyle,
 } from '../block-tree';
 
 /** The most changes of a section that can be undone */
@@ -140,6 +142,16 @@ export class SectionBlocksState {
   ) {
     this.change(context, action, (blocks) =>
       updateBlockAttrs(blocks, action.blockId, action.attrs),
+    );
+  }
+
+  @Action(UpdateSectionBlockStyleAction)
+  updateSectionBlockStyle(
+    context: Context,
+    action: UpdateSectionBlockStyleAction,
+  ) {
+    this.change(context, action, (blocks) =>
+      updateBlockStyle(blocks, action.blockId, action.changes),
     );
   }
 

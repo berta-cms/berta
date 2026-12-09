@@ -6,7 +6,8 @@ namespace App\Blocks;
  * The block types, each from the `block.json` in its folder of `Blocks/Definitions`. As in the WordPress block editor,
  * a definition names the type and describes its attributes as JSON Schema properties; `allowedBlocks` lists the
  * blocks it holds, and `parent` the only blocks it can be in. An attribute with a `setting`, in the format of the
- * editor's settings, is set in the editor's block inspector.
+ * editor's settings, is set in the editor's block inspector. `supports` names the design options a block of the type
+ * has (BlockStyle), and `selectors` the element inside the block an option applies to, when not the block itself.
  *
  * @phpstan-type BlockDefinition array{
  *     name: string,
@@ -14,6 +15,8 @@ namespace App\Blocks;
  *     attributes: array<string, array<string, mixed>>,
  *     allowedBlocks?: list<string>,
  *     parent?: list<string>,
+ *     supports?: array<string, array<string, bool>>,
+ *     selectors?: array<string, string>,
  * }
  */
 class BlockRegistry

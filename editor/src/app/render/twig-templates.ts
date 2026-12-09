@@ -839,6 +839,9 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   <body class="{{ bodyClasses }}">
     {{ googleTagManagerNoscript|raw }}
     <div class="bb-site">
+      {% if blockStyles %}
+        <style>{{ blockStyles|raw }}</style>
+      {% endif %}
       <main class="bb-section">
         {{ blocks|raw }}
       </main>

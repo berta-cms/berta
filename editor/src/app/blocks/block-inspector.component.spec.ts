@@ -4,11 +4,29 @@ import { Store } from '@ngxs/store';
 
 import { BlockInspectorComponent } from './block-inspector.component';
 import { BlockSelectionService } from './block-selection.service';
-import { UpdateSectionBlockAttrsAction } from './section-blocks-state/section-blocks.actions';
+import {
+  UpdateSectionBlockAttrsAction,
+  UpdateSectionBlockStyleAction,
+} from './section-blocks-state/section-blocks.actions';
 
 describe('BlockInspectorComponent', () => {
   const state = signal<object>({
     blockTypes: {
+      'core/group': {
+        name: 'core/group',
+        title: 'Group',
+        attributes: {},
+        supports: {
+          color: { text: true, background: true, link: true },
+          spacing: { padding: true },
+        },
+      },
+      'core/heading': {
+        name: 'core/heading',
+        title: 'Heading',
+        attributes: {},
+        supports: { color: { text: true } },
+      },
       'core/image': {
         name: 'core/image',
         title: 'Image',
@@ -35,6 +53,15 @@ describe('BlockInspectorComponent', () => {
           undo: [],
           redo: [],
           blocks: [
+            {
+              id: 'g',
+              type: 'core/group',
+              style: {
+                color: { background: '#ffeedd' },
+                spacing: { padding: { top: 'l', bottom: 'l' } },
+              },
+              children: [{ id: 'h', type: 'core/heading' }],
+            },
             {
               id: 'cols',
               type: 'core/columns',
@@ -120,5 +147,99 @@ describe('BlockInspectorComponent', () => {
     expect(dispatch).toHaveBeenCalledWith(
       new UpdateSectionBlockAttrsAction('', 'works', 'img', { align: null }),
     );
+  });
+
+  it('offers the design options of the block type, with the values of the block', () => {
+    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+
+    const inspected = inspector.inspected()!;
+
+    expect(inspected.colors.map(({ label, value }) => [label, value])).toEqual([
+      ['Text color', null],
+      ['Background color', '#ffeedd'],
+      ['Link color', null],
+    ]);
+    expect(inspected.paddings.map((field) => field.setting)).toEqual([
+      { slug: 'paddingBlock', value: 'l' },
+      { slug: 'paddingInline', value: '' },
+    ]);
+  });
+
+  it('calls the only colour of a block its colour, and shows no design tab for a block without design options', () => {
+    selection.selected.set({ site: '', section: 'works', blockId: 'h' });
+    inspector.tab.set('design');
+
+    expect(inspector.inspected()!.colors.map((field) => field.label)).toEqual([
+      'Color',
+    ]);
+    expect(inspector.shownTab(inspector.inspected()!)).toBe('design');
+
+    selection.selected.set({ site: '', section: 'works', blockId: 'img' });
+
+    expect(inspector.hasDesign(inspector.inspected()!)).toBeFalse();
+    expect(inspector.shownTab(inspector.inspected()!)).toBe('settings');
+  });
+
+  it('sets a colour of the block, or clears it', () => {
+    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+    const [text] = inspector.inspected()!.colors;
+
+    inspector.updateStyle(text.block, [text.option], 'accent');
+    inspector.updateStyle(text.block, [text.option], null);
+
+    expect(dispatch.calls.allArgs()).toEqual([
+      [
+        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+          { option: ['color', 'text'], value: 'accent' },
+        ]),
+      ],
+      [
+        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+          { option: ['color', 'text'], value: null },
+        ]),
+      ],
+    ]);
+  });
+
+  it('shows a colour being picked in the canvas without changing the block, until the preview ends', () => {
+    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+    const [, background] = inspector.inspected()!.colors;
+
+    inspector.previewStyle(background.block, [background.option], '#ff000080');
+
+    expect(selection.stylePreview()).toEqual({
+      site: '',
+      section: 'works',
+      blockId: 'g',
+      changes: [{ option: ['color', 'background'], value: '#ff000080' }],
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+
+    inspector.previewStyle(background.block, [background.option], null);
+
+    expect(selection.stylePreview()).toBeNull();
+  });
+
+  it('sets the padding of two opposite sides as one change, and removes it for None', () => {
+    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+    const [, inline] = inspector.inspected()!.paddings;
+
+    inspector.updatePadding(inline, 'm');
+    inspector.updatePadding(inline, '');
+
+    expect(dispatch.calls.allArgs()).toEqual([
+      [
+        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+          { option: ['spacing', 'padding', 'left'], value: 'm' },
+          { option: ['spacing', 'padding', 'right'], value: 'm' },
+        ]),
+      ],
+      [
+        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+          { option: ['spacing', 'padding', 'left'], value: null },
+          { option: ['spacing', 'padding', 'right'], value: null },
+        ]),
+      ],
+    ]);
   });
 });

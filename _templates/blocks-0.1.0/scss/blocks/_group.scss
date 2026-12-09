@@ -6,7 +6,8 @@
   @include layout.constrained;
 }
 
-// A full-width group keeps its blocks off the edges of the screen, as the section does
-.bb-section > .bb-group.bb-align-full {
+// A full-width group keeps its blocks off the edges of the screen, as the section does, unless the group has a
+// padding of its own
+.bb-section > :where(.bb-group.bb-align-full) {
   padding-inline: var(--bb-side-padding);
 }

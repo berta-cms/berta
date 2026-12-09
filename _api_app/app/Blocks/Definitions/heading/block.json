@@ -20,5 +20,8 @@
         ]
       }
     }
+  },
+  "supports": {
+    "color": { "text": true }
   }
 }

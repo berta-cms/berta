@@ -16,5 +16,9 @@
       }
     }
   },
-  "allowedBlocks": ["core/column"]
+  "allowedBlocks": ["core/column"],
+  "supports": {
+    "color": { "text": true, "background": true, "link": true },
+    "spacing": { "padding": true }
+  }
 }

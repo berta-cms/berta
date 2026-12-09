@@ -67,6 +67,29 @@ it('renders the section blocks inside the site wrapper of a responsive page', fu
         );
 });
 
+it('renders the style sheet of the blocks\' design options in the site wrapper, before the section', function () {
+    file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
+        'version' => 1,
+        'rev' => 1,
+        'blocks' => [
+            ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'About us'], 'style' => ['color' => ['text' => 'accent']]],
+        ],
+    ]));
+
+    expect(preg_replace('/\s+/', ' ', renderBlocksSection('about')))->toContain(
+        '<div class="bb-site"> <style>.bb-site .bb-s-h1 { --bb-color-text: var(--bb-palette-accent); color: var(--bb-palette-accent); }</style> '
+        . '<main class="bb-section"> <h2 class="bb bb-heading bb-s-h1">About us</h2>'
+    );
+});
+
+it('renders no style sheet when no block has design options', function () {
+    file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'About us']]],
+    ]));
+
+    expect(renderBlocksSection('about'))->not->toContain('<style>');
+});
+
 it('renders no blocks for an address that is not a section of the site', function () {
     file_put_contents($this->bertaRoot . '/storage/blocks.missing.json', json_encode([
         'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Not a section']]],

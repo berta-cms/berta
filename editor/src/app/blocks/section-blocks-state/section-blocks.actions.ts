@@ -1,3 +1,4 @@
+import { BlockStyleChange } from '../block-style';
 import { BlockPlace } from '../block-tree';
 import { Block } from './section-blocks-state.model';
 
@@ -72,6 +73,19 @@ export class UpdateSectionBlockAttrsAction {
     public section: string,
     public blockId: string,
     public attrs: { [key: string]: unknown },
+  ) {}
+}
+
+/**
+ * Sets design options of a block, as one change: the padding at the top and the bottom, say
+ */
+export class UpdateSectionBlockStyleAction {
+  static readonly type = 'SECTION_BLOCKS:UPDATE_STYLE';
+  constructor(
+    public site: string,
+    public section: string,
+    public blockId: string,
+    public changes: BlockStyleChange[],
   ) {}
 }
 

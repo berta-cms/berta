@@ -1,7 +1,11 @@
+import { BlockStyle } from '../block-style';
+
 export interface Block {
   id: string;
   type: string;
   attrs?: { [key: string]: unknown };
+  /** The block's design options */
+  style?: BlockStyle;
   children?: Block[];
 }
 

@@ -10,14 +10,15 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
  * Checks the blocks of a section before they are saved, against the block definitions (BlockRegistry): each block
- * has a unique id, a known type, attributes as its definition describes them, and is in a block that may hold it.
+ * has a unique id, a known type, attributes as its definition describes them, only the design options its type
+ * supports (BlockStyle), and is in a block that may hold it.
  * Rich text keeps only the HTML a text block can have, since the site shows it as it is, with line breaks only
  * between text and without empty paragraphs at its start and end, and a link (an attribute of
  * the `link` format) must be safe to show (BlockLink).
  *
  * @phpstan-import-type BlockDefinition from BlockRegistry
  *
- * @phpstan-type Block array{id: string, type: string, attrs?: array<string, mixed>, children?: list<array<string, mixed>>}
+ * @phpstan-type Block array{id: string, type: string, attrs?: array<string, mixed>, style?: array<string, mixed>, children?: list<array<string, mixed>>}
  */
 class BlockDocumentValidator
 {
@@ -46,6 +47,9 @@ class BlockDocumentValidator
 
     /** @var array<string, Schema> */
     private array $attributeSchemas = [];
+
+    /** @var array<string, Schema> */
+    private array $styleSchemas = [];
 
     /** @var array<string, string> */
     private array $errors = [];
@@ -77,8 +81,8 @@ class BlockDocumentValidator
     }
 
     /**
-     * The blocks as they are saved: each with its id, type, attributes and, if it holds blocks, its children. Other
-     * keys are left out, and rich text is sanitized.
+     * The blocks as they are saved: each with its id, type, attributes, style and, if it holds blocks, its children.
+     * Other keys and empty parts of a style are left out, and rich text is sanitized.
      *
      * @param  array<mixed>  $blocks
      * @return list<Block>
@@ -167,6 +171,12 @@ class BlockDocumentValidator
             $validBlock['attrs'] = $attrs;
         }
 
+        $style = $this->validateStyle($block['style'] ?? [], $definition, "{$path}.style");
+
+        if ($style !== []) {
+            $validBlock['style'] = $style;
+        }
+
         if (isset($definition['allowedBlocks'])) {
             $validBlock['children'] = $this->validateList($block['children'] ?? [], $definition, "{$path}.children");
         } elseif (! empty($block['children'])) {
@@ -234,6 +244,34 @@ class BlockDocumentValidator
         }
 
         return $attrs;
+    }
+
+    /**
+     * @param  BlockDefinition  $definition
+     * @return array<string, mixed>
+     */
+    private function validateStyle(mixed $style, array $definition, string $path): array
+    {
+        if (! is_array($style) || ($style !== [] && array_is_list($style))) {
+            $this->errors[$path] = 'The style must be an object.';
+
+            return [];
+        }
+
+        $style = BlockStyle::withoutEmptyParts($style);
+
+        try {
+            $this->styleSchemas[$definition['name']] ??= Schema::import(json_decode(json_encode(
+                BlockStyle::schema($definition['supports'] ?? [])
+            )));
+            $this->styleSchemas[$definition['name']]->in(json_decode(json_encode((object) $style)));
+        } catch (InvalidValue $exception) {
+            $this->errors[$path] = 'The style is invalid: ' . $exception->getMessage();
+
+            return [];
+        }
+
+        return $style;
     }
 
     /**

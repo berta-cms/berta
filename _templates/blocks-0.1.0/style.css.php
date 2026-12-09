@@ -12,8 +12,15 @@ if ($lastMod = $berta->settings->get('berta', 'lastUpdated')) {
 }
 header('Content-Type: text/css');
 
-// The design settings as CSS custom properties: style.css reads them, so this file holds no layout rules
+// The design settings as CSS custom properties: style.css reads them, so this file holds no layout rules.
+// A block's design options name the palette colours: a block re-sets the colour properties for the blocks inside
+// it, and the palette stays as it is.
 $properties = [
+    '--bb-palette-text' => $s->get('colors', 'text'),
+    '--bb-palette-background' => $s->get('colors', 'background'),
+    '--bb-palette-accent' => $s->get('colors', 'accent'),
+    '--bb-palette-muted' => $s->get('colors', 'muted'),
+
     '--bb-color-text' => $s->get('colors', 'text'),
     '--bb-color-background' => $s->get('colors', 'background'),
     '--bb-color-accent' => $s->get('colors', 'accent'),

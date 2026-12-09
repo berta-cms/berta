@@ -1,4 +1,5 @@
 import { SettingConfigModel } from '../../shared/interfaces';
+import { BlockSupports } from '../block-style';
 
 /**
  * A block attribute, as JSON Schema describes it. One with a setting is set in the block inspector.
@@ -21,6 +22,10 @@ export interface BlockType {
   attributes: { [name: string]: BlockAttributeType };
   allowedBlocks?: string[];
   parent?: string[];
+  /** The design options a block of the type has */
+  supports?: BlockSupports;
+  /** The element inside the block a design option applies to, by option, when not the block itself */
+  selectors?: { [option: string]: string };
 }
 
 /**

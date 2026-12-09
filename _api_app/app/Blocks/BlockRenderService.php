@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\View;
 
 /**
  * Renders a tree of blocks to HTML. Each block type has its markup in `Blocks/Definitions/<name>/block.twig`,
- * where `<name>` is the type without its `core/` prefix.
+ * where `<name>` is the type without its `core/` prefix. The blocks' design options are a style sheet of their own
+ * (renderStyles), which reaches each styled block by its class.
  */
 class BlockRenderService
 {
@@ -19,6 +20,8 @@ class BlockRenderService
     public const MEDIA_FOLDER = '~blocks';
 
     private const ALIGNMENTS = ['wide', 'full'];
+
+    public function __construct(private BlockRegistry $registry = new BlockRegistry) {}
 
     /**
      * @param  list<array<string, mixed>>  $blocks
@@ -32,6 +35,16 @@ class BlockRenderService
         }
 
         return $html;
+    }
+
+    /**
+     * The style sheet of the blocks' design options, empty when no block has any
+     *
+     * @param  list<array<string, mixed>>  $blocks
+     */
+    public function renderStyles(array $blocks): string
+    {
+        return BlockStyle::css($blocks, $this->registry);
     }
 
     /**
@@ -51,7 +64,7 @@ class BlockRenderService
         return view("Blocks/Definitions/{$name}/block", [
             'block' => $block,
             'attrs' => $attrs,
-            'classes' => $this->getClasses($name, $attrs),
+            'classes' => $this->getClasses($name, $block, $attrs),
             'children' => $this->render(is_array($block['children'] ?? null) ? $block['children'] : [], $storage),
             'image' => $name === 'image' ? $this->getImage($attrs, $storage) : null,
             'link' => $this->getLink($attrs['url'] ?? null),
@@ -69,14 +82,21 @@ class BlockRenderService
     }
 
     /**
+     * @param  array<string, mixed>  $block
      * @param  array<string, mixed>  $attrs
      */
-    private function getClasses(string $name, array $attrs): string
+    private function getClasses(string $name, array $block, array $attrs): string
     {
         $classes = ['bb', "bb-{$name}"];
 
         if (in_array($attrs['align'] ?? null, self::ALIGNMENTS, true)) {
             $classes[] = "bb-align-{$attrs['align']}";
+        }
+
+        $styleClass = BlockStyle::className($block);
+
+        if ($styleClass !== null) {
+            $classes[] = $styleClass;
         }
 
         return implode(' ', $classes);

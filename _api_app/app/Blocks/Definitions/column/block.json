@@ -12,5 +12,9 @@
     "core/separator",
     "core/spacer",
     "core/group"
-  ]
+  ],
+  "supports": {
+    "color": { "background": true },
+    "spacing": { "padding": true }
+  }
 }

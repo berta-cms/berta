@@ -1,4 +1,5 @@
 import { isSafeLink } from './block-link';
+import { blockStyleClass } from './block-style';
 import { BlockVideo, toBlockVideo } from './block-video';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
@@ -87,6 +88,12 @@ function toBlockView(block: Block, mediaUrl: string): BlockView | null {
 
   if (ALIGNMENTS.includes(attrs['align'] as string)) {
     classes.push(`bb-align-${attrs['align']}`);
+  }
+
+  const styleClass = blockStyleClass(block);
+
+  if (styleClass) {
+    classes.push(styleClass);
   }
 
   const level = attrs['level'];

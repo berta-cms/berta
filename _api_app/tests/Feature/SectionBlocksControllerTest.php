@@ -178,6 +178,30 @@ it('saves groups at the top of a section and in columns', function () {
     expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
 });
 
+it('saves the design options a block type supports, without their empty parts', function () {
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
+        ['id' => 'g1', 'type' => 'core/group', 'style' => [
+            'color' => ['text' => 'background', 'background' => '#1F5EFF', 'link' => 'accent'],
+            'spacing' => ['padding' => ['top' => 'xl', 'right' => 's', 'bottom' => 'xl', 'left' => 's']],
+        ], 'children' => [
+            ['id' => 'h1', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'muted'], 'spacing' => []]],
+            ['id' => 'b1', 'type' => 'core/button', 'style' => ['color' => []]],
+        ]],
+    ]])->assertOk();
+
+    expect(savedBlocks('', 'works')['blocks'])->toBe([
+        ['id' => 'g1', 'type' => 'core/group', 'style' => [
+            'color' => ['text' => 'background', 'background' => '#1F5EFF', 'link' => 'accent'],
+            'spacing' => ['padding' => ['top' => 'xl', 'right' => 's', 'bottom' => 'xl', 'left' => 's']],
+        ], 'children' => [
+            ['id' => 'h1', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'muted']]],
+            ['id' => 'b1', 'type' => 'core/button'],
+        ]],
+    ]);
+});
+
 it('leaves out line breaks at the start and end of paragraphs, and empty paragraphs at the start and end of rich text', function () {
     actingAs(new User);
 
@@ -267,6 +291,31 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['color' => 'red']]],
         'blocks.0.attrs',
         'The attributes are invalid: Additional properties not allowed: color',
+    ],
+    'style that is not an object' => [
+        [['id' => 'h', 'type' => 'core/heading', 'style' => ['accent']]],
+        'blocks.0.style',
+        'The style must be an object.',
+    ],
+    'design option the block type does not support' => [
+        [['id' => 'h', 'type' => 'core/heading', 'style' => ['color' => ['background' => 'accent']]]],
+        'blocks.0.style',
+        'The style is invalid: Additional properties not allowed: background at #->properties:color',
+    ],
+    'design options of a block type that has none' => [
+        [['id' => 's', 'type' => 'core/spacer', 'style' => ['color' => ['text' => 'accent']]]],
+        'blocks.0.style',
+        'The style is invalid: Additional properties not allowed: color',
+    ],
+    'colour that is neither a palette colour nor #rrggbb or #rrggbbaa' => [
+        [['id' => 'h', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'red; } body { display: none']]]],
+        'blocks.0.style',
+        'The style is invalid: "red; } body { display: none" does not match to ^(text|background|accent|muted|#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?)$ at #->properties:color->properties:text',
+    ],
+    'padding that is not a size of the spacing scale' => [
+        [['id' => 'g', 'type' => 'core/group', 'style' => ['spacing' => ['padding' => ['top' => '10px']]], 'children' => []]],
+        'blocks.0.style',
+        'The style is invalid: Enum failed, enum: ["s","m","l","xl"], data: "10px" at #->properties:spacing->properties:padding->properties:top',
     ],
 ]);
 

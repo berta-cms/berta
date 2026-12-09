@@ -28,7 +28,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Store } from '@ngxs/store';
 import { nanoid } from 'nanoid';
@@ -42,9 +42,10 @@ import { SiteSectionsState } from '../sites/sections/sections-state/site-section
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { FileUploadService } from '../sites/shared/file-upload.service';
 import { BlockSelectionService } from './block-selection.service';
-import { BlockPlace, findBlock } from './block-tree';
+import { BlockPlace, findBlock, updateBlockStyle } from './block-tree';
 import { addButtonX, gapAt } from './block-gap';
 import { canHold } from './block-rules';
+import { blockStylesCss } from './block-style';
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
@@ -589,9 +590,10 @@ const TOOLBAR_GAP = 6;
     </ng-template>
 
     <!-- Adds a block at the end of the section (parentId null), the only way to add one to an empty section, or into
-         an empty column or group. Its clicks don't reach the site, where a click selects the block under it. -->
+         an empty column or group. A click on the + doesn't reach the site, where a click selects the block under it;
+         a click around the + selects the empty column or group. -->
     <ng-template #appender let-parentId="parentId">
-      <div class="bb-appender" (click)="$event.stopPropagation()">
+      <div class="bb-appender">
         <button
           type="button"
           class="bb-appender-add"
@@ -599,7 +601,10 @@ const TOOLBAR_GAP = 6;
           aria-label="Add block"
           aria-haspopup="dialog"
           [attr.aria-expanded]="isAppenderOpen(parentId)"
-          (click)="openAppender(parentId, $any($event.currentTarget))"
+          (click)="
+            $event.stopPropagation();
+            openAppender(parentId, $any($event.currentTarget))
+          "
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path
@@ -1373,6 +1378,8 @@ export class BlockCanvasComponent implements OnInit {
   private shownSection: { site: string; section: string } | null = null;
   /** The blocks the canvas shows, by id */
   private shownBlocks = new Map<string, PlacedBlockView>();
+  /** The style sheet of the blocks' design options, after the template's styles, as on the site */
+  private blockStyleSheet = document.createElement('style');
 
   private listInjectors = new WeakMap<CdkDropList, Injector>();
   private toolbarInjectors = new WeakMap<CdkDrag, Injector>();
@@ -1455,6 +1462,13 @@ export class BlockCanvasComponent implements OnInit {
   private textEditing: TextEditing | null = null;
 
   constructor() {
+    // After the template's style sheets, which the first render puts in place, so a block's design options come
+    // last, as on the site
+    afterNextRender({
+      write: () =>
+        this.host.nativeElement.shadowRoot?.appendChild(this.blockStyleSheet),
+    });
+
     // The frame and toolbar follow the selected block when the blocks change or move…
     afterEveryRender({ read: () => this.updateSelection() });
 
@@ -1561,28 +1575,58 @@ export class BlockCanvasComponent implements OnInit {
           state.sectionBlocks,
       ),
       styleUrls$,
+      this.store.select(
+        (state: { blockTypes: BlockTypesStateModel }) => state.blockTypes,
+      ),
+      toObservable(this.blockSelection.stylePreview, {
+        injector: this.injector,
+      }),
     ]).pipe(
-      map(([site, section, currentSite, sectionBlocks, styleUrls]) => {
-        const blocks = section && sectionBlocks[site]?.[section];
-
-        if (!blocks || !currentSite) {
-          return null;
-        }
-
-        const views = toBlockViews(blocks.blocks, currentSite.mediaUrl);
-
-        this.shownBlocks = placeBlockViews(views);
-
-        return {
+      map(
+        ([
           site,
           section,
+          currentSite,
+          sectionBlocks,
           styleUrls,
-          canUndo: blocks.undo.length > 0,
-          canRedo: blocks.redo.length > 0,
-          blocks: views,
-          listIds: [null, ...listBlockIds(views)].map((id) => this.listId(id)),
-        };
-      }),
+          types,
+          preview,
+        ]) => {
+          const blocks = section && sectionBlocks[site]?.[section];
+
+          if (!blocks || !currentSite) {
+            this.blockStyleSheet.textContent = '';
+            return null;
+          }
+
+          // The blocks with a change of a block's style the block inspector shows before it's made
+          const shown =
+            preview && preview.site === site && preview.section === section
+              ? updateBlockStyle(
+                  blocks.blocks,
+                  preview.blockId,
+                  preview.changes,
+                )
+              : blocks.blocks;
+          const views = toBlockViews(shown, currentSite.mediaUrl);
+
+          this.blockStyleSheet.textContent = blockStylesCss(shown, types);
+
+          this.shownBlocks = placeBlockViews(views);
+
+          return {
+            site,
+            section,
+            styleUrls,
+            canUndo: blocks.undo.length > 0,
+            canRedo: blocks.redo.length > 0,
+            blocks: views,
+            listIds: [null, ...listBlockIds(views)].map((id) =>
+              this.listId(id),
+            ),
+          };
+        },
+      ),
     );
   }
 
@@ -2533,10 +2577,6 @@ export class BlockCanvasComponent implements OnInit {
     return injector;
   }
 
-  /**
-   * The template's styles, and the site's design settings as CSS custom properties. The design is read fresh each
-   * time the site or template changes, past the browser's cache.
-   */
   /**
    * The player of a video, trusted as toBlockVideo builds it from the video's id only. Each address is trusted once,
    * so the player isn't loaded again at every change detection.

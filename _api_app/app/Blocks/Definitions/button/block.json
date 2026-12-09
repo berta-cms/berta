@@ -28,5 +28,9 @@
         ]
       }
     }
-  }
+  },
+  "supports": {
+    "color": { "text": true, "background": true }
+  },
+  "selectors": { "color": ".bb-button-link" }
 }

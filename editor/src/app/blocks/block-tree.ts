@@ -1,5 +1,10 @@
 import { nanoid } from 'nanoid';
 
+import {
+  BlockStyleChange,
+  blockStyleOption,
+  withBlockStyleOptions,
+} from './block-style';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 /**
@@ -69,6 +74,33 @@ export function updateBlockAttrs(
       ),
     ),
   }));
+}
+
+/**
+ * The blocks with design options of one block set, as ['color', 'text'], or removed for null. The blocks are
+ * returned unchanged when the block isn't there or already has these values.
+ */
+export function updateBlockStyle(
+  blocks: Block[],
+  blockId: string,
+  changes: BlockStyleChange[],
+): Block[] {
+  const block = findBlock(blocks, blockId);
+
+  if (
+    !block ||
+    changes.every(
+      ({ option, value }) => blockStyleOption(block.style, option) === value,
+    )
+  ) {
+    return blocks;
+  }
+
+  return updateBlock(blocks, blockId, ({ style, ...found }) => {
+    const changed = withBlockStyleOptions(style, changes);
+
+    return changed ? { ...found, style: changed } : found;
+  });
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   moveBlock,
   removeBlock,
   updateBlockAttrs,
+  updateBlockStyle,
 } from './block-tree';
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
@@ -111,6 +112,82 @@ describe('moveBlock', () => {
 
     expect(moveBlock(blocks, 'missing', null, null)).toBe(blocks);
     expect(moveBlock(blocks, 'h', 'missing', null)).toBe(blocks);
+  });
+});
+
+describe('updateBlockStyle', () => {
+  it('sets design options of a block inside a group, keeping its other options', () => {
+    const blocks: Block[] = [
+      {
+        id: 'g',
+        type: 'core/group',
+        children: [
+          {
+            id: 'h',
+            type: 'core/heading',
+            style: { color: { text: 'muted' } },
+          },
+        ],
+      },
+    ];
+
+    expect(
+      updateBlockStyle(blocks, 'h', [
+        { option: ['spacing', 'padding', 'top'], value: 'l' },
+        { option: ['spacing', 'padding', 'bottom'], value: 'l' },
+      ]),
+    ).toEqual([
+      {
+        id: 'g',
+        type: 'core/group',
+        children: [
+          {
+            id: 'h',
+            type: 'core/heading',
+            style: {
+              color: { text: 'muted' },
+              spacing: { padding: { top: 'l', bottom: 'l' } },
+            },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('leaves out the style when its last option is removed', () => {
+    expect(
+      updateBlockStyle(
+        [
+          {
+            id: 'h',
+            type: 'core/heading',
+            style: { color: { text: 'muted' } },
+          },
+        ],
+        'h',
+        [{ option: ['color', 'text'], value: null }],
+      ),
+    ).toEqual([{ id: 'h', type: 'core/heading' }]);
+  });
+
+  it('returns the blocks unchanged when the block has the value already, or is not there', () => {
+    const blocks: Block[] = [
+      { id: 'h', type: 'core/heading', style: { color: { text: 'muted' } } },
+    ];
+
+    const change = (option: string[], value: string | null) => [
+      { option, value },
+    ];
+
+    expect(
+      updateBlockStyle(blocks, 'h', change(['color', 'text'], 'muted')),
+    ).toBe(blocks);
+    expect(updateBlockStyle(blocks, 'h', change(['color', 'link'], null))).toBe(
+      blocks,
+    );
+    expect(
+      updateBlockStyle(blocks, 'x', change(['color', 'text'], 'accent')),
+    ).toBe(blocks);
   });
 });
 

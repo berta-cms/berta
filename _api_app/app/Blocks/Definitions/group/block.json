@@ -24,5 +24,9 @@
     "core/video",
     "core/separator",
     "core/spacer"
-  ]
+  ],
+  "supports": {
+    "color": { "text": true, "background": true, "link": true },
+    "spacing": { "padding": true }
+  }
 }
