@@ -35,5 +35,9 @@
         ]
       }
     }
-  }
+  },
+  "supports": {
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "selectors": { "border": "img" }
 }

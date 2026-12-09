@@ -12,41 +12,20 @@ if ($lastMod = $berta->settings->get('berta', 'lastUpdated')) {
 }
 header('Content-Type: text/css');
 
-// The design settings as CSS custom properties: style.css reads them, so this file holds no layout rules.
-// A block's design options name the palette colours: a block re-sets the colour properties for the blocks inside
-// it, and the palette stays as it is.
-$properties = [
-    '--bb-palette-text' => $s->get('colors', 'text'),
-    '--bb-palette-background' => $s->get('colors', 'background'),
-    '--bb-palette-accent' => $s->get('colors', 'accent'),
-    '--bb-palette-muted' => $s->get('colors', 'muted'),
+// The design settings as the CSS custom properties their `css` names in template.conf.php: style.css reads them, so
+// this file holds no layout rules. A block's design options name the palette colours: a block re-sets the colour
+// properties for the blocks inside it, and the palette stays as it is.
+$properties = [];
 
-    '--bb-color-text' => $s->get('colors', 'text'),
-    '--bb-color-background' => $s->get('colors', 'background'),
-    '--bb-color-accent' => $s->get('colors', 'accent'),
-    '--bb-color-muted' => $s->get('colors', 'muted'),
-
-    '--bb-font-body' => $s->getFont('generalFontSettings'),
-    '--bb-font-size' => $s->get('generalFontSettings', 'fontSize'),
-    '--bb-line-height' => $s->get('generalFontSettings', 'lineHeight'),
-
-    '--bb-font-heading' => $s->getFont('headingFontSettings'),
-    '--bb-font-weight-heading' => $s->get('headingFontSettings', 'fontWeight'),
-    '--bb-line-height-heading' => $s->get('headingFontSettings', 'lineHeight'),
-
-    '--bb-color-link' => $s->get('links', 'color'),
-    '--bb-color-link-hover' => $s->get('links', 'colorHover'),
-    '--bb-link-decoration' => $s->get('links', 'textDecoration'),
-
-    '--bb-space-s' => $s->get('spacing', 'small'),
-    '--bb-space-m' => $s->get('spacing', 'medium'),
-    '--bb-space-l' => $s->get('spacing', 'large'),
-    '--bb-space-xl' => $s->get('spacing', 'extraLarge'),
-
-    '--bb-content-width' => $s->get('pageLayout', 'contentWidth'),
-    '--bb-wide-width' => $s->get('pageLayout', 'wideWidth'),
-    '--bb-side-padding' => $s->get('pageLayout', 'sidePadding'),
-];
+foreach ($s->settingsDefinition as $group => $settings) {
+    foreach ($settings as $slug => $setting) {
+        foreach ($setting['css'] ?? [] as $rule) {
+            $properties[$rule['property']] = in_array($slug, ['fontFamily', 'googleFont'], true)
+                ? $s->getFont($group)
+                : $s->get($group, $slug);
+        }
+    }
+}
 
 echo ".bb-site {\n";
 foreach ($properties as $property => $value) {

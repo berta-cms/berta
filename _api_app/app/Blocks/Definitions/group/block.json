@@ -27,6 +27,8 @@
   ],
   "supports": {
     "color": { "text": true, "background": true, "link": true },
-    "spacing": { "padding": true }
-  }
+    "spacing": { "padding": true, "blockGap": true },
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "layout": "flow"
 }

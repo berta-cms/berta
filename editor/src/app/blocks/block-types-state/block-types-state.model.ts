@@ -24,8 +24,10 @@ export interface BlockType {
   parent?: string[];
   /** The design options a block of the type has */
   supports?: BlockSupports;
-  /** The element inside the block a design option applies to, by option, when not the block itself */
-  selectors?: { [option: string]: string };
+  /** The element inside the block a part of its style applies to, by part, when not the block itself */
+  selectors?: { [part: string]: string };
+  /** How a block that holds blocks lays them out: one under the other or side by side */
+  layout?: 'flow' | 'flex';
 }
 
 /**

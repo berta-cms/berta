@@ -21,6 +21,9 @@ class BlockRenderService
 
     private const ALIGNMENTS = ['wide', 'full'];
 
+    /** A video's aspect ratios other than the 16:9 it has by default */
+    private const RATIOS = ['4-3', '1-1', '9-16', '21-9'];
+
     public function __construct(private BlockRegistry $registry = new BlockRegistry) {}
 
     /**
@@ -91,6 +94,10 @@ class BlockRenderService
 
         if (in_array($attrs['align'] ?? null, self::ALIGNMENTS, true)) {
             $classes[] = "bb-align-{$attrs['align']}";
+        }
+
+        if (in_array($attrs['ratio'] ?? null, self::RATIOS, true)) {
+            $classes[] = "bb-ratio-{$attrs['ratio']}";
         }
 
         $styleClass = BlockStyle::className($block);

@@ -5,15 +5,17 @@ namespace App\Blocks;
 /**
  * A block's design options: its `style`, next to its attributes. A block type offers the options its `supports` names,
  * as `{"color": {"text": true}, "spacing": {"padding": true}}`. A style keeps names from the site's design (a palette
- * colour, as `accent`, or a size of the spacing scale, as `l`), so a change of the design changes the block too; only a
+ * colour, as `accent`, or a size of a design scale, as `l`), so a change of the design changes the block too; only a
  * colour can be a value of its own, as `#1f5eff`.
  *
  * The site shows the styles of a section's blocks as one style sheet, a rule for each styled block, which has the class
- * `bb-s-<id>`. A colour sets the colour tokens too, so the blocks inside a block take its colours. The editor's canvas
- * builds the same rules (block-style.ts); shared fixtures keep the two equal.
+ * `bb-s-<id>`. A colour sets the colour tokens too, so the blocks inside a block take its colours. The space between
+ * the blocks inside a block depends on how its type lays them out, its definition's `layout`: one under the other
+ * (`flow`), with a margin above each but the first, or side by side (`flex`), with a gap. The editor's canvas builds
+ * the same rules (block-style.ts); shared fixtures keep the two equal.
  *
- * @phpstan-type Style array{color?: array{text?: string, background?: string, link?: string}, spacing?: array{padding?: array{top?: string, right?: string, bottom?: string, left?: string}}}
- * @phpstan-type Supports array{color?: array{text?: bool, background?: bool, link?: bool}, spacing?: array{padding?: bool}}
+ * @phpstan-type Style array<string, array<string, mixed>>
+ * @phpstan-type Supports array<string, array<string, bool>>
  */
 class BlockStyle
 {
@@ -23,9 +25,25 @@ class BlockStyle
     /** The sizes of the site's spacing scale */
     public const SPACING_SIZES = ['s', 'm', 'l', 'xl'];
 
-    public const COLORS = ['text', 'background', 'link'];
-
     public const SIDES = ['top', 'right', 'bottom', 'left'];
+
+    /**
+     * The design options by group, as a block type's `supports` names them, with the values each takes: a list of
+     * names, a colour (`color`) or a size of the spacing scale for each side (`sides`)
+     */
+    public const OPTIONS = [
+        'color' => ['text' => 'color', 'background' => 'color', 'link' => 'color'],
+        'spacing' => ['padding' => 'sides', 'blockGap' => ['none', 's', 'm', 'l', 'xl']],
+        'typography' => ['fontSize' => ['s', 'm', 'l', 'xl'], 'textAlign' => ['left', 'center', 'right']],
+        'border' => ['width' => ['thin', 'medium', 'thick'], 'color' => 'color', 'radius' => ['none', 's', 'm', 'l', 'full']],
+        'layout' => ['verticalAlignment' => ['top', 'center', 'bottom']],
+    ];
+
+    private const BORDER_WIDTHS = ['thin' => '1px', 'medium' => '2px', 'thick' => '4px'];
+
+    private const RADII = ['none' => '0', 's' => 'var(--bb-radius-s)', 'm' => 'var(--bb-radius-m)', 'l' => 'var(--bb-radius-l)', 'full' => '9999px'];
+
+    private const VERTICAL_ALIGNMENTS = ['top' => 'start', 'center' => 'center', 'bottom' => 'end'];
 
     /** A colour of a block's own, #rrggbb, or #rrggbbaa with its opacity */
     private const COLOR_PATTERN = '/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/';
@@ -41,21 +59,26 @@ class BlockStyle
      */
     public static function schema(array $supports): array
     {
-        $colors = array_filter(
-            array_fill_keys(self::COLORS, ['type' => 'string', 'pattern' => '^(' . implode('|', self::PALETTE) . '|#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?)$']),
-            fn (string $color) => ($supports['color'][$color] ?? false) === true,
-            ARRAY_FILTER_USE_KEY,
-        );
         $properties = [];
 
-        if ($colors !== []) {
-            $properties['color'] = self::objectSchema($colors);
-        }
+        foreach (self::OPTIONS as $group => $options) {
+            $groupProperties = [];
 
-        if (($supports['spacing']['padding'] ?? false) === true) {
-            $properties['spacing'] = self::objectSchema([
-                'padding' => self::objectSchema(array_fill_keys(self::SIDES, ['enum' => self::SPACING_SIZES])),
-            ]);
+            foreach ($options as $option => $values) {
+                if (($supports[$group][$option] ?? false) !== true) {
+                    continue;
+                }
+
+                $groupProperties[$option] = match ($values) {
+                    'color' => ['type' => 'string', 'pattern' => '^(' . implode('|', self::PALETTE) . '|#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?)$'],
+                    'sides' => self::objectSchema(array_fill_keys(self::SIDES, ['enum' => self::SPACING_SIZES])),
+                    default => ['enum' => $values],
+                };
+            }
+
+            if ($groupProperties !== []) {
+                $properties[$group] = self::objectSchema($groupProperties);
+            }
         }
 
         return self::objectSchema($properties);
@@ -85,20 +108,26 @@ class BlockStyle
     }
 
     /**
-     * The CSS declarations of a style, by the option they belong to (`color`, `spacing`). Values that aren't valid
-     * are left out, as in a blocks file changed by hand.
+     * The CSS declarations of a style, by the part of the block they apply to: `color`, `spacing`, `blockGap` (the
+     * blocks inside it), `typography`, `border` and `layout`. The space between the blocks inside is a margin for
+     * a block that lays them out one under the other (`flow`), else a gap. Values that aren't valid are left out, as
+     * in a blocks file changed by hand.
      *
      * @return array<string, list<string>>
      */
-    public static function declarations(mixed $style): array
+    public static function declarations(mixed $style, ?string $layout = null): array
     {
-        $color = is_array($style) && is_array($style['color'] ?? null) ? $style['color'] : [];
-        $padding = is_array($style) && is_array($style['spacing']['padding'] ?? null) ? $style['spacing']['padding'] : [];
+        $value = fn (string $group, string $option): mixed => is_array($style) && is_array($style[$group] ?? null)
+            ? $style[$group][$option] ?? null
+            : null;
+        $named = fn (string $group, string $option): ?string => in_array($value($group, $option), self::OPTIONS[$group][$option], true)
+            ? $value($group, $option)
+            : null;
         $declarations = [];
 
-        $text = self::colorValue($color['text'] ?? null);
-        $background = self::colorValue($color['background'] ?? null);
-        $link = self::colorValue($color['link'] ?? null);
+        $text = self::colorValue($value('color', 'text'));
+        $background = self::colorValue($value('color', 'background'));
+        $link = self::colorValue($value('color', 'link'));
 
         if ($text !== null) {
             $declarations['color'][] = "--bb-color-text: {$text}";
@@ -115,10 +144,44 @@ class BlockStyle
             $declarations['color'][] = "--bb-color-link-hover: {$link}";
         }
 
+        $padding = $value('spacing', 'padding');
+
         foreach (self::SIDES as $side) {
-            if (in_array($padding[$side] ?? null, self::SPACING_SIZES, true)) {
-                $declarations['spacing'][] = "padding-{$side}: var(--bb-space-{$padding[$side]})";
+            $size = is_array($padding) ? $padding[$side] ?? null : null;
+
+            if (in_array($size, self::SPACING_SIZES, true)) {
+                $declarations['spacing'][] = "padding-{$side}: var(--bb-space-{$size})";
             }
+        }
+
+        if (($gap = $named('spacing', 'blockGap')) !== null) {
+            $space = $gap === 'none' ? '0' : "var(--bb-space-{$gap})";
+            $declarations['blockGap'][] = ($layout === 'flow' ? 'margin-block-start' : 'gap') . ": {$space}";
+        }
+
+        if (($fontSize = $named('typography', 'fontSize')) !== null) {
+            $declarations['typography'][] = "font-size: var(--bb-text-{$fontSize})";
+        }
+
+        if (($textAlign = $named('typography', 'textAlign')) !== null) {
+            $declarations['typography'][] = "text-align: {$textAlign}";
+        }
+
+        if (($width = $named('border', 'width')) !== null) {
+            $declarations['border'][] = 'border-style: solid';
+            $declarations['border'][] = 'border-width: ' . self::BORDER_WIDTHS[$width];
+        }
+
+        if (($borderColor = self::colorValue($value('border', 'color'))) !== null) {
+            $declarations['border'][] = "border-color: {$borderColor}";
+        }
+
+        if (($radius = $named('border', 'radius')) !== null) {
+            $declarations['border'][] = 'border-radius: ' . self::RADII[$radius];
+        }
+
+        if (($alignment = $named('layout', 'verticalAlignment')) !== null) {
+            $declarations['layout'][] = 'align-content: ' . self::VERTICAL_ALIGNMENTS[$alignment];
         }
 
         return $declarations;
@@ -126,8 +189,9 @@ class BlockStyle
 
     /**
      * The style sheet of blocks: a rule for each block with a style, the blocks inside other blocks too. A block type
-     * may apply an option to an element inside its block, as a button's colours to its link: the descendant selector
-     * is in its definition's `selectors`, by option.
+     * may apply a part of its style to an element inside its block, as a button's colours to its link: the descendant
+     * selector is in its definition's `selectors`, by part. The space between the blocks a block lays out one under the
+     * other is a margin of each block but the first.
      *
      * @param  list<array<string, mixed>>  $blocks
      */
@@ -140,8 +204,10 @@ class BlockStyle
             $definition = is_string($block['type'] ?? null) ? $registry->get($block['type']) : null;
 
             if (is_string($id) && preg_match(self::ID_PATTERN, $id)) {
-                foreach (self::declarations($block['style'] ?? null) as $option => $declarations) {
-                    $element = $definition['selectors'][$option] ?? null;
+                $layout = $definition['layout'] ?? null;
+
+                foreach (self::declarations($block['style'] ?? null, $layout) as $part => $declarations) {
+                    $element = $part === 'blockGap' && $layout === 'flow' ? '> * + *' : $definition['selectors'][$part] ?? null;
                     $selector = ".bb-site .bb-s-{$id}" . (is_string($element) ? " {$element}" : '');
                     $rules[] = "{$selector} { " . implode('; ', $declarations) . '; }';
                 }

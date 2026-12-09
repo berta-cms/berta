@@ -82,10 +82,12 @@ import { SiteSettingsState } from './sites/settings/site-settings.state';
         height: 100%;
       }
 
+      /* The page never scrolls: the preview and the block editor's panels scroll inside it */
       main {
         flex-grow: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0;
       }
 
       berta-header {
@@ -125,6 +127,7 @@ import { SiteSettingsState } from './sites/settings/site-settings.state';
         flex-grow: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0;
       }
 
       /* The block canvas, and the inspector of its selected block at its right */

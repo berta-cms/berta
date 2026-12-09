@@ -152,7 +152,7 @@ it('saves buttons with a web, email, phone or site link, spacers, videos and sep
             ['id' => 'v2', 'type' => 'core/video', 'attrs' => ['url' => 'not a video yet']],
             ['id' => 'hr2', 'type' => 'core/separator'],
         ]),
-        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'caption' => 'Film', 'align' => 'full']],
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'caption' => 'Film', 'align' => 'full', 'ratio' => '9-16']],
         ['id' => 'hr1', 'type' => 'core/separator', 'attrs' => ['align' => 'wide']],
     ];
     actingAs(new User);
@@ -184,20 +184,32 @@ it('saves the design options a block type supports, without their empty parts', 
     putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
         ['id' => 'g1', 'type' => 'core/group', 'style' => [
             'color' => ['text' => 'background', 'background' => '#1F5EFF', 'link' => 'accent'],
-            'spacing' => ['padding' => ['top' => 'xl', 'right' => 's', 'bottom' => 'xl', 'left' => 's']],
+            'spacing' => ['padding' => ['top' => 'xl', 'right' => 's', 'bottom' => 'xl', 'left' => 's'], 'blockGap' => 'none'],
+            'border' => ['width' => 'thin', 'color' => '#00000080', 'radius' => 'full'],
         ], 'children' => [
-            ['id' => 'h1', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'muted'], 'spacing' => []]],
-            ['id' => 'b1', 'type' => 'core/button', 'style' => ['color' => []]],
+            ['id' => 'h1', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'muted'], 'spacing' => [], 'typography' => ['textAlign' => 'center']]],
+            ['id' => 't1', 'type' => 'core/text', 'style' => ['typography' => ['fontSize' => 'xl', 'textAlign' => 'right']]],
+            ['id' => 'b1', 'type' => 'core/button', 'style' => ['color' => [], 'border' => ['radius' => 'none']]],
+            ['id' => 'i1', 'type' => 'core/image', 'style' => ['border' => ['width' => 'thick']]],
+        ]],
+        ['id' => 'cols', 'type' => 'core/columns', 'style' => ['spacing' => ['blockGap' => 'xl']], 'children' => [
+            ['id' => 'c1', 'type' => 'core/column', 'style' => ['layout' => ['verticalAlignment' => 'center']], 'children' => []],
         ]],
     ]])->assertOk();
 
     expect(savedBlocks('', 'works')['blocks'])->toBe([
         ['id' => 'g1', 'type' => 'core/group', 'style' => [
             'color' => ['text' => 'background', 'background' => '#1F5EFF', 'link' => 'accent'],
-            'spacing' => ['padding' => ['top' => 'xl', 'right' => 's', 'bottom' => 'xl', 'left' => 's']],
+            'spacing' => ['padding' => ['top' => 'xl', 'right' => 's', 'bottom' => 'xl', 'left' => 's'], 'blockGap' => 'none'],
+            'border' => ['width' => 'thin', 'color' => '#00000080', 'radius' => 'full'],
         ], 'children' => [
-            ['id' => 'h1', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'muted']]],
-            ['id' => 'b1', 'type' => 'core/button'],
+            ['id' => 'h1', 'type' => 'core/heading', 'style' => ['color' => ['text' => 'muted'], 'typography' => ['textAlign' => 'center']]],
+            ['id' => 't1', 'type' => 'core/text', 'style' => ['typography' => ['fontSize' => 'xl', 'textAlign' => 'right']]],
+            ['id' => 'b1', 'type' => 'core/button', 'style' => ['border' => ['radius' => 'none']]],
+            ['id' => 'i1', 'type' => 'core/image', 'style' => ['border' => ['width' => 'thick']]],
+        ]],
+        ['id' => 'cols', 'type' => 'core/columns', 'style' => ['spacing' => ['blockGap' => 'xl']], 'children' => [
+            ['id' => 'c1', 'type' => 'core/column', 'style' => ['layout' => ['verticalAlignment' => 'center']], 'children' => []],
         ]],
     ]);
 });
@@ -287,6 +299,11 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         'blocks.0.attrs',
         'A link must be a web, email or phone address, or start with / or #.',
     ],
+    'video aspect ratio that is not one of its ratios' => [
+        [['id' => 'v', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'ratio' => '16-10']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["4-3","1-1","9-16","21-9"], data: "16-10" at #->properties:ratio',
+    ],
     'unknown attribute' => [
         [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['color' => 'red']]],
         'blocks.0.attrs',
@@ -316,6 +333,26 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'g', 'type' => 'core/group', 'style' => ['spacing' => ['padding' => ['top' => '10px']]], 'children' => []]],
         'blocks.0.style',
         'The style is invalid: Enum failed, enum: ["s","m","l","xl"], data: "10px" at #->properties:spacing->properties:padding->properties:top',
+    ],
+    'font size that is not a size of the font size scale' => [
+        [['id' => 't', 'type' => 'core/text', 'style' => ['typography' => ['fontSize' => '20px']]]],
+        'blocks.0.style',
+        'The style is invalid: Enum failed, enum: ["s","m","l","xl"], data: "20px" at #->properties:typography->properties:fontSize',
+    ],
+    'font size of a heading, whose size is its level\'s' => [
+        [['id' => 'h', 'type' => 'core/heading', 'style' => ['typography' => ['fontSize' => 'l']]]],
+        'blocks.0.style',
+        'The style is invalid: Additional properties not allowed: fontSize at #->properties:typography',
+    ],
+    'border option a block type does not support' => [
+        [['id' => 'b', 'type' => 'core/button', 'style' => ['border' => ['width' => 'thin']]]],
+        'blocks.0.style',
+        'The style is invalid: Additional properties not allowed: width at #->properties:border',
+    ],
+    'border colour that is neither a palette colour nor #rrggbb or #rrggbbaa' => [
+        [['id' => 'i', 'type' => 'core/image', 'style' => ['border' => ['color' => 'red']]]],
+        'blocks.0.style',
+        'The style is invalid: "red" does not match to ^(text|background|accent|muted|#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?)$ at #->properties:border->properties:color',
     ],
 ]);
 

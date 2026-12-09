@@ -19,6 +19,7 @@
   "allowedBlocks": ["core/column"],
   "supports": {
     "color": { "text": true, "background": true, "link": true },
-    "spacing": { "padding": true }
-  }
+    "spacing": { "padding": true, "blockGap": true }
+  },
+  "layout": "flex"
 }

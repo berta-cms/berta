@@ -22,6 +22,7 @@
     }
   },
   "supports": {
-    "color": { "text": true }
+    "color": { "text": true },
+    "typography": { "textAlign": true }
   }
 }

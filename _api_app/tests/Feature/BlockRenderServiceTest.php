@@ -225,6 +225,18 @@ it('renders a video with its caption as its title, and its alignment', function 
         ->toContain('<figcaption>A &quot;film&quot;</figcaption>');
 });
 
+it('renders a video in its aspect ratio, and in 16:9 for an unknown ratio', function (string $ratio, string $classes) {
+    $html = renderBlocks([
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'ratio' => $ratio]],
+    ]);
+
+    expect($html)->toContain("<figure class=\"{$classes}\">");
+})->with([
+    'vertical' => ['9-16', 'bb bb-video bb-ratio-9-16'],
+    'classic' => ['4-3', 'bb bb-video bb-ratio-4-3'],
+    'unknown, as in a file changed by hand' => ['16-10', 'bb bb-video'],
+]);
+
 it('renders a separator as a line of its width', function (array $attrs, string $classes) {
     expect(trim(renderBlocks([['id' => 's1', 'type' => 'core/separator', 'attrs' => $attrs]])))->toBe("<hr class=\"{$classes}\">");
 })->with([
@@ -236,7 +248,7 @@ it('renders a separator as a line of its width', function (array $attrs, string 
 /**
  * The cases the editor's tests check too (block-style.spec.ts), so the canvas shows the blocks' design options as the site
  *
- * @return array{selectors: array<string, array<string, string>>, cases: list<array{title: string, blocks: list<array<string, mixed>>, css: string}>}
+ * @return array{types: array<string, array{selectors?: array<string, string>, layout?: string}>, cases: list<array{title: string, blocks: list<array<string, mixed>>, css: string}>}
  */
 function blockStyleFixtures(): array
 {
@@ -255,13 +267,14 @@ it('renders the style sheet of the blocks\' design options as the editor does', 
     expect((new BlockRenderService)->renderStyles($blocks))->toBe($css);
 })->with('block style fixtures');
 
-it('applies the design options to the elements the block types name, as the editor does', function () {
-    $selectors = array_filter(array_map(
-        fn (array $definition) => $definition['selectors'] ?? null,
+it('applies the design options to the elements the block types name, and lays out blocks, as the editor does', function () {
+    $types = array_filter(array_map(
+        fn (array $definition) => array_intersect_key($definition, ['selectors' => true, 'layout' => true]),
         (new BlockRegistry)->all(),
     ));
+    ksort($types);
 
-    expect($selectors)->toBe(blockStyleFixtures()['selectors']);
+    expect($types)->toBe(blockStyleFixtures()['types']);
 });
 
 it('gives a block with design options the class its style rule names', function () {

@@ -9,6 +9,8 @@ import { Block } from './section-blocks-state/section-blocks-state.model';
 export const BLOCK_MEDIA_FOLDER = '~blocks';
 
 const ALIGNMENTS = ['wide', 'full'];
+/** A video's aspect ratios other than the 16:9 it has by default */
+const RATIOS = ['4-3', '1-1', '9-16', '21-9'];
 const SIZES = ['s', 'm', 'l', 'xl'];
 
 /**
@@ -88,6 +90,10 @@ function toBlockView(block: Block, mediaUrl: string): BlockView | null {
 
   if (ALIGNMENTS.includes(attrs['align'] as string)) {
     classes.push(`bb-align-${attrs['align']}`);
+  }
+
+  if (RATIOS.includes(attrs['ratio'] as string)) {
+    classes.push(`bb-ratio-${attrs['ratio']}`);
   }
 
   const styleClass = blockStyleClass(block);

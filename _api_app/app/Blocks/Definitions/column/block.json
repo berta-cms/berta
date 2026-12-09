@@ -15,6 +15,7 @@
   ],
   "supports": {
     "color": { "background": true },
-    "spacing": { "padding": true }
+    "spacing": { "padding": true },
+    "layout": { "verticalAlignment": true }
   }
 }

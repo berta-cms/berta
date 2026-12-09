@@ -1,3 +1,5 @@
+@use 'breakpoints';
+
 // Every style of the template sits inside .bb-site, so the editor canvas can show the same page without
 // the editor's own styles reaching it. The custom properties come from style.css.php.
 
@@ -42,6 +44,30 @@ body {
     font-family: var(--bb-font-heading);
     font-weight: var(--bb-font-weight-heading);
     line-height: var(--bb-line-height-heading);
+  }
+
+  // The sizes text shows at: the font sizes of the design settings, and on small screens the large ones at 75%,
+  // though not smaller than body text. The site's children take them, as .bb-site can't query its own width.
+  > * {
+    @each $name in s, m, l, xl, h1, h2, h3, h4, h5, h6 {
+      --bb-text-#{$name}: var(--bb-font-size-#{$name});
+    }
+
+    @include breakpoints.mobile {
+      @each $name in l, xl, h1, h2, h3, h4, h5, h6 {
+        --bb-text-#{$name}: min(
+          var(--bb-font-size-#{$name}),
+          max(var(--bb-font-size), calc(var(--bb-font-size-#{$name}) * 0.75))
+        );
+      }
+    }
+  }
+
+  // Each heading level has one size on the whole site, from the heading font settings, in heading blocks and in text
+  @each $level in 1, 2, 3, 4, 5, 6 {
+    h#{$level} {
+      font-size: var(--bb-text-h#{$level});
+    }
   }
 
   img {

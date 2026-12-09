@@ -8,11 +8,11 @@ import { BlockTypesStateModel } from './block-types-state/block-types-state.mode
 import { Block } from './section-blocks-state/section-blocks-state.model';
 
 describe('blockStylesCss', () => {
-  // The block types' selectors as the server's tests find them in the block definitions
+  // The block types' selectors and layouts as the server's tests find them in the block definitions
   const types = Object.fromEntries(
-    Object.entries(fixtures.selectors).map(([type, selectors]) => [
+    Object.entries(fixtures.types).map(([type, definition]) => [
       type,
-      { name: type, title: type, attributes: {}, selectors },
+      { name: type, title: type, attributes: {}, ...definition },
     ]),
   ) as BlockTypesStateModel;
 

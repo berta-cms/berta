@@ -7,12 +7,9 @@ import { SiteTemplatesState } from '../sites/template-settings/site-templates.st
 import { BlockPaletteColor } from './block-color-field.component';
 import {
   BLOCK_PALETTE,
-  BLOCK_SPACING_SIZES,
   BLOCK_STYLE_COLORS,
   BlockStyle,
   BlockStyleColor,
-  BlockStyleSide,
-  BlockSupports,
   blockStyleOption,
 } from './block-style';
 import {
@@ -23,6 +20,7 @@ import { toLinkAddress } from './block-link';
 import { findBlock } from './block-tree';
 import {
   BlockAttributeType,
+  BlockType,
   BlockTypesStateModel,
 } from './block-types-state/block-types-state.model';
 import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
@@ -47,6 +45,7 @@ interface InspectorField {
  * A colour of the inspected block
  */
 interface ColorField {
+  kind: 'color';
   block: SelectedBlock;
   option: string[];
   label: string;
@@ -54,20 +53,29 @@ interface ColorField {
 }
 
 /**
- * The padding of the inspected block on two opposite sides, set together
+ * A design option of the inspected block with names to choose from, as a font size. One field may set more than one
+ * option to the same value, as the padding at the top and the bottom.
  */
-interface PaddingField {
+interface SelectField {
+  kind: 'select';
   block: SelectedBlock;
-  sides: BlockStyleSide[];
+  options: string[][];
   config: SettingConfigModel;
   setting: SettingModel;
+}
+
+type DesignField = ColorField | SelectField;
+
+/** The design options of a group, as Typography, that the block type supports */
+interface DesignSection {
+  title: string;
+  fields: DesignField[];
 }
 
 interface Inspected {
   title: string;
   fields: InspectorField[];
-  colors: ColorField[];
-  paddings: PaddingField[];
+  design: DesignSection[];
 }
 
 type InspectorTab = 'settings' | 'design';
@@ -79,12 +87,11 @@ const COLOR_LABELS: { [color in BlockStyleColor]: string } = {
 };
 
 /** The sizes of the Spacing design settings, as they are titled there */
-const PADDING_VALUES = [
-  { title: 'None', value: '' },
-  ...BLOCK_SPACING_SIZES.map((size) => ({
-    title: { s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large' }[size],
-    value: size,
-  })),
+const SPACING_SIZES = [
+  { title: 'Small', value: 's' },
+  { title: 'Medium', value: 'm' },
+  { title: 'Large', value: 'l' },
+  { title: 'Extra large', value: 'xl' },
 ];
 
 /**
@@ -126,33 +133,36 @@ const PADDING_VALUES = [
         }
         @if (shownTab(inspected) === 'design') {
           <div class="settings" role="tabpanel">
-            <div>
-              @for (
-                field of inspected.colors;
-                track field.block.blockId + '/' + field.option.join('.')
-              ) {
-                <berta-block-color-field
-                  class="setting"
-                  [label]="field.label"
-                  [palette]="palette()"
-                  [value]="field.value"
-                  (change)="updateStyle(field.block, [field.option], $event)"
-                  (preview)="
-                    previewStyle(field.block, [field.option], $event)
-                  "
-                ></berta-block-color-field>
-              }
-              @for (
-                field of inspected.paddings;
-                track field.block.blockId + '/' + field.setting.slug
-              ) {
-                <berta-setting
-                  [setting]="field.setting"
-                  [config]="field.config"
-                  (update)="updatePadding(field, $event.value)"
-                ></berta-setting>
-              }
-            </div>
+            @for (section of inspected.design; track section.title) {
+              <div class="block-inspector-section">
+                <h4>{{ section.title }}</h4>
+                @for (
+                  field of section.fields;
+                  track field.block.blockId + '/' + fieldKey(field)
+                ) {
+                  @if (field.kind === 'color') {
+                    <berta-block-color-field
+                      class="setting"
+                      [label]="field.label"
+                      [palette]="palette()"
+                      [value]="field.value"
+                      (change)="
+                        updateStyle(field.block, [field.option], $event)
+                      "
+                      (preview)="
+                        previewStyle(field.block, [field.option], $event)
+                      "
+                    ></berta-block-color-field>
+                  } @else {
+                    <berta-setting
+                      [setting]="field.setting"
+                      [config]="field.config"
+                      (update)="updateSelect(field, $event.value)"
+                    ></berta-setting>
+                  }
+                }
+              </div>
+            }
           </div>
         } @else {
           <div class="settings">
@@ -224,6 +234,17 @@ const PADDING_VALUES = [
       .block-inspector-tabs button[aria-selected='true'] {
         border-bottom-color: currentColor;
       }
+
+      .block-inspector-section + .block-inspector-section {
+        border-top: 1px solid rgb(0 0 0 / 10%);
+      }
+
+      .block-inspector-section h4 {
+        margin: 0;
+        padding: 1em 20px 0;
+        font-size: inherit;
+        font-weight: bold;
+      }
     `,
   ],
 })
@@ -279,8 +300,7 @@ export class BlockInspectorComponent {
 
     return {
       title: type.title,
-      colors: colorFields(selected, type.supports, block.style),
-      paddings: paddingFields(selected, type.supports, block.style),
+      design: designSections(selected, type, block.style),
       fields: Object.entries(type.attributes).flatMap(([name, attribute]) =>
         attribute.setting
           ? [
@@ -301,7 +321,7 @@ export class BlockInspectorComponent {
   });
 
   hasDesign(inspected: Inspected): boolean {
-    return inspected.colors.length + inspected.paddings.length > 0;
+    return inspected.design.length > 0;
   }
 
   /** The Design tab for a block that has design options, if it's chosen; else the Settings tab */
@@ -333,10 +353,15 @@ export class BlockInspectorComponent {
     );
   }
 
-  updatePadding(field: PaddingField, value: unknown) {
+  fieldKey(field: DesignField): string {
+    return field.kind === 'color' ? field.option.join('.') : field.setting.slug;
+  }
+
+  /** The empty choice, as Default, removes the options */
+  updateSelect(field: SelectField, value: unknown) {
     this.updateStyle(
       field.block,
-      field.sides.map((side) => ['spacing', 'padding', side]),
+      field.options,
       typeof value === 'string' && value !== '' ? value : null,
     );
   }
@@ -373,60 +398,193 @@ function toFieldValue(value: unknown): string | number {
 }
 
 /**
- * The colours a block type supports. A block with only a text colour, as a heading or a separator, calls it its colour.
+ * The design options a block type supports, by group. A block with only a text colour, as a heading or a separator,
+ * calls it its colour. The space between the blocks inside a block is named for how it lays them out.
  */
-function colorFields(
+function designSections(
   block: SelectedBlock,
-  supports: BlockSupports | undefined,
+  type: BlockType,
   style: BlockStyle | undefined,
-): ColorField[] {
-  const colors = BLOCK_STYLE_COLORS.filter((color) => supports?.color?.[color]);
-
-  return colors.map((color) => {
-    const option = ['color', color];
-
-    return {
-      block,
-      option,
-      label:
-        colors.length === 1 && color === 'text' ? 'Color' : COLOR_LABELS[color],
-      value: blockStyleOption(style, option),
-    };
-  });
-}
-
-/**
- * The padding at the top and the bottom, and at the sides, of a block type that supports padding
- */
-function paddingFields(
-  block: SelectedBlock,
-  supports: BlockSupports | undefined,
-  style: BlockStyle | undefined,
-): PaddingField[] {
-  if (!supports?.spacing?.padding) {
-    return [];
-  }
-
-  const pairs: [string, string, BlockStyleSide[]][] = [
-    ['paddingBlock', 'Padding top and bottom', ['top', 'bottom']],
-    ['paddingInline', 'Padding left and right', ['left', 'right']],
-  ];
-
-  return pairs.map(([slug, title, sides]) => ({
+): DesignSection[] {
+  const supports = type.supports ?? {};
+  const colors = BLOCK_STYLE_COLORS.filter((color) => supports.color?.[color]);
+  const color = (option: string[], label: string): ColorField => ({
+    kind: 'color',
     block,
-    sides,
+    option,
+    label,
+    value: blockStyleOption(style, option),
+  });
+  const select = (
+    slug: string,
+    title: string,
+    options: string[][],
+    values: { title: string; value: string }[],
+  ): SelectField => ({
+    kind: 'select',
+    block,
+    options,
     config: {
       title,
       format: 'select',
-      values: PADDING_VALUES,
+      values,
       enabledOnUpdate: true,
     } as SettingConfigModel,
     setting: {
       slug,
       value:
-        sides
-          .map((side) => blockStyleOption(style, ['spacing', 'padding', side]))
+        options
+          .map((option) => blockStyleOption(style, option))
           .find((value) => value !== null) ?? '',
     },
-  }));
+  });
+  const sections: DesignSection[] = [
+    {
+      title: 'Color',
+      fields: colors.map((name) =>
+        color(
+          ['color', name],
+          colors.length === 1 && name === 'text' ? 'Color' : COLOR_LABELS[name],
+        ),
+      ),
+    },
+    {
+      title: 'Typography',
+      fields: [
+        ...(supports.typography?.fontSize
+          ? [
+              select(
+                'fontSize',
+                'Font size',
+                [['typography', 'fontSize']],
+                [
+                  { title: 'Default', value: '' },
+                  { title: 'Small', value: 's' },
+                  { title: 'Normal', value: 'm' },
+                  { title: 'Large', value: 'l' },
+                  { title: 'Extra large', value: 'xl' },
+                ],
+              ),
+            ]
+          : []),
+        ...(supports.typography?.textAlign
+          ? [
+              select(
+                'textAlign',
+                'Alignment',
+                [['typography', 'textAlign']],
+                [
+                  { title: 'Default', value: '' },
+                  { title: 'Left', value: 'left' },
+                  { title: 'Center', value: 'center' },
+                  { title: 'Right', value: 'right' },
+                ],
+              ),
+            ]
+          : []),
+      ],
+    },
+    {
+      title: 'Spacing',
+      fields: [
+        ...(supports.spacing?.padding
+          ? [
+              select(
+                'paddingBlock',
+                'Padding top and bottom',
+                [
+                  ['spacing', 'padding', 'top'],
+                  ['spacing', 'padding', 'bottom'],
+                ],
+                [{ title: 'None', value: '' }, ...SPACING_SIZES],
+              ),
+              select(
+                'paddingInline',
+                'Padding left and right',
+                [
+                  ['spacing', 'padding', 'left'],
+                  ['spacing', 'padding', 'right'],
+                ],
+                [{ title: 'None', value: '' }, ...SPACING_SIZES],
+              ),
+            ]
+          : []),
+        ...(supports.spacing?.blockGap
+          ? [
+              select(
+                'blockGap',
+                type.layout === 'flex'
+                  ? 'Space between columns'
+                  : 'Space between blocks',
+                [['spacing', 'blockGap']],
+                [
+                  { title: 'Default', value: '' },
+                  { title: 'None', value: 'none' },
+                  ...SPACING_SIZES,
+                ],
+              ),
+            ]
+          : []),
+      ],
+    },
+    {
+      title: 'Border',
+      fields: [
+        ...(supports.border?.width
+          ? [
+              select(
+                'borderWidth',
+                'Border width',
+                [['border', 'width']],
+                [
+                  { title: 'None', value: '' },
+                  { title: 'Thin', value: 'thin' },
+                  { title: 'Medium', value: 'medium' },
+                  { title: 'Thick', value: 'thick' },
+                ],
+              ),
+            ]
+          : []),
+        ...(supports.border?.color
+          ? [color(['border', 'color'], 'Border color')]
+          : []),
+        ...(supports.border?.radius
+          ? [
+              select(
+                'borderRadius',
+                'Corner radius',
+                [['border', 'radius']],
+                [
+                  { title: 'Default', value: '' },
+                  { title: 'None', value: 'none' },
+                  { title: 'Small', value: 's' },
+                  { title: 'Medium', value: 'm' },
+                  { title: 'Large', value: 'l' },
+                  { title: 'Round', value: 'full' },
+                ],
+              ),
+            ]
+          : []),
+      ],
+    },
+    {
+      title: 'Layout',
+      fields: supports.layout?.verticalAlignment
+        ? [
+            select(
+              'verticalAlignment',
+              'Vertical alignment',
+              [['layout', 'verticalAlignment']],
+              [
+                { title: 'Top', value: '' },
+                { title: 'Center', value: 'center' },
+                { title: 'Bottom', value: 'bottom' },
+              ],
+            ),
+          ]
+        : [],
+    },
+  ];
+
+  return sections.filter((section) => section.fields.length > 0);
 }

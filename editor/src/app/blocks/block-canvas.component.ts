@@ -31,6 +31,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Store } from '@ngxs/store';
+import * as WebFont from 'webfontloader';
 import { nanoid } from 'nanoid';
 import { Observable, combineLatest } from 'rxjs';
 import { distinctUntilChanged, filter, finalize, map } from 'rxjs/operators';
@@ -40,7 +41,14 @@ import { AppStateModel } from '../app-state/app-state.interface';
 import { SitesState } from '../sites/sites-state/sites.state';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
+import { SiteTemplateSettingsState } from '../sites/template-settings/site-template-settings.state';
+import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
+import {
+  SettingGroupConfigModel,
+  SettingsGroupModel,
+} from '../shared/interfaces';
 import { FileUploadService } from '../sites/shared/file-upload.service';
+import { blockDesignProperties, blockGoogleFonts } from './block-design';
 import { BlockSelectionService } from './block-selection.service';
 import { BlockPlace, findBlock, updateBlockStyle } from './block-tree';
 import { addButtonX, gapAt } from './block-gap';
@@ -954,8 +962,10 @@ const TOOLBAR_GAP = 6;
   `,
   styles: [
     `
+      /* Its own stacking context keeps the toolbars under the editor's sidebar and overlay */
       :host {
         position: relative;
+        isolation: isolate;
         display: block;
         flex-grow: 1;
         width: 100%;
@@ -1380,6 +1390,9 @@ export class BlockCanvasComponent implements OnInit {
   private shownBlocks = new Map<string, PlacedBlockView>();
   /** The style sheet of the blocks' design options, after the template's styles, as on the site */
   private blockStyleSheet = document.createElement('style');
+  /** The design settings as they are now, after the template's style sheets, which load them only with the canvas */
+  private designStyleSheet = new CSSStyleSheet();
+  private loadedGoogleFonts = new Set<string>();
 
   private listInjectors = new WeakMap<CdkDropList, Injector>();
   private toolbarInjectors = new WeakMap<CdkDrag, Injector>();
@@ -1463,10 +1476,20 @@ export class BlockCanvasComponent implements OnInit {
 
   constructor() {
     // After the template's style sheets, which the first render puts in place, so a block's design options come
-    // last, as on the site
+    // last, as on the site. A style sheet a shadow root adopts comes after its own: the design settings as they are
+    // now take the place of those style.css.php gave.
     afterNextRender({
-      write: () =>
-        this.host.nativeElement.shadowRoot?.appendChild(this.blockStyleSheet),
+      write: () => {
+        const shadowRoot = this.host.nativeElement.shadowRoot;
+
+        if (shadowRoot) {
+          shadowRoot.appendChild(this.blockStyleSheet);
+          shadowRoot.adoptedStyleSheets = [
+            ...shadowRoot.adoptedStyleSheets,
+            this.designStyleSheet,
+          ];
+        }
+      },
     });
 
     // The frame and toolbar follow the selected block when the blocks change or move…
@@ -1552,6 +1575,15 @@ export class BlockCanvasComponent implements OnInit {
         this.store.dispatch(new LoadSectionBlocksAction(site, section));
       });
 
+    combineLatest([
+      this.store.select(SiteTemplatesState.getCurrentTemplateConfig),
+      this.store.select(
+        SiteTemplateSettingsState.getCurrentSiteTemplateSettings,
+      ),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([config, settings]) => this.showDesign(config, settings));
+
     const styleUrls$ = combineLatest([
       site$,
       this.store.select(SiteSettingsState.getCurrentSiteTemplate),
@@ -1628,6 +1660,39 @@ export class BlockCanvasComponent implements OnInit {
         },
       ),
     );
+  }
+
+  /**
+   * Shows the design settings as soon as one changes. Google fonts load in the page, as fonts a shadow root loads
+   * don't show.
+   */
+  private showDesign(
+    config: { [group: string]: SettingGroupConfigModel } | undefined,
+    settings: SettingsGroupModel[] | undefined,
+  ) {
+    this.designStyleSheet.replaceSync('.bb-site {}');
+
+    const rule = this.designStyleSheet.cssRules[0] as CSSStyleRule;
+
+    for (const { property, value } of blockDesignProperties(config, settings)) {
+      rule.style.setProperty(property, value);
+    }
+
+    const fonts = blockGoogleFonts(settings).filter(
+      (font) => !this.loadedGoogleFonts.has(font),
+    );
+
+    if (fonts.length) {
+      fonts.forEach((font) => this.loadedGoogleFonts.add(font));
+      WebFont.load({
+        google: {
+          families: fonts.map(
+            (font) =>
+              `${font}:latin,latin-ext,cyrillic-ext,greek-ext,greek,vietnamese,cyrillic`,
+          ),
+        },
+      });
+    }
   }
 
   listId(parentId: string | null): string {

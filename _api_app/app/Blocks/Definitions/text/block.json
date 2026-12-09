@@ -5,6 +5,7 @@
     "text": { "type": "string", "format": "richtext", "maxLength": 100000, "default": "" }
   },
   "supports": {
-    "color": { "text": true, "link": true }
+    "color": { "text": true, "link": true },
+    "typography": { "fontSize": true, "textAlign": true }
   }
 }

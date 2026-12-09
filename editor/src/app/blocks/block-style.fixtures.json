@@ -1,6 +1,27 @@
 {
-  "selectors": {
-    "core/button": { "color": ".bb-button-link" }
+  "types": {
+    "core/button": {
+      "selectors": {
+        "color": ".bb-button-link",
+        "border": ".bb-button-link"
+      }
+    },
+    "core/columns": {
+      "layout": "flex"
+    },
+    "core/group": {
+      "layout": "flow"
+    },
+    "core/image": {
+      "selectors": {
+        "border": "img"
+      }
+    },
+    "core/video": {
+      "selectors": {
+        "border": "iframe"
+      }
+    }
   },
   "cases": [
     {
@@ -11,7 +32,11 @@
           "type": "core/group",
           "style": {
             "spacing": {
-              "padding": { "left": "m", "top": "xl", "bottom": "l" }
+              "padding": {
+                "left": "m",
+                "top": "xl",
+                "bottom": "l"
+              }
             },
             "color": {
               "link": "accent",
@@ -23,7 +48,11 @@
             {
               "id": "h1",
               "type": "core/heading",
-              "style": { "color": { "text": "muted" } }
+              "style": {
+                "color": {
+                  "text": "muted"
+                }
+              }
             }
           ]
         }
@@ -36,7 +65,12 @@
         {
           "id": "b1",
           "type": "core/button",
-          "style": { "color": { "text": "#FFFFFF", "background": "#1F5EFF80" } }
+          "style": {
+            "color": {
+              "text": "#FFFFFF",
+              "background": "#1F5EFF80"
+            }
+          }
         }
       ],
       "css": ".bb-site .bb-s-b1 .bb-button-link { --bb-color-text: #ffffff; color: #ffffff; --bb-color-background: #1f5eff80; background-color: #1f5eff80; }"
@@ -51,14 +85,132 @@
             {
               "id": "c1",
               "type": "core/column",
-              "style": { "color": { "background": "accent" } },
+              "style": {
+                "color": {
+                  "background": "accent"
+                }
+              },
               "children": []
             },
-            { "id": "c2", "type": "core/column", "children": [] }
+            {
+              "id": "c2",
+              "type": "core/column",
+              "children": []
+            }
           ]
         }
       ],
       "css": ".bb-site .bb-s-c1 { --bb-color-background: var(--bb-palette-accent); background-color: var(--bb-palette-accent); }"
+    },
+    {
+      "title": "space between the blocks of a group, as their margins, and its border",
+      "blocks": [
+        {
+          "id": "g1",
+          "type": "core/group",
+          "style": {
+            "spacing": {
+              "blockGap": "l"
+            },
+            "border": {
+              "width": "thin",
+              "color": "accent",
+              "radius": "m"
+            }
+          },
+          "children": [
+            {
+              "id": "g2",
+              "type": "core/group",
+              "style": {
+                "spacing": {
+                  "blockGap": "none"
+                }
+              },
+              "children": []
+            }
+          ]
+        }
+      ],
+      "css": ".bb-site .bb-s-g1 > * + * { margin-block-start: var(--bb-space-l); }\n.bb-site .bb-s-g1 { border-style: solid; border-width: 1px; border-color: var(--bb-palette-accent); border-radius: var(--bb-radius-m); }\n.bb-site .bb-s-g2 > * + * { margin-block-start: 0; }"
+    },
+    {
+      "title": "no space between columns, and a column's content at its bottom",
+      "blocks": [
+        {
+          "id": "cols",
+          "type": "core/columns",
+          "style": {
+            "spacing": {
+              "blockGap": "none"
+            }
+          },
+          "children": [
+            {
+              "id": "c1",
+              "type": "core/column",
+              "style": {
+                "layout": {
+                  "verticalAlignment": "bottom"
+                }
+              },
+              "children": []
+            }
+          ]
+        }
+      ],
+      "css": ".bb-site .bb-s-cols { gap: 0; }\n.bb-site .bb-s-c1 { align-content: end; }"
+    },
+    {
+      "title": "font size and alignment of a text",
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "core/text",
+          "style": {
+            "typography": {
+              "fontSize": "xl",
+              "textAlign": "center"
+            }
+          }
+        }
+      ],
+      "css": ".bb-site .bb-s-t1 { font-size: var(--bb-text-xl); text-align: center; }"
+    },
+    {
+      "title": "a round button at the right, its corners on its link",
+      "blocks": [
+        {
+          "id": "b2",
+          "type": "core/button",
+          "style": {
+            "typography": {
+              "textAlign": "right"
+            },
+            "border": {
+              "radius": "full"
+            }
+          }
+        }
+      ],
+      "css": ".bb-site .bb-s-b2 { text-align: right; }\n.bb-site .bb-s-b2 .bb-button-link { border-radius: 9999px; }"
+    },
+    {
+      "title": "a border of an image's own colour, on the image",
+      "blocks": [
+        {
+          "id": "i1",
+          "type": "core/image",
+          "style": {
+            "border": {
+              "width": "thick",
+              "color": "#00000080",
+              "radius": "none"
+            }
+          }
+        }
+      ],
+      "css": ".bb-site .bb-s-i1 img { border-style: solid; border-width: 4px; border-color: #00000080; border-radius: 0; }"
     },
     {
       "title": "nothing for values that aren't valid, as in a blocks file changed by hand",
@@ -72,15 +224,41 @@
               "link": "#1234567",
               "background": ["accent"]
             },
-            "spacing": { "padding": { "top": "huge", "bottom": 1 } }
+            "spacing": {
+              "padding": {
+                "top": "huge",
+                "bottom": 1
+              },
+              "blockGap": "xxl"
+            },
+            "typography": {
+              "fontSize": "huge",
+              "textAlign": "justify"
+            },
+            "border": {
+              "width": "3px",
+              "color": "red",
+              "radius": "xxl"
+            },
+            "layout": {
+              "verticalAlignment": "middle"
+            }
           }
         },
         {
           "id": "bad id",
           "type": "core/heading",
-          "style": { "color": { "text": "accent" } }
+          "style": {
+            "color": {
+              "text": "accent"
+            }
+          }
         },
-        { "id": "s1", "type": "core/separator", "style": "accent" }
+        {
+          "id": "s1",
+          "type": "core/separator",
+          "style": "accent"
+        }
       ],
       "css": ""
     }

@@ -18,14 +18,26 @@ describe('BlockInspectorComponent', () => {
         attributes: {},
         supports: {
           color: { text: true, background: true, link: true },
-          spacing: { padding: true },
+          spacing: { padding: true, blockGap: true },
+          border: { width: true, color: true, radius: true },
         },
+        layout: 'flow',
+      },
+      'core/columns': {
+        name: 'core/columns',
+        title: 'Columns',
+        attributes: {},
+        supports: { spacing: { blockGap: true } },
+        layout: 'flex',
       },
       'core/heading': {
         name: 'core/heading',
         title: 'Heading',
         attributes: {},
-        supports: { color: { text: true } },
+        supports: {
+          color: { text: true },
+          typography: { textAlign: true },
+        },
       },
       'core/image': {
         name: 'core/image',
@@ -59,6 +71,7 @@ describe('BlockInspectorComponent', () => {
               style: {
                 color: { background: '#ffeedd' },
                 spacing: { padding: { top: 'l', bottom: 'l' } },
+                border: { radius: 'full' },
               },
               children: [{ id: 'h', type: 'core/heading' }],
             },
@@ -149,29 +162,65 @@ describe('BlockInspectorComponent', () => {
     );
   });
 
-  it('offers the design options of the block type, with the values of the block', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+  /** The design tab's sections, each with its fields' labels and values */
+  function designOf(blockId: string) {
+    selection.selected.set({ site: '', section: 'works', blockId });
 
-    const inspected = inspector.inspected()!;
+    return inspector
+      .inspected()!
+      .design.map(({ title, fields }) => [
+        title,
+        fields.map((field) =>
+          field.kind === 'color'
+            ? [field.label, field.value]
+            : [field.config.title, field.setting.value],
+        ),
+      ]);
+  }
 
-    expect(inspected.colors.map(({ label, value }) => [label, value])).toEqual([
-      ['Text color', null],
-      ['Background color', '#ffeedd'],
-      ['Link color', null],
-    ]);
-    expect(inspected.paddings.map((field) => field.setting)).toEqual([
-      { slug: 'paddingBlock', value: 'l' },
-      { slug: 'paddingInline', value: '' },
+  it('offers the design options of the block type by group, with the values of the block', () => {
+    expect(designOf('g')).toEqual([
+      [
+        'Color',
+        [
+          ['Text color', null],
+          ['Background color', '#ffeedd'],
+          ['Link color', null],
+        ],
+      ],
+      [
+        'Spacing',
+        [
+          ['Padding top and bottom', 'l'],
+          ['Padding left and right', ''],
+          ['Space between blocks', ''],
+        ],
+      ],
+      [
+        'Border',
+        [
+          ['Border width', ''],
+          ['Border color', null],
+          ['Corner radius', 'full'],
+        ],
+      ],
     ]);
   });
 
-  it('calls the only colour of a block its colour, and shows no design tab for a block without design options', () => {
+  it('names the space between blocks laid out side by side for columns, and the only colour of a block its colour', () => {
+    expect(designOf('cols')).toEqual([
+      ['Spacing', [['Space between columns', '']]],
+    ]);
+    expect(designOf('h')).toEqual([
+      ['Color', [['Color', null]]],
+      ['Typography', [['Alignment', '']]],
+    ]);
+  });
+
+  it('shows no design tab for a block without design options', () => {
     selection.selected.set({ site: '', section: 'works', blockId: 'h' });
     inspector.tab.set('design');
 
-    expect(inspector.inspected()!.colors.map((field) => field.label)).toEqual([
-      'Color',
-    ]);
     expect(inspector.shownTab(inspector.inspected()!)).toBe('design');
 
     selection.selected.set({ site: '', section: 'works', blockId: 'img' });
@@ -182,7 +231,7 @@ describe('BlockInspectorComponent', () => {
 
   it('sets a colour of the block, or clears it', () => {
     selection.selected.set({ site: '', section: 'works', blockId: 'g' });
-    const [text] = inspector.inspected()!.colors;
+    const [text] = colorFieldsOf(inspector);
 
     inspector.updateStyle(text.block, [text.option], 'accent');
     inspector.updateStyle(text.block, [text.option], null);
@@ -203,7 +252,7 @@ describe('BlockInspectorComponent', () => {
 
   it('shows a colour being picked in the canvas without changing the block, until the preview ends', () => {
     selection.selected.set({ site: '', section: 'works', blockId: 'g' });
-    const [, background] = inspector.inspected()!.colors;
+    const [, background] = colorFieldsOf(inspector);
 
     inspector.previewStyle(background.block, [background.option], '#ff000080');
 
@@ -222,10 +271,10 @@ describe('BlockInspectorComponent', () => {
 
   it('sets the padding of two opposite sides as one change, and removes it for None', () => {
     selection.selected.set({ site: '', section: 'works', blockId: 'g' });
-    const [, inline] = inspector.inspected()!.paddings;
+    const [, inline] = selectFieldsOf(inspector);
 
-    inspector.updatePadding(inline, 'm');
-    inspector.updatePadding(inline, '');
+    inspector.updateSelect(inline, 'm');
+    inspector.updateSelect(inline, '');
 
     expect(dispatch.calls.allArgs()).toEqual([
       [
@@ -243,3 +292,17 @@ describe('BlockInspectorComponent', () => {
     ]);
   });
 });
+
+function colorFieldsOf(inspector: BlockInspectorComponent) {
+  return inspector
+    .inspected()!
+    .design.flatMap((section) => section.fields)
+    .flatMap((field) => (field.kind === 'color' ? [field] : []));
+}
+
+function selectFieldsOf(inspector: BlockInspectorComponent) {
+  return inspector
+    .inspected()!
+    .design.flatMap((section) => section.fields)
+    .flatMap((field) => (field.kind === 'select' ? [field] : []));
+}

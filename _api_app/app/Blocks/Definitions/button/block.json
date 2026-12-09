@@ -30,7 +30,9 @@
     }
   },
   "supports": {
-    "color": { "text": true, "background": true }
+    "color": { "text": true, "background": true },
+    "typography": { "textAlign": true },
+    "border": { "radius": true }
   },
-  "selectors": { "color": ".bb-button-link" }
+  "selectors": { "color": ".bb-button-link", "border": ".bb-button-link" }
 }

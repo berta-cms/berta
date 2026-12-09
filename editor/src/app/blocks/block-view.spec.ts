@@ -18,6 +18,19 @@ describe('toBlockViews', () => {
     expect(columns.classes).toBe('bb bb-columns bb-align-full');
   });
 
+  it('gives a video the class of its aspect ratio, and none for an unknown ratio', () => {
+    const [vertical, unknown] = toBlockViews(
+      [
+        { id: 'v1', type: 'core/video', attrs: { ratio: '9-16' } },
+        { id: 'v2', type: 'core/video', attrs: { ratio: '16-10' } },
+      ],
+      MEDIA_URL,
+    );
+
+    expect(vertical.classes).toBe('bb bb-video bb-ratio-9-16');
+    expect(unknown.classes).toBe('bb bb-video');
+  });
+
   it('ignores an unknown alignment', () => {
     const [block] = toBlockViews(
       [{ id: 'p', type: 'core/text', attrs: { align: 'center' } }],
