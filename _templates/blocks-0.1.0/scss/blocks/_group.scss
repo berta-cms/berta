@@ -1,0 +1,13 @@
+@use '../layout';
+
+// A group holds blocks as the section does: each takes the content width, unless it is aligned wide or full
+.bb-group {
+  @include layout.flow;
+  @include layout.constrained;
+}
+
+// A full-width group keeps its blocks off the edges of the screen, as the section does, unless the group has a
+// padding of its own
+:is(.bb-header, .bb-section, .bb-footer) > :where(.bb-group.bb-align-full) {
+  padding-inline: var(--bb-side-padding);
+}

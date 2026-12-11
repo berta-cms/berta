@@ -1,0 +1,9 @@
+// Breakpoints are container queries on .bb-site, so they follow the width of the site rather than of the window
+// and the editor's device preview shows the same layout
+$mobile-max-width: 599px;
+
+@mixin mobile {
+  @container (max-width: #{$mobile-max-width}) {
+    @content;
+  }
+}

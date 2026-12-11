@@ -1,0 +1,36 @@
+{
+  "name": "core/group",
+  "title": "Group",
+  "attributes": {
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "allowedBlocks": [
+    "core/heading",
+    "core/text",
+    "core/image",
+    "core/button",
+    "core/video",
+    "core/separator",
+    "core/spacer",
+    "core/site-title",
+    "core/menu"
+  ],
+  "supports": {
+    "color": { "text": true, "background": true, "link": true },
+    "spacing": { "padding": true, "blockGap": true },
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "layout": "flow"
+}

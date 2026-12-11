@@ -1,0 +1,57 @@
+{
+  "name": "core/video",
+  "title": "Video",
+  "attributes": {
+    "url": {
+      "type": "string",
+      "maxLength": 2000,
+      "default": "",
+      "setting": {
+        "title": "Video address",
+        "format": "text",
+        "allow_blank": true,
+        "placeholder": "https://youtu.be/…",
+        "description": "The address of a video on YouTube or Vimeo."
+      }
+    },
+    "ratio": {
+      "type": "string",
+      "enum": ["4-3", "1-1", "9-16", "21-9"],
+      "setting": {
+        "title": "Aspect ratio",
+        "format": "select",
+        "values": [
+          { "title": "16:9", "value": "" },
+          { "title": "4:3", "value": "4-3" },
+          { "title": "1:1", "value": "1-1" },
+          { "title": "9:16", "value": "9-16" },
+          { "title": "21:9", "value": "21-9" }
+        ],
+        "description": "The aspect ratio of the video, so it fills its player without bars at its sides or top and bottom."
+      }
+    },
+    "caption": {
+      "type": "string",
+      "maxLength": 1000,
+      "default": "",
+      "setting": { "title": "Caption", "format": "text", "allow_blank": true }
+    },
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "supports": {
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "selectors": { "border": "iframe" }
+}

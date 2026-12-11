@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Blocks\BlockRegistry;
 use App\Configuration\SiteSettingsConfigService;
 use App\Configuration\SiteTemplatesConfigService;
 use App\Shared\ChangeMarker;
@@ -49,6 +50,9 @@ class StateController extends Controller
             'sectionEntriesPositions' => route('section_entries_positions'),
             'entryGallery' => route('entry_gallery'),
             'entryGalleryUpload' => route('entry_gallery_upload'),
+            'sectionBlocks' => route('section_blocks'),
+            'blockMediaUpload' => route('block_media_upload'),
+            'blockAreas' => route('block_areas'),
         ];
 
         if (Route::has('ai_chat')) {
@@ -119,6 +123,7 @@ class StateController extends Controller
 
         $state['siteTemplates'] = $siteTemplatesConfigService->get($lang);
         $state['siteSettingsConfig'] = $siteSettingsConfigService->get($lang);
+        $state['blockTypes'] = (new BlockRegistry)->all();
 
         return response()->json($state);
     }

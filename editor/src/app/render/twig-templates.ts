@@ -1,6 +1,65 @@
 // Auto-generated file - do not edit manually
 
 export const TWIG_TEMPLATES: Record<string, string> = {
+  'Blocks/Definitions/button/block': `{# A button without text shows nothing; a button without a link, or with a link that isn't safe, links nowhere #}
+{% if attrs.text ?? '' %}
+  <div class="{{ classes }}">
+    <a class="bb-button-link"{% if link %} href="{{ link }}"{% if (attrs.newWindow ?? '') == 'yes' %} target="_blank" rel="noopener"{% endif %}{% endif %}>{{ attrs.text }}</a>
+  </div>
+{% endif %}
+`,
+  'Blocks/Definitions/column/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/group/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}
+<h{{ level }} class="{{ classes }}">{{ attrs.text }}</h{{ level }}>
+`,
+  'Blocks/Definitions/image/block': `{% if image %}
+  <figure class="{{ classes }}">
+    <img src="{{ image.src }}" alt="{{ attrs.alt ?? '' }}"{% if image.width and image.height %} width="{{ image.width }}" height="{{ image.height }}"{% endif %} loading="lazy">
+    {% if attrs.caption %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
+`,
+  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on #}
+{% if site.menu and not site.menuHidden %}
+  <nav class="{{ classes }}" aria-label="Menu">
+    <ul>
+      {% for item in site.menu %}
+        <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+{% endif %}
+`,
+  'Blocks/Definitions/separator/block': `<hr class="{{ classes }}">
+`,
+  'Blocks/Definitions/site-title/block': `{# The site's heading setting, linked to the front page; nothing for a site without a heading, or on a page the navigation settings hide it on #}
+{% if site.title and not site.titleHidden %}
+  <p class="{{ classes }}"><a href="{{ site.homeLink }}">{{ site.title }}</a></p>
+{% endif %}
+`,
+  'Blocks/Definitions/spacer/block': `{% set size = attrs.size in ['s', 'm', 'l', 'xl'] ? attrs.size : 'l' %}
+<div class="{{ classes }} bb-size-{{ size }}" aria-hidden="true"></div>
+`,
+  'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
+<div class="{{ classes }}">{{ attrs.text|raw }}</div>
+`,
+  'Blocks/Definitions/video/block': `{# A video of YouTube or Vimeo, in their own player; an address of any other video shows nothing #}
+{% if video %}
+  <figure class="{{ classes }}">
+    <iframe src="{{ video.src }}" title="{{ (attrs.caption ?? '') ?: 'Video' }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% if attrs.caption ?? '' %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
+`,
   'Shop/shoppingCart': `{#
   The shop's cart, which shop.js loads from the cart section (?shopping_cart=1) into its dialog. The site has no page
   of its own for the cart section, the editor shows it to edit the cart's texts.
@@ -789,6 +848,36 @@ export const TWIG_TEMPLATES: Record<string, string> = {
     {{ content.html|raw }}
   {% endif %}
 </div>
+`,
+  'Sites/Sections/blocksTemplate': `<!DOCTYPE html>
+<html>
+  {{ sectionHead|raw }}
+  <body class="{{ bodyClasses }}">
+    {{ googleTagManagerNoscript|raw }}
+    <div class="bb-site">
+      {% if blockStyles %}
+        <style>{{ blockStyles|raw }}</style>
+      {% endif %}
+      {% if header %}
+        <header class="bb-header">
+          {{ header|raw }}
+        </header>
+      {% endif %}
+      <main class="bb-section">
+        {{ blocks|raw }}
+      </main>
+      {% if footer or bertaCopyright %}
+        <footer class="bb-footer">
+          {{ footer|raw }}
+          {% if bertaCopyright %}
+            <p class="bb-berta-copyright">{{ bertaCopyright|raw }}</p>
+          {% endif %}
+        </footer>
+      {% endif %}
+    </div>
+    {{ sectionFooter|raw }}
+  </body>
+</html>
 `,
   'Sites/Sections/defaultTemplate': `<!DOCTYPE html>
 <!--[if lt IE 7 ]> <html class="ie ie6 ie-old"> <![endif]-->

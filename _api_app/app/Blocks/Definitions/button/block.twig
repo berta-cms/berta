@@ -1,0 +1,6 @@
+{# A button without text shows nothing; a button without a link, or with a link that isn't safe, links nowhere #}
+{% if attrs.text ?? '' %}
+  <div class="{{ classes }}">
+    <a class="bb-button-link"{% if link %} href="{{ link }}"{% if (attrs.newWindow ?? '') == 'yes' %} target="_blank" rel="noopener"{% endif %}{% endif %}>{{ attrs.text }}</a>
+  </div>
+{% endif %}

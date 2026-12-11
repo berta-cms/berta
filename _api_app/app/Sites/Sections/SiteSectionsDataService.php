@@ -8,6 +8,7 @@ use App\Shared\ConfigHelpers;
 use App\Shared\Helpers;
 use App\Shared\ImageHelpers;
 use App\Shared\Storage;
+use App\Sites\Sections\Blocks\SectionBlocksDataService;
 use App\Sites\Sections\Entries\SectionEntriesDataService;
 use App\Sites\Sections\Tags\SectionTagsDataService;
 use App\Sites\Settings\SiteSettingsDataService;
@@ -268,6 +269,12 @@ class SiteSectionsDataService extends Storage
         $section['title'] = $section_entries['title'];
         unset($section['positionXY']);
 
+        if (! (new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT))->copyTo($section['name'])) {
+            (new SectionEntriesDataService($this->SITE, $section['name']))->delete();
+
+            return ['error_message' => 'Can\'t copy the blocks of the section! Check permissions and free disk space.'];
+        }
+
         // copy mediafolder
         if (isset($section['mediafolder'])) {
             $section['mediafolder'] = $section_entries['name'] . '-background';
@@ -278,6 +285,7 @@ class SiteSectionsDataService extends Storage
             )) {
                 $this->delFolder(realpath($this->MEDIA_ROOT) . '/' . $section['mediafolder']);
                 (new SectionEntriesDataService($this->SITE, $section_entries['name']))->delete();
+                (new SectionBlocksDataService($this->SITE, $section_entries['name'], $this->XML_ROOT))->delete();
 
                 return ['error_message' => 'Can\'t copy the background files of the section! Check permissions and free disk space.'];
             }
@@ -367,10 +375,19 @@ class SiteSectionsDataService extends Storage
                     }
                 }
 
+                // The blocks go first, as they can be moved back when the entries can't be renamed
+                if (! (new SectionBlocksDataService($this->SITE, $old_name, $this->XML_ROOT))->rename($new_name)) {
+                    $ret['value'] = $old_title;
+                    $ret['error_message'] = 'Can\'t rename the blocks file of the section! Check permissions.';
+
+                    return $ret;
+                }
+
                 $entries = new SectionEntriesDataService($this->SITE, $old_name, $old_title);
                 $ret = array_merge($ret, $entries->rename($new_name, $value));
 
                 if (! $ret['success']) {
+                    (new SectionBlocksDataService($this->SITE, $new_name, $this->XML_ROOT))->rename($old_name);
                     $ret['value'] = $old_title;
 
                     return $ret;
@@ -453,6 +470,14 @@ class SiteSectionsDataService extends Storage
         $section_idx = array_search($name, array_column($sections['section'], 'name'));
 
         if ($section_idx !== false) {
+            // The blocks go first, so nothing is deleted when they can't be
+            if (! (new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT, $this->isPreview))->delete()) {
+                return [
+                    'success' => false,
+                    'error_message' => 'Unable to delete the blocks file of section "' . $name . '"!',
+                ];
+            }
+
             // delete all entries
             $entries = new SectionEntriesDataService($this->SITE, $name, '', $this->XML_ROOT, $this->isPreview);
             $res = $entries->delete();
@@ -755,7 +780,8 @@ class SiteSectionsDataService extends Storage
 
             // Found existing section with same name
             if ($sectionOrder !== false) {
-                $hasContent = isset($currentSiteSections[$sectionOrder]['@attributes']['entry_count']) && $currentSiteSections[$sectionOrder]['@attributes']['entry_count'] > 0;
+                $hasContent = (isset($currentSiteSections[$sectionOrder]['@attributes']['entry_count']) && $currentSiteSections[$sectionOrder]['@attributes']['entry_count'] > 0)
+                    || (new SectionBlocksDataService($this->SITE, $themeSiteSection['name'], $this->XML_ROOT))->hasBlocks();
 
                 // Skip merge for sections with existing content
                 if ($hasContent) {

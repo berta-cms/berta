@@ -1,0 +1,22 @@
+{
+  "name": "core/spacer",
+  "title": "Spacer",
+  "attributes": {
+    "size": {
+      "type": "string",
+      "enum": ["s", "m", "l", "xl"],
+      "default": "l",
+      "setting": {
+        "title": "Height",
+        "format": "select",
+        "values": [
+          { "title": "Small", "value": "s" },
+          { "title": "Medium", "value": "m" },
+          { "title": "Large", "value": "l" },
+          { "title": "Extra large", "value": "xl" }
+        ],
+        "description": "The sizes of the Spacing settings in Design."
+      }
+    }
+  }
+}

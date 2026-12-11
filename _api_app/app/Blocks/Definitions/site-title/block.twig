@@ -1,0 +1,4 @@
+{# The site's heading setting, linked to the front page; nothing for a site without a heading, or on a page the navigation settings hide it on #}
+{% if site.title and not site.titleHidden %}
+  <p class="{{ classes }}"><a href="{{ site.homeLink }}">{{ site.title }}</a></p>
+{% endif %}

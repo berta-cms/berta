@@ -1,0 +1,41 @@
+// A video fills its width at the 16:9 aspect ratio of most videos, or the ratio the block gives it. The block's border and
+// rounded corners are on the player itself, as browsers don't always clip an embedded player to a parent's rounded
+// corners.
+.bb-video {
+  iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+  }
+
+  // The aspect ratio is of the player inside its border, so the video fills it without bars at its sides; its width
+  // fills the row with the border included
+  @supports (width: stretch) or (width: -webkit-fill-available) or (width: -moz-available) {
+    iframe {
+      box-sizing: content-box;
+      width: -moz-available;
+      width: -webkit-fill-available;
+      width: stretch;
+    }
+  }
+
+  @each $name, $ratio in ('4-3': '4 / 3', '1-1': '1', '9-16': '9 / 16', '21-9': '21 / 9') {
+    &.bb-ratio-#{$name} iframe {
+      aspect-ratio: #{$ratio};
+    }
+  }
+
+  // A vertical video at the width of the content would be taller than most screens
+  &.bb-ratio-9-16 {
+    max-width: 22.5rem;
+    margin-inline: auto;
+  }
+
+  figcaption {
+    margin-block-start: var(--bb-space-s);
+    color: var(--bb-color-muted);
+    font-size: 0.875em;
+  }
+}

@@ -1,0 +1,66 @@
+// Blocks that hold other blocks stack them with the same space between them
+@mixin flow {
+  > * {
+    margin: 0;
+  }
+
+  > * + * {
+    margin-block-start: var(--bb-space-m);
+  }
+}
+
+// Each block of a list takes the content width, unless it is aligned wide or full
+@mixin constrained {
+  > * {
+    max-width: var(--bb-content-width);
+    margin-inline: auto;
+  }
+
+  > .bb-align-wide {
+    max-width: var(--bb-wide-width);
+  }
+
+  > .bb-align-full {
+    max-width: none;
+  }
+}
+
+// The page is the site's header, the section and the site's footer; the footer stays at the bottom of a short page
+.bb-site {
+  display: flex;
+  flex-direction: column;
+}
+
+// A section is a column of blocks, and so are the header and the footer. A full-width block reaches the edges of
+// the screen.
+.bb-header,
+.bb-section,
+.bb-footer {
+  @include flow;
+  @include constrained;
+
+  padding: var(--bb-space-xl) var(--bb-side-padding);
+
+  > .bb-align-full {
+    margin-inline: calc(-1 * var(--bb-side-padding));
+  }
+}
+
+.bb-section {
+  flex-grow: 1;
+}
+
+.bb-header,
+.bb-footer {
+  padding-block: var(--bb-space-l);
+}
+
+// The Berta credit at the end of the footer, under its blocks
+.bb-berta-copyright {
+  font-size: var(--bb-text-s);
+  color: var(--bb-color-muted);
+
+  a {
+    color: inherit;
+  }
+}

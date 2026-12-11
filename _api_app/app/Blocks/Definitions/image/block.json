@@ -1,0 +1,43 @@
+{
+  "name": "core/image",
+  "title": "Image",
+  "attributes": {
+    "src": { "type": "string", "maxLength": 255 },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "alt": {
+      "type": "string",
+      "maxLength": 1000,
+      "default": "",
+      "setting": {
+        "title": "Alternative text",
+        "format": "text",
+        "allow_blank": true,
+        "description": "Describes the image for people who can't see it. Leave it empty for an image that only decorates."
+      }
+    },
+    "caption": {
+      "type": "string",
+      "maxLength": 1000,
+      "default": "",
+      "setting": { "title": "Caption", "format": "text", "allow_blank": true }
+    },
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "supports": {
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "selectors": { "border": "img" }
+}

@@ -1,0 +1,380 @@
+{
+  "cases": [
+    {
+      "name": "the first section links to the front page, the others to their own pages, the current one marked",
+      "site": "",
+      "current": "about",
+      "preview": false,
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/",
+          "section": "works",
+          "target": null,
+          "current": false
+        },
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": true
+        }
+      ]
+    },
+    {
+      "name": "a subsite's sections, in preview",
+      "site": "portfolio",
+      "current": "works",
+      "preview": true,
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "contact",
+          "title": "Contact",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/portfolio/?preview=1",
+          "section": "works",
+          "target": null,
+          "current": true
+        },
+        {
+          "title": "Contact",
+          "href": "/portfolio/contact/?preview=1",
+          "section": "contact",
+          "target": null,
+          "current": false
+        }
+      ]
+    },
+    {
+      "name": "unpublished sections, sections without a title and the shopping cart are left out",
+      "site": "",
+      "current": "works",
+      "preview": false,
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "draft",
+          "title": "Draft",
+          "@attributes": {
+            "published": "0"
+          }
+        },
+        {
+          "name": "untitled",
+          "title": " ",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "cart",
+          "title": "Cart",
+          "@attributes": {
+            "published": "1",
+            "type": "shopping_cart"
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/",
+          "section": "works",
+          "target": null,
+          "current": true
+        },
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": false
+        }
+      ]
+    },
+    {
+      "name": "an unpublished first section is left out, and the next one links to its own page",
+      "site": "",
+      "current": "about",
+      "preview": false,
+      "sections": [
+        {
+          "name": "draft",
+          "title": "Draft",
+          "@attributes": {
+            "published": "0"
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": true
+        }
+      ]
+    },
+    {
+      "name": "external links open their address, in a new window unless they say otherwise; an unsafe or empty one is left out",
+      "site": "",
+      "current": "works",
+      "preview": false,
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "shop",
+          "title": "Shop",
+          "link": "https://shop.example.com",
+          "@attributes": {
+            "published": "1",
+            "type": "external_link"
+          }
+        },
+        {
+          "name": "blog",
+          "title": "Blog",
+          "link": "https://blog.example.com",
+          "target": "_self",
+          "@attributes": {
+            "published": "1",
+            "type": "external_link"
+          }
+        },
+        {
+          "name": "bad",
+          "title": "Bad",
+          "link": "javascript:alert(1)",
+          "@attributes": {
+            "published": "1",
+            "type": "external_link"
+          }
+        },
+        {
+          "name": "empty",
+          "title": "Empty",
+          "link": "",
+          "@attributes": {
+            "published": "1",
+            "type": "external_link"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/",
+          "section": "works",
+          "target": null,
+          "current": true
+        },
+        {
+          "title": "Shop",
+          "href": "https://shop.example.com",
+          "section": null,
+          "target": "_blank",
+          "current": false
+        },
+        {
+          "title": "Blog",
+          "href": "https://blog.example.com",
+          "section": null,
+          "target": "_self",
+          "current": false
+        }
+      ]
+    },
+    {
+      "name": "the navigation settings leave the first section out of the menu",
+      "site": "",
+      "current": "about",
+      "preview": false,
+      "navigation": {
+        "landingSectionVisible": "no"
+      },
+      "sections": [
+        {
+          "name": "draft",
+          "title": "Draft",
+          "@attributes": {
+            "published": "0"
+          }
+        },
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": true
+        }
+      ]
+    },
+    {
+      "name": "the navigation settings hide the menu and the site title on the first section's page",
+      "site": "",
+      "current": "works",
+      "preview": false,
+      "navigation": {
+        "landingSectionMenuVisible": "no",
+        "landingSectionPageHeadingVisible": "no"
+      },
+      "sections": [
+        {
+          "name": "draft",
+          "title": "Draft",
+          "@attributes": {
+            "published": "0"
+          }
+        },
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/works/",
+          "section": "works",
+          "target": null,
+          "current": true
+        },
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": false
+        }
+      ],
+      "titleHidden": true,
+      "menuHidden": true
+    },
+    {
+      "name": "the navigation settings that hide the menu and the site title on the first section's page show them on others",
+      "site": "",
+      "current": "about",
+      "preview": false,
+      "navigation": {
+        "landingSectionMenuVisible": "no",
+        "landingSectionPageHeadingVisible": "no"
+      },
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/",
+          "section": "works",
+          "target": null,
+          "current": false
+        },
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": true
+        }
+      ]
+    }
+  ]
+}

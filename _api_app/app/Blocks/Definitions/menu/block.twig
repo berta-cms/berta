@@ -1,0 +1,10 @@
+{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on #}
+{% if site.menu and not site.menuHidden %}
+  <nav class="{{ classes }}" aria-label="Menu">
+    <ul>
+      {% for item in site.menu %}
+        <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+{% endif %}

@@ -1,0 +1,25 @@
+{
+  "name": "core/columns",
+  "title": "Columns",
+  "attributes": {
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "allowedBlocks": ["core/column"],
+  "supports": {
+    "color": { "text": true, "background": true, "link": true },
+    "spacing": { "padding": true, "blockGap": true }
+  },
+  "layout": "flex"
+}
