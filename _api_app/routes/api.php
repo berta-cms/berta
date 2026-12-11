@@ -1,5 +1,6 @@
 <?php
 
+use App\Blocks\BlockAreasController;
 use App\Blocks\BlockMediaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StateController;
@@ -51,6 +52,8 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::patch('sites/settings', [SiteSettingsController::class, 'update'])->name('site_settings');
     Route::post('sites/settings/upload', [SiteSettingsController::class, 'upload'])->name('site_settings_upload');
     Route::post('sites/blocks/media', [BlockMediaController::class, 'upload'])->name('block_media_upload');
+    Route::get('sites/blocks/areas', [BlockAreasController::class, 'show'])->name('block_areas');
+    Route::put('sites/blocks/areas', [BlockAreasController::class, 'update']);
     Route::post('sites/settings', [SiteSettingsController::class, 'createChildren']);
     Route::delete('sites/settings', [SiteSettingsController::class, 'deleteChildren']);
     Route::patch('sites/template-settings', [

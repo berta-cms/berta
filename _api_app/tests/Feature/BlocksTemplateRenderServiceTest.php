@@ -16,7 +16,17 @@ beforeEach(function () {
     linkBertaEngine($this->bertaRoot);
     givePlanFeatures($this->bertaRoot, []);
     writeTemplate($this->bertaRoot, 'blocks-0.1.0');
+    // The pages show only their section's blocks, unless a test gives the site a header
+    writeBlockArea($this->bertaRoot, 'header', []);
 });
+
+/**
+ * @param  list<array<string, mixed>>  $blocks
+ */
+function writeBlockArea(string $bertaRoot, string $area, array $blocks): void
+{
+    file_put_contents("{$bertaRoot}/storage/blocks-area.{$area}.json", json_encode(['version' => 1, 'rev' => 1, 'blocks' => $blocks]));
+}
 
 afterEach(function () {
     File::deleteDirectory($this->bertaRoot);
@@ -24,8 +34,10 @@ afterEach(function () {
 
 /**
  * @param  array<string, mixed>  $siteTexts  The site's texts, as its heading
+ * @param  array<string, mixed>  $settings  The site's general settings. The site is on a paid plan (givePlanFeatures), so
+ *                                          the Berta credit is hidden unless a test shows it.
  */
-function renderBlocksSection(string $sectionSlug, array $siteTexts = []): string
+function renderBlocksSection(string $sectionSlug, array $siteTexts = [], array $settings = ['hideBertaCopyright' => 'yes']): string
 {
     $sections = [
         ['name' => 'works', 'title' => 'Works', '@attributes' => ['type' => 'default', 'published' => '1']],
@@ -33,6 +45,7 @@ function renderBlocksSection(string $sectionSlug, array $siteTexts = []): string
     ];
     $siteSettings = (new SiteSettingsDataService)->getState();
     $siteSettings['siteTexts'] = $siteTexts + ($siteSettings['siteTexts'] ?? []);
+    $siteSettings['settings'] = $settings + ($siteSettings['settings'] ?? []);
 
     return (string) (new BlocksTemplateRenderService)->render(
         Request::create("/{$sectionSlug}/"),
@@ -123,3 +136,70 @@ it('renders the site title and menu of the site the page is of, the page\'s sect
     expect($html)->toContain('<pclass="bbbb-site-title"><ahref="/">Studio</a></p>')
         ->toContain('<li><ahref="/">Works</a></li><li><ahref="/about/"aria-current="page">About</a></li>');
 });
+
+it('renders the site title and menu in the header of a site that never saved its header', function () {
+    unlink($this->bertaRoot . '/storage/blocks-area.header.json');
+    file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'About us']]],
+    ]));
+
+    $html = preg_replace('/\s+/', '', renderBlocksSection('about', ['siteHeading' => 'Studio']));
+
+    expect($html)->toContain(
+        '<headerclass="bb-header"><pclass="bbbb-site-title"><ahref="/">Studio</a></p><navclass="bbbb-menu"aria-label="Menu">'
+    )
+        ->toContain('</nav></header><mainclass="bb-section"><h2class="bbbb-heading">Aboutus</h2></main>')
+        ->not->toContain('<footer');
+});
+
+it('renders the saved header and footer around the section, with their design options in the page\'s style sheet', function () {
+    writeBlockArea($this->bertaRoot, 'header', [
+        ['id' => 'logo', 'type' => 'core/site-title', 'style' => ['color' => ['text' => 'accent']]],
+    ]);
+    writeBlockArea($this->bertaRoot, 'footer', [
+        ['id' => 'f1', 'type' => 'core/text', 'attrs' => ['text' => '<p>© Studio</p>']],
+    ]);
+    file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'About us'], 'style' => ['color' => ['text' => 'muted']]]],
+    ]));
+
+    $html = preg_replace('/\s+/', ' ', renderBlocksSection('about', ['siteHeading' => 'Studio']));
+
+    expect($html)->toContain(
+        '<header class="bb-header"> <p class="bb bb-site-title bb-s-logo"><a href="/">Studio</a></p> </header> '
+        . '<main class="bb-section"> <h2 class="bb bb-heading bb-s-h1">About us</h2> </main> '
+        . '<footer class="bb-footer"> <div class="bb bb-text"><p>© Studio</p></div> </footer>'
+    )
+        ->toContain('.bb-site .bb-s-logo {')
+        ->toContain('.bb-site .bb-s-h1 {');
+});
+
+it('renders the header and footer on a page that is not of a section', function () {
+    writeBlockArea($this->bertaRoot, 'footer', [
+        ['id' => 'f1', 'type' => 'core/text', 'attrs' => ['text' => '<p>© Studio</p>']],
+    ]);
+
+    expect(preg_replace('/\s+/', ' ', renderBlocksSection('missing')))
+        ->toContain('<main class="bb-section"> </main> <footer class="bb-footer"> <div class="bb bb-text"><p>© Studio</p></div> </footer>');
+});
+
+it('ends the footer with the Berta credit, also without footer blocks', function () {
+    $html = preg_replace('/\s+/', ' ', renderBlocksSection('about', [], ['hideBertaCopyright' => 'no']));
+
+    expect($html)->toContain(
+        '</main> <footer class="bb-footer"> <p class="bb-berta-copyright">Built with <a href="https://www.berta.me/"'
+    );
+});
+
+it('hides the Berta credit only on a paid plan that hides it', function (string $plan, string $hideBertaCopyright, bool $isShown) {
+    file_put_contents($this->bertaRoot . '/engine/plan', $plan);
+
+    $html = renderBlocksSection('about', [], ['hideBertaCopyright' => $hideBertaCopyright]);
+
+    expect(str_contains($html, 'bb-berta-copyright'))->toBe($isShown)
+        ->and(str_contains($html, '<footer'))->toBe($isShown);
+})->with([
+    'paid plan, hidden' => ['2', 'yes', false],
+    'paid plan, shown' => ['2', 'no', true],
+    'free plan, hidden' => ['1', 'yes', true],
+]);

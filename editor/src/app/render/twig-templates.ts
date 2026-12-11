@@ -858,9 +858,22 @@ export const TWIG_TEMPLATES: Record<string, string> = {
       {% if blockStyles %}
         <style>{{ blockStyles|raw }}</style>
       {% endif %}
+      {% if header %}
+        <header class="bb-header">
+          {{ header|raw }}
+        </header>
+      {% endif %}
       <main class="bb-section">
         {{ blocks|raw }}
       </main>
+      {% if footer or bertaCopyright %}
+        <footer class="bb-footer">
+          {{ footer|raw }}
+          {% if bertaCopyright %}
+            <p class="bb-berta-copyright">{{ bertaCopyright|raw }}</p>
+          {% endif %}
+        </footer>
+      {% endif %}
     </div>
     {{ sectionFooter|raw }}
   </body>

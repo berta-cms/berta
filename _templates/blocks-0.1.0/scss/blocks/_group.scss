@@ -8,6 +8,6 @@
 
 // A full-width group keeps its blocks off the edges of the screen, as the section does, unless the group has a
 // padding of its own
-.bb-section > :where(.bb-group.bb-align-full) {
+:is(.bb-header, .bb-section, .bb-footer) > :where(.bb-group.bb-align-full) {
   padding-inline: var(--bb-side-padding);
 }

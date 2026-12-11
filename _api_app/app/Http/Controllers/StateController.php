@@ -52,6 +52,7 @@ class StateController extends Controller
             'entryGalleryUpload' => route('entry_gallery_upload'),
             'sectionBlocks' => route('section_blocks'),
             'blockMediaUpload' => route('block_media_upload'),
+            'blockAreas' => route('block_areas'),
         ];
 
         if (Route::has('ai_chat')) {
