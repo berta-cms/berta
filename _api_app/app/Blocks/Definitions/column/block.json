@@ -11,6 +11,8 @@
     "core/video",
     "core/separator",
     "core/spacer",
+    "core/site-title",
+    "core/menu",
     "core/group"
   ],
   "supports": {

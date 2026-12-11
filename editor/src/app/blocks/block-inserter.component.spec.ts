@@ -40,6 +40,7 @@ describe('BlockInserterComponent', () => {
       'Text',
       'Media',
       'Design',
+      'Site',
     ]);
     expect(top.texts('.block-inserter-block')).toContain('Columns');
 

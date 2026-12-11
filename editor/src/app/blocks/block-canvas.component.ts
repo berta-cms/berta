@@ -40,6 +40,7 @@ import { AppState } from '../app-state/app.state';
 import { AppStateModel } from '../app-state/app-state.interface';
 import { SitesState } from '../sites/sites-state/sites.state';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
+import { UpdateSiteSettingsAction } from '../sites/settings/site-settings.actions';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
 import { SiteTemplateSettingsState } from '../sites/template-settings/site-template-settings.state';
 import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
@@ -72,6 +73,7 @@ import {
   placeBlockViews,
   toBlockViews,
 } from './block-view';
+import { toBlockSite } from './block-site';
 import { InsertableBlockName, newBlock } from './new-block';
 import {
   BlockTextEditor,
@@ -123,6 +125,8 @@ interface TextEditing {
   site: string;
   section: string;
   blockId: string;
+  /** The block's type, as heading */
+  name: string;
   kind: BlockTextKind;
   element: HTMLElement;
   drag: CdkDrag;
@@ -161,6 +165,7 @@ const TEXT_KINDS: { [name: string]: BlockTextKind } = {
   text: 'rich',
   heading: 'plain',
   button: 'plain',
+  'site-title': 'plain',
 };
 
 const TOOLBAR_HEIGHT = 36;
@@ -853,6 +858,59 @@ const TOOLBAR_GAP = 6;
               ></a>
             </div>
           }
+          @case ('site-title') {
+            <!-- The site's heading setting, edited in its link, data-bb-text -->
+            <p
+              [class]="block.classes"
+              [class.bb-hidden-here]="block.hiddenHere"
+              [attr.title]="block.hiddenHere ? hiddenNotes.title : null"
+              cdkDrag
+              [attr.data-bb-id]="block.id"
+              [cdkDragData]="block"
+              [cdkDragPreviewContainer]="site"
+            >
+              <a
+                data-bb-text
+                [attr.href]="block.link"
+                [textContent]="block.text"
+              ></a>
+            </p>
+          }
+          @case ('menu') {
+            <nav
+              [class]="block.classes"
+              [class.bb-hidden-here]="block.hiddenHere"
+              [attr.title]="block.hiddenHere ? hiddenNotes.menu : null"
+              aria-label="Menu"
+              cdkDrag
+              [attr.data-bb-id]="block.id"
+              [cdkDragData]="block"
+              [cdkDragPreviewContainer]="site"
+            >
+              @if (block.menu.length) {
+                <ul>
+                  @for (item of block.menu; track $index) {
+                    <li>
+                      <a
+                        [attr.href]="item.href"
+                        [attr.target]="item.target"
+                        [attr.rel]="
+                          item.target === '_blank' ? 'noopener' : null
+                        "
+                        [attr.aria-current]="item.current ? 'page' : null"
+                        >{{ item.title }}</a
+                      >
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <!-- The site leaves out a menu without sections -->
+                <p class="bb-menu-empty">
+                  The menu shows the site's published sections.
+                </p>
+              }
+            </nav>
+          }
           @case ('spacer') {
             <div
               [class]="block.classes + ' bb-size-' + block.size"
@@ -1175,6 +1233,11 @@ const TOOLBAR_GAP = 6;
           serif;
       }
 
+      /* A link whose text is edited keeps the focus after it, without the focus ring: the block's outline shows it */
+      [data-bb-text]:focus {
+        outline: none;
+      }
+
       /* A block whose text is being edited */
       .ProseMirror {
         word-wrap: break-word;
@@ -1236,12 +1299,29 @@ const TOOLBAR_GAP = 6;
         content: 'Add text';
       }
 
+      .bb-site-title a:empty::before,
+      .bb-site-title a.bb-empty::before {
+        content: 'Type the site title';
+      }
+
       .bb-heading:empty::before,
       .bb-text:empty::before,
       .bb-button-link:empty::before,
+      .bb-site-title a:empty::before,
       .bb-empty::before {
         opacity: 0.4;
         pointer-events: none;
+      }
+
+      /* The site leaves out a site title or menu the navigation settings hide on this page */
+      .bb-hidden-here {
+        opacity: 0.35;
+      }
+
+      .bb-menu-empty {
+        margin: 0;
+        opacity: 0.4;
+        font-size: 0.875rem;
       }
 
       /* A spacer is empty space on the site; the canvas shows where it is, in the site's own text color */
@@ -1418,6 +1498,13 @@ export class BlockCanvasComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   /** The place the blocks to add are offered for, if they are */
   readonly inserter = signal<InserterView | null>(null);
+  /** Why a site title or menu is faded: the site leaves it out of this page */
+  readonly hiddenNotes = {
+    title:
+      "The Navigation settings hide the site title on the first section's page",
+    menu: "The Navigation settings hide the menu on the first section's page",
+  };
+
   private blockTypes = this.store.selectSignal(
     (state: { blockTypes: BlockTypesStateModel }) => state.blockTypes,
   );
@@ -1613,6 +1700,8 @@ export class BlockCanvasComponent implements OnInit {
       toObservable(this.blockSelection.stylePreview, {
         injector: this.injector,
       }),
+      this.store.select(SiteSettingsState.getCurrentSiteSettings),
+      this.store.select(SiteSectionsState.getCurrentSiteSections),
     ]).pipe(
       map(
         ([
@@ -1623,6 +1712,8 @@ export class BlockCanvasComponent implements OnInit {
           styleUrls,
           types,
           preview,
+          settings,
+          sections,
         ]) => {
           const blocks = section && sectionBlocks[site]?.[section];
 
@@ -1640,7 +1731,16 @@ export class BlockCanvasComponent implements OnInit {
                   preview.changes,
                 )
               : blocks.blocks;
-          const views = toBlockViews(shown, currentSite.mediaUrl);
+          const views = toBlockViews(
+            shown,
+            toBlockSite(
+              currentSite.mediaUrl,
+              site,
+              settings,
+              sections,
+              section,
+            ),
+          );
 
           this.blockStyleSheet.textContent = blockStylesCss(shown, types);
 
@@ -1994,7 +2094,8 @@ export class BlockCanvasComponent implements OnInit {
     );
     this.select(block.id);
 
-    if (TEXT_KINDS[name]) {
+    // A new site title shows the site's heading, which may be set already: it is edited when clicked
+    if (TEXT_KINDS[name] && name !== 'site-title') {
       afterNextRender(
         () => {
           const drag = this.drags().find((each) => each.data.id === block.id);
@@ -2458,6 +2559,7 @@ export class BlockCanvasComponent implements OnInit {
       site: canvas.site,
       section: canvas.section,
       blockId: block.id,
+      name: block.name,
       kind: TEXT_KINDS[block.name],
       element: textElement(drag.element.nativeElement),
       drag,
@@ -2512,7 +2614,12 @@ export class BlockCanvasComponent implements OnInit {
 
     editing.editor.destroy();
 
-    if (value !== editing.initialValue) {
+    // A site title's text is the site's heading, as the Settings page and the other templates have it
+    if (value !== editing.initialValue && editing.name === 'site-title') {
+      this.store.dispatch(
+        new UpdateSiteSettingsAction('siteTexts', { siteHeading: value }),
+      );
+    } else if (value !== editing.initialValue) {
       this.store.dispatch(
         new UpdateSectionBlockAttrsAction(
           editing.site,
@@ -2598,7 +2705,7 @@ export class BlockCanvasComponent implements OnInit {
     this.selection.set({
       id: placed.block.id,
       name: placed.block.name,
-      label: blockLabel(placed.block),
+      label: blockLabel(placed.block, this.blockTypes()),
       element,
       parentId: placed.parentId,
       top,
@@ -2692,8 +2799,12 @@ function blockType(block: BlockView): string {
   return `core/${block.name}`;
 }
 
-function blockLabel(block: BlockView): string {
-  return block.name.charAt(0).toUpperCase() + block.name.slice(1);
+/** The title of the block's type, as Site title */
+function blockLabel(block: BlockView, types: BlockTypesStateModel): string {
+  return (
+    types[`core/${block.name}`]?.title ??
+    block.name.charAt(0).toUpperCase() + block.name.slice(1)
+  );
 }
 
 function isSameSelection(a: Selection | null, b: Selection | null): boolean {

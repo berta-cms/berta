@@ -1,0 +1,9 @@
+{
+  "name": "core/site-title",
+  "title": "Site title",
+  "attributes": {},
+  "supports": {
+    "color": { "text": true },
+    "typography": { "fontSize": true, "textAlign": true }
+  }
+}

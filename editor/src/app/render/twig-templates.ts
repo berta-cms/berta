@@ -26,7 +26,23 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   </figure>
 {% endif %}
 `,
+  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on #}
+{% if site.menu and not site.menuHidden %}
+  <nav class="{{ classes }}" aria-label="Menu">
+    <ul>
+      {% for item in site.menu %}
+        <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+{% endif %}
+`,
   'Blocks/Definitions/separator/block': `<hr class="{{ classes }}">
+`,
+  'Blocks/Definitions/site-title/block': `{# The site's heading setting, linked to the front page; nothing for a site without a heading, or on a page the navigation settings hide it on #}
+{% if site.title and not site.titleHidden %}
+  <p class="{{ classes }}"><a href="{{ site.homeLink }}">{{ site.title }}</a></p>
+{% endif %}
 `,
   'Blocks/Definitions/spacer/block': `{% set size = attrs.size in ['s', 'm', 'l', 'xl'] ? attrs.size : 'l' %}
 <div class="{{ classes }} bb-size-{{ size }}" aria-hidden="true"></div>

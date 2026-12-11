@@ -23,7 +23,9 @@
     "core/button",
     "core/video",
     "core/separator",
-    "core/spacer"
+    "core/spacer",
+    "core/site-title",
+    "core/menu"
   ],
   "supports": {
     "color": { "text": true, "background": true, "link": true },

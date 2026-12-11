@@ -1,4 +1,5 @@
 import { isSafeLink } from './block-link';
+import { BlockMenuItem, BlockSite } from './block-site';
 import { blockStyleClass } from './block-style';
 import { BlockVideo, toBlockVideo } from './block-video';
 import { Block } from './section-blocks-state/section-blocks-state.model';
@@ -35,6 +36,10 @@ export interface BlockView {
   video: BlockVideo | null;
   /** The caption of an image or video */
   caption: string;
+  /** A menu's links */
+  menu: BlockMenuItem[];
+  /** Whether the navigation settings hide a site title or menu on this page, so the site leaves it out */
+  hiddenHere: boolean;
   children: BlockView[];
 }
 
@@ -49,9 +54,9 @@ export interface BlockViewImage {
 /**
  * The blocks as the canvas shows them. A block of an unknown type is left out, as on the site.
  */
-export function toBlockViews(blocks: Block[], mediaUrl: string): BlockView[] {
+export function toBlockViews(blocks: Block[], site: BlockSite): BlockView[] {
   return blocks
-    .map((block) => toBlockView(block, mediaUrl))
+    .map((block) => toBlockView(block, site))
     .filter((view): view is BlockView => view !== null);
 }
 
@@ -77,7 +82,7 @@ export function placeBlockViews(
   return placed;
 }
 
-function toBlockView(block: Block, mediaUrl: string): BlockView | null {
+function toBlockView(block: Block, site: BlockSite): BlockView | null {
   const match = /^core\/([a-z][a-z0-9-]*)$/.exec(block.type ?? '');
 
   if (!match) {
@@ -115,20 +120,30 @@ function toBlockView(block: Block, mediaUrl: string): BlockView | null {
       level <= 6
         ? level
         : 2,
-    text: typeof attrs['text'] === 'string' ? attrs['text'] : '',
+    // A site title shows the site's heading, linked to its front page
+    text:
+      name === 'site-title'
+        ? site.title
+        : typeof attrs['text'] === 'string'
+          ? attrs['text']
+          : '',
     url: typeof attrs['url'] === 'string' ? attrs['url'] : '',
-    link: toLink(attrs['url']),
+    link: name === 'site-title' ? site.homeLink : toLink(attrs['url']),
     newWindow: attrs['newWindow'] === 'yes',
     size: SIZES.includes(attrs['size'] as string)
       ? (attrs['size'] as string)
       : 'l',
-    image: name === 'image' ? toImage(attrs, mediaUrl) : null,
+    image: name === 'image' ? toImage(attrs, site.mediaUrl) : null,
     video:
       name === 'video' && typeof attrs['url'] === 'string'
         ? toBlockVideo(attrs['url'])
         : null,
     caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
-    children: toBlockViews(block.children ?? [], mediaUrl),
+    menu: name === 'menu' ? site.menu : [],
+    hiddenHere:
+      (name === 'site-title' && site.titleHidden) ||
+      (name === 'menu' && site.menuHidden),
+    children: toBlockViews(block.children ?? [], site),
   };
 }
 

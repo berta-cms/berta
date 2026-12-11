@@ -139,7 +139,7 @@ it('keeps only the HTML a text block can have', function () {
     );
 });
 
-it('saves buttons with a web, email, phone or site link, spacers, videos and separators, also in columns', function () {
+it('saves buttons with a web, email, phone or site link, spacers, videos, separators, site titles and menus, also in columns', function () {
     $blocks = [
         ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Web', 'url' => 'HTTPS://example.com', 'newWindow' => 'yes']],
         ['id' => 'b2', 'type' => 'core/button', 'attrs' => ['text' => 'Mail', 'url' => 'mailto:me@example.com']],
@@ -154,6 +154,8 @@ it('saves buttons with a web, email, phone or site link, spacers, videos and sep
         ]),
         ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'caption' => 'Film', 'align' => 'full', 'ratio' => '9-16']],
         ['id' => 'hr1', 'type' => 'core/separator', 'attrs' => ['align' => 'wide']],
+        ['id' => 'st1', 'type' => 'core/site-title', 'style' => ['typography' => ['fontSize' => 'xl', 'textAlign' => 'center']]],
+        ['id' => 'm1', 'type' => 'core/menu', 'style' => ['color' => ['text' => 'accent']]],
     ];
     actingAs(new User);
 
@@ -303,6 +305,11 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'v', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'ratio' => '16-10']]],
         'blocks.0.attrs',
         'The attributes are invalid: Enum failed, enum: ["4-3","1-1","9-16","21-9"], data: "16-10" at #->properties:ratio',
+    ],
+    'site title with a text of its own, as the site heading setting has it' => [
+        [['id' => 't', 'type' => 'core/site-title', 'attrs' => ['text' => 'My site']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Additional properties not allowed: text',
     ],
     'unknown attribute' => [
         [['id' => 'h', 'type' => 'core/heading', 'attrs' => ['color' => 'red']]],

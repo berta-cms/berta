@@ -2,6 +2,7 @@
 
 use App\Blocks\BlockRegistry;
 use App\Blocks\BlockRenderService;
+use App\Blocks\BlockSite;
 use App\Shared\Storage;
 use Illuminate\Support\Facades\File;
 
@@ -16,9 +17,9 @@ afterEach(function () {
     File::deleteDirectory($this->bertaRoot);
 });
 
-function renderBlocks(array $blocks, bool $isPreview = false): string
+function renderBlocks(array $blocks, bool $isPreview = false, ?BlockSite $site = null): string
 {
-    return (new BlockRenderService)->render($blocks, new Storage('', $isPreview));
+    return (new BlockRenderService)->render($blocks, $site ?? new BlockSite(new Storage('', $isPreview)));
 }
 
 function writeBlockImage(string $path, int $width, int $height): void
@@ -288,4 +289,75 @@ it('gives a block with design options the class its style rule names', function 
     expect(preg_replace('/\s+/', '', $html))->toBe(
         '<divclass="bbbb-groupbb-align-widebb-s-g1"><divclass="bbbb-buttonbb-s-b1"><aclass="bb-button-link">Go</a></div><h2class="bbbb-heading">Plain</h2></div>'
     );
+});
+
+/**
+ * The cases the editor's tests check too (block-menu.spec.ts), so the canvas shows the same menu as the site
+ *
+ * @return list<array{name: string, site: string, current: string, preview: bool, navigation?: array<string, string>, sections: list<array<string, mixed>>, menu: list<array<string, mixed>>, titleHidden?: bool, menuHidden?: bool}>
+ */
+function blockMenuFixtures(): array
+{
+    return json_decode(file_get_contents(dirname(__DIR__, 3) . '/editor/src/app/blocks/block-menu.fixtures.json'), true, flags: JSON_THROW_ON_ERROR)['cases'];
+}
+
+dataset('block menu fixtures', function () {
+    foreach (blockMenuFixtures() as $case) {
+        yield $case['name'] => [$case];
+    }
+});
+
+it('links a menu to the sections the editor shows it with, as the navigation settings say', function (array $case) {
+    $site = BlockSite::of(new Storage($case['site']), $case['site'], ['navigation' => $case['navigation'] ?? []], $case['sections'], $case['current'], $case['preview']);
+
+    expect($site->menu)->toBe($case['menu'])
+        ->and($site->titleHidden)->toBe($case['titleHidden'] ?? false)
+        ->and($site->menuHidden)->toBe($case['menuHidden'] ?? false);
+})->with('block menu fixtures');
+
+it('renders the site title as the site heading, linked to the front page', function () {
+    $site = BlockSite::of(new Storage('portfolio'), 'portfolio', ['siteTexts' => ['siteHeading' => ' Anna & Bo <b> ']], [], null, false);
+
+    expect(trim(renderBlocks([['id' => 't', 'type' => 'core/site-title']], site: $site)))
+        ->toBe('<p class="bb bb-site-title"><a href="/portfolio/">Anna &amp; Bo &lt;b&gt;</a></p>');
+});
+
+it('renders nothing for the site title of a site without a heading', function () {
+    $site = BlockSite::of(new Storage, '', ['siteTexts' => ['siteHeading' => '']], [], null, false);
+
+    expect(trim(renderBlocks([['id' => 't', 'type' => 'core/site-title']], site: $site)))->toBe('');
+});
+
+it('renders a menu of the site\'s sections, the current one marked and external links in their window', function () {
+    $sections = [
+        ['name' => 'works', 'title' => 'Works & more', '@attributes' => ['published' => '1']],
+        ['name' => 'about', 'title' => 'About', '@attributes' => ['published' => '1']],
+        ['name' => 'shop', 'title' => 'Shop', 'link' => 'https://shop.example.com', '@attributes' => ['published' => '1', 'type' => 'external_link']],
+        ['name' => 'blog', 'title' => 'Blog', 'link' => 'https://blog.example.com', 'target' => '_self', '@attributes' => ['published' => '1', 'type' => 'external_link']],
+    ];
+    $site = BlockSite::of(new Storage, '', [], $sections, 'about', false);
+
+    $html = renderBlocks([['id' => 'm', 'type' => 'core/menu']], site: $site);
+
+    expect($html)->toContain('<nav class="bb bb-menu" aria-label="Menu">')
+        ->toContain('<li><a href="/">Works &amp; more</a></li>')
+        ->toContain('<li><a href="/about/" aria-current="page">About</a></li>')
+        ->toContain('<li><a href="https://shop.example.com" target="_blank" rel="noopener">Shop</a></li>')
+        ->toContain('<li><a href="https://blog.example.com" target="_self">Blog</a></li>');
+});
+
+it('renders nothing for the site title and menu on a page the navigation settings hide them on', function () {
+    $sections = [['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1']]];
+    $site = BlockSite::of(new Storage, '', [
+        'siteTexts' => ['siteHeading' => 'Studio'],
+        'navigation' => ['landingSectionMenuVisible' => 'no', 'landingSectionPageHeadingVisible' => 'no'],
+    ], $sections, 'works', false);
+
+    expect(trim(renderBlocks([['id' => 't', 'type' => 'core/site-title'], ['id' => 'm', 'type' => 'core/menu']], site: $site)))->toBe('');
+});
+
+it('renders nothing for the menu of a site without published sections', function () {
+    $site = BlockSite::of(new Storage, '', [], [['name' => 'draft', 'title' => 'Draft', '@attributes' => ['published' => '0']]], 'draft', false);
+
+    expect(trim(renderBlocks([['id' => 'm', 'type' => 'core/menu']], site: $site)))->toBe('');
 });

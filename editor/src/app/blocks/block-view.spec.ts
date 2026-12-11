@@ -1,6 +1,15 @@
+import { BlockSite } from './block-site';
 import { placeBlockViews, toBlockViews } from './block-view';
 
 const MEDIA_URL = '/storage/media';
+const SITE: BlockSite = {
+  mediaUrl: MEDIA_URL,
+  title: 'Studio',
+  homeLink: '/',
+  menu: [{ title: 'Works', href: '/', target: null, current: true }],
+  titleHidden: false,
+  menuHidden: false,
+};
 
 describe('toBlockViews', () => {
   it('gives each block the classes of its type and alignment', () => {
@@ -10,7 +19,7 @@ describe('toBlockViews', () => {
         { id: 'i', type: 'core/image', attrs: { align: 'wide' } },
         { id: 'c', type: 'core/columns', attrs: { align: 'full' } },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(heading.classes).toBe('bb bb-heading');
@@ -24,17 +33,46 @@ describe('toBlockViews', () => {
         { id: 'v1', type: 'core/video', attrs: { ratio: '9-16' } },
         { id: 'v2', type: 'core/video', attrs: { ratio: '16-10' } },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(vertical.classes).toBe('bb bb-video bb-ratio-9-16');
     expect(unknown.classes).toBe('bb bb-video');
   });
 
+  it("shows the site's heading in a site title, linked to the front page, and the site's sections in a menu", () => {
+    const [title, menu, heading] = toBlockViews(
+      [
+        { id: 't', type: 'core/site-title' },
+        { id: 'm', type: 'core/menu' },
+        { id: 'h', type: 'core/heading', attrs: { text: 'About' } },
+      ],
+      SITE,
+    );
+
+    expect([title.text, title.link]).toEqual(['Studio', '/']);
+    expect(menu.menu).toEqual(SITE.menu);
+    expect(heading.menu).toEqual([]);
+  });
+
+  it('tells which site title and menu the navigation settings hide on this page', () => {
+    const blocks = [
+      { id: 't', type: 'core/site-title' },
+      { id: 'm', type: 'core/menu' },
+    ];
+    const shown = toBlockViews(blocks, SITE);
+    const titleHidden = toBlockViews(blocks, { ...SITE, titleHidden: true });
+    const menuHidden = toBlockViews(blocks, { ...SITE, menuHidden: true });
+
+    expect(shown.map((view) => view.hiddenHere)).toEqual([false, false]);
+    expect(titleHidden.map((view) => view.hiddenHere)).toEqual([true, false]);
+    expect(menuHidden.map((view) => view.hiddenHere)).toEqual([false, true]);
+  });
+
   it('ignores an unknown alignment', () => {
     const [block] = toBlockViews(
       [{ id: 'p', type: 'core/text', attrs: { align: 'center' } }],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(block.classes).toBe('bb bb-text');
@@ -48,7 +86,7 @@ describe('toBlockViews', () => {
         { id: 'c', type: 'core/Heading' },
         { id: 'd', type: 'core/text' },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(views.map((view) => view.id)).toEqual(['d']);
@@ -61,7 +99,7 @@ describe('toBlockViews', () => {
         type: 'core/heading',
         attrs: { level },
       })),
-      MEDIA_URL,
+      SITE,
     ).map((view) => view.level);
 
     expect(levels).toEqual([1, 6, 2, 2, 2, 2]);
@@ -78,7 +116,7 @@ describe('toBlockViews', () => {
         { id: 'b', type: 'core/button', attrs: { url: 'javascript:alert(1)' } },
         { id: 'c', type: 'core/button', attrs: { newWindow: 'no' } },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(views.map((view) => [view.text, view.link, view.newWindow])).toEqual(
@@ -101,7 +139,7 @@ describe('toBlockViews', () => {
         { id: 'b', type: 'core/video', attrs: { url: 'example.com' } },
         { id: 'c', type: 'core/video' },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(video.video?.src).toBe(
@@ -119,7 +157,7 @@ describe('toBlockViews', () => {
         type: 'core/spacer',
         attrs: size === undefined ? {} : { size },
       })),
-      MEDIA_URL,
+      SITE,
     ).map((view) => view.size);
 
     expect(sizes).toEqual(['s', 'xl', 'l', 'l']);
@@ -140,7 +178,7 @@ describe('toBlockViews', () => {
           },
         },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(block.image).toEqual({
@@ -161,7 +199,7 @@ describe('toBlockViews', () => {
           attrs: { src: 'a.jpg', width: 800, height: '600' },
         },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     expect(block.image?.width).toBeNull();
@@ -177,7 +215,7 @@ describe('toBlockViews', () => {
           attrs: { src },
         }),
       ),
-      MEDIA_URL,
+      SITE,
     ).map((view) => view.image);
 
     expect(images).toEqual([null, null, null, null, null, null]);
@@ -201,7 +239,7 @@ describe('toBlockViews', () => {
           ],
         },
       ],
-      MEDIA_URL,
+      SITE,
     );
 
     const [column] = columns.children;
@@ -229,7 +267,7 @@ describe('placeBlockViews', () => {
             ],
           },
         ],
-        MEDIA_URL,
+        SITE,
       ),
     );
 

@@ -22,10 +22,17 @@ afterEach(function () {
     File::deleteDirectory($this->bertaRoot);
 });
 
-function renderBlocksSection(string $sectionSlug): string
+/**
+ * @param  array<string, mixed>  $siteTexts  The site's texts, as its heading
+ */
+function renderBlocksSection(string $sectionSlug, array $siteTexts = []): string
 {
-    $sections = [['name' => 'about', 'title' => 'About', '@attributes' => ['type' => 'default', 'published' => '1']]];
+    $sections = [
+        ['name' => 'works', 'title' => 'Works', '@attributes' => ['type' => 'default', 'published' => '1']],
+        ['name' => 'about', 'title' => 'About', '@attributes' => ['type' => 'default', 'published' => '1']],
+    ];
     $siteSettings = (new SiteSettingsDataService)->getState();
+    $siteSettings['siteTexts'] = $siteTexts + ($siteSettings['siteTexts'] ?? []);
 
     return (string) (new BlocksTemplateRenderService)->render(
         Request::create("/{$sectionSlug}/"),
@@ -99,4 +106,20 @@ it('renders no blocks for an address that is not a section of the site', functio
 
     expect($html)->toContain('<body class="xSectionType-default">')
         ->not->toContain('Not a section');
+});
+
+it('renders the site title and menu of the site the page is of, the page\'s section marked', function () {
+    file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
+        'version' => 1,
+        'rev' => 1,
+        'blocks' => [
+            ['id' => 't', 'type' => 'core/site-title'],
+            ['id' => 'm', 'type' => 'core/menu'],
+        ],
+    ]));
+
+    $html = preg_replace('/\s+/', '', renderBlocksSection('about', ['siteHeading' => 'Studio']));
+
+    expect($html)->toContain('<pclass="bbbb-site-title"><ahref="/">Studio</a></p>')
+        ->toContain('<li><ahref="/">Works</a></li><li><ahref="/about/"aria-current="page">About</a></li>');
 });

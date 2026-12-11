@@ -29,12 +29,12 @@ class BlockRenderService
     /**
      * @param  list<array<string, mixed>>  $blocks
      */
-    public function render(array $blocks, Storage $storage): string
+    public function render(array $blocks, BlockSite $site): string
     {
         $html = '';
 
         foreach ($blocks as $block) {
-            $html .= $this->renderBlock($block, $storage);
+            $html .= $this->renderBlock($block, $site);
         }
 
         return $html;
@@ -53,7 +53,7 @@ class BlockRenderService
     /**
      * @param  array<string, mixed>  $block
      */
-    private function renderBlock(array $block, Storage $storage): string
+    private function renderBlock(array $block, BlockSite $site): string
     {
         $name = $this->getDefinitionName($block['type'] ?? '');
 
@@ -68,10 +68,11 @@ class BlockRenderService
             'block' => $block,
             'attrs' => $attrs,
             'classes' => $this->getClasses($name, $block, $attrs),
-            'children' => $this->render(is_array($block['children'] ?? null) ? $block['children'] : [], $storage),
-            'image' => $name === 'image' ? $this->getImage($attrs, $storage) : null,
+            'children' => $this->render(is_array($block['children'] ?? null) ? $block['children'] : [], $site),
+            'image' => $name === 'image' ? $this->getImage($attrs, $site->storage) : null,
             'link' => $this->getLink($attrs['url'] ?? null),
             'video' => $name === 'video' && is_string($attrs['url'] ?? null) ? BlockVideo::fromUrl($attrs['url']) : null,
+            'site' => $site,
         ])->render();
     }
 

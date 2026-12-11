@@ -1,0 +1,23 @@
+// A menu is a row of links in the colour of its text, wrapping onto more rows when it doesn't fit. The current
+// section's link and a link under the pointer are underlined.
+.bb-menu {
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bb-space-s) var(--bb-space-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a,
+  a:hover {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover,
+  a[aria-current='page'] {
+    text-decoration: underline;
+  }
+}

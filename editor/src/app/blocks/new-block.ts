@@ -11,9 +11,11 @@ export type InsertableBlockName =
   | 'separator'
   | 'spacer'
   | 'columns'
-  | 'group';
+  | 'group'
+  | 'site-title'
+  | 'menu';
 
-export type InsertableBlockCategory = 'text' | 'media' | 'design';
+export type InsertableBlockCategory = 'text' | 'media' | 'design' | 'site';
 
 export interface InsertableBlock {
   name: InsertableBlockName;
@@ -32,6 +34,7 @@ export const INSERTABLE_BLOCK_CATEGORIES: {
   { category: 'text', title: 'Text' },
   { category: 'media', title: 'Media' },
   { category: 'design', title: 'Design' },
+  { category: 'site', title: 'Site' },
 ];
 
 /**
@@ -100,6 +103,20 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'design',
     keywords: ['container', 'box', 'wrapper', 'background'],
     icon: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8v6H8z',
+  },
+  {
+    name: 'site-title',
+    title: 'Site title',
+    category: 'site',
+    keywords: ['name', 'logo', 'header', 'heading'],
+    icon: 'M6 6h12M12 6v12M8 18h8',
+  },
+  {
+    name: 'menu',
+    title: 'Menu',
+    category: 'site',
+    keywords: ['navigation', 'sections', 'links', 'header'],
+    icon: 'M4 7h16M4 12h16M4 17h16',
   },
 ];
 
@@ -171,6 +188,10 @@ export function newBlock(name: InsertableBlockName): Block {
       return { id: nanoid(), type: 'core/spacer' };
     case 'group':
       return { id: nanoid(), type: 'core/group', children: [] };
+    case 'site-title':
+      return { id: nanoid(), type: 'core/site-title' };
+    case 'menu':
+      return { id: nanoid(), type: 'core/menu' };
     case 'columns':
       return {
         id: nanoid(),

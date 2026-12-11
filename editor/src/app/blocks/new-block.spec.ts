@@ -105,14 +105,16 @@ describe('insertableBlocks', () => {
   });
 
   it('puts the blocks whose title starts with the search first', () => {
-    expect(names(false, 'te')).toEqual(['text']);
+    expect(names(false, 'te')).toEqual(['text', 'site-title']);
     expect(names(false, 's')).toEqual([
       'separator',
       'spacer',
+      'site-title',
       'columns',
       'heading',
+      'menu',
     ]);
-    expect(names(false, 'link')).toEqual(['text', 'button']);
+    expect(names(false, 'link')).toEqual(['text', 'button', 'menu']);
   });
 
   it('finds no blocks for a search that matches none, nor blocks of types the place refuses', () => {
