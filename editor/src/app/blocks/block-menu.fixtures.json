@@ -25,12 +25,14 @@
         {
           "title": "Works",
           "href": "/",
+          "section": "works",
           "target": null,
           "current": false
         },
         {
           "title": "About",
           "href": "/about/",
+          "section": "about",
           "target": null,
           "current": true
         }
@@ -61,12 +63,14 @@
         {
           "title": "Works",
           "href": "/portfolio/?preview=1",
+          "section": "works",
           "target": null,
           "current": true
         },
         {
           "title": "Contact",
           "href": "/portfolio/contact/?preview=1",
+          "section": "contact",
           "target": null,
           "current": false
         }
@@ -119,12 +123,14 @@
         {
           "title": "Works",
           "href": "/",
+          "section": "works",
           "target": null,
           "current": true
         },
         {
           "title": "About",
           "href": "/about/",
+          "section": "about",
           "target": null,
           "current": false
         }
@@ -155,6 +161,7 @@
         {
           "title": "About",
           "href": "/about/",
+          "section": "about",
           "target": null,
           "current": true
         }
@@ -215,18 +222,21 @@
         {
           "title": "Works",
           "href": "/",
+          "section": "works",
           "target": null,
           "current": true
         },
         {
           "title": "Shop",
           "href": "https://shop.example.com",
+          "section": null,
           "target": "_blank",
           "current": false
         },
         {
           "title": "Blog",
           "href": "https://blog.example.com",
+          "section": null,
           "target": "_self",
           "current": false
         }
@@ -267,6 +277,7 @@
         {
           "title": "About",
           "href": "/about/",
+          "section": "about",
           "target": null,
           "current": true
         }
@@ -308,12 +319,14 @@
         {
           "title": "Works",
           "href": "/works/",
+          "section": "works",
           "target": null,
           "current": true
         },
         {
           "title": "About",
           "href": "/about/",
+          "section": "about",
           "target": null,
           "current": false
         }
@@ -350,12 +363,14 @@
         {
           "title": "Works",
           "href": "/",
+          "section": "works",
           "target": null,
           "current": false
         },
         {
           "title": "About",
           "href": "/about/",
+          "section": "about",
           "target": null,
           "current": true
         }

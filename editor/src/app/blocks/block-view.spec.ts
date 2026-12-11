@@ -6,7 +6,15 @@ const SITE: BlockSite = {
   mediaUrl: MEDIA_URL,
   title: 'Studio',
   homeLink: '/',
-  menu: [{ title: 'Works', href: '/', target: null, current: true }],
+  menu: [
+    {
+      title: 'Works',
+      href: '/',
+      section: 'works',
+      target: null,
+      current: true,
+    },
+  ],
   titleHidden: false,
   menuHidden: false,
 };

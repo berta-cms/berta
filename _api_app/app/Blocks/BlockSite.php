@@ -15,7 +15,7 @@ use App\Shared\Storage;
 final readonly class BlockSite
 {
     /**
-     * @param  list<array{title: string, href: string, target: string|null, current: bool}>  $menu
+     * @param  list<array{title: string, href: string, section: string|null, target: string|null, current: bool}>  $menu
      * @param  bool  $titleHidden  Whether the navigation settings hide the site title on this page
      * @param  bool  $menuHidden  Whether the navigation settings hide the menu on this page
      */
@@ -59,10 +59,11 @@ final readonly class BlockSite
     /**
      * The sections a menu links to: the published ones with a title, the first of them only if the navigation
      * settings show it. The site's first section is its front page. A section that is an external link links to its
-     * address, if that is safe, in a new window unless it says otherwise.
+     * address, if that is safe, in a new window unless it says otherwise. Links to the site's own pages name their
+     * section, so the editor can open it.
      *
      * @param  list<array<string, mixed>>  $sections
-     * @return list<array{title: string, href: string, target: string|null, current: bool}>
+     * @return list<array{title: string, href: string, section: string|null, target: string|null, current: bool}>
      */
     public static function menu(string $siteSlug, array $sections, ?string $currentSection, bool $isPreviewMode = false, bool $isFirstSectionShown = true): array
     {
@@ -81,6 +82,7 @@ final readonly class BlockSite
             $attributes = $section['@attributes'] ?? [];
 
             $target = null;
+            $linkedSection = $name;
 
             if (($attributes['type'] ?? '') === 'external_link') {
                 $link = trim((string) ($section['link'] ?? ''));
@@ -90,12 +92,13 @@ final readonly class BlockSite
                 }
 
                 $href = $link;
+                $linkedSection = null;
                 $target = in_array($section['target'] ?? null, ['_self', '_blank'], true) ? $section['target'] : '_blank';
             } else {
                 $href = Helpers::sitePath($order === 0 ? $sitePath : [...$sitePath, $name], $isPreviewMode);
             }
 
-            $menu[] = ['title' => $title, 'href' => $href, 'target' => $target, 'current' => $name === $currentSection];
+            $menu[] = ['title' => $title, 'href' => $href, 'section' => $linkedSection, 'target' => $target, 'current' => $name === $currentSection];
         }
 
         return $menu;

@@ -30,6 +30,7 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { Store } from '@ngxs/store';
 import * as WebFont from 'webfontloader';
 import { nanoid } from 'nanoid';
@@ -74,6 +75,7 @@ import {
   toBlockViews,
 } from './block-view';
 import { toBlockSite } from './block-site';
+import { menuLinkToOpen } from './block-menu-link';
 import { InsertableBlockName, newBlock } from './new-block';
 import {
   BlockTextEditor,
@@ -898,6 +900,15 @@ const TOOLBAR_GAP = 6;
                           item.target === '_blank' ? 'noopener' : null
                         "
                         [attr.aria-current]="item.current ? 'page' : null"
+                        [attr.data-bb-section]="item.section"
+                        [attr.data-bb-external]="item.section ? null : ''"
+                        [attr.title]="
+                          selectedId() === block.id
+                            ? item.section
+                              ? 'Click to open this section'
+                              : 'Click to open this link in a new tab'
+                            : null
+                        "
                         >{{ item.title }}</a
                       >
                     </li>
@@ -1456,6 +1467,7 @@ const TOOLBAR_GAP = 6;
 })
 export class BlockCanvasComponent implements OnInit {
   private store = inject(Store);
+  private router = inject(Router);
   private sanitizer = inject(DomSanitizer);
   private videoSrcs = new Map<string, SafeResourceUrl>();
   private destroyRef = inject(DestroyRef);
@@ -1928,7 +1940,9 @@ export class BlockCanvasComponent implements OnInit {
 
   /**
    * A click selects the block under it, or the column, or nothing outside the blocks, and starts editing the text of a heading,
-   * text or button block where it was clicked. Links in blocks don't leave the editor.
+   * text or button block where it was clicked. Links in blocks don't leave the editor. A menu's link opens when the
+   * menu is already selected, or on a Cmd/Ctrl+click: a link to one of the site's pages opens its section in the
+   * editor, an external link opens in a new tab.
    */
   onSiteClick(event: MouseEvent, canvas: CanvasView) {
     const target = event.target as Element;
@@ -1941,6 +1955,22 @@ export class BlockCanvasComponent implements OnInit {
 
     if (target.closest('a')) {
       event.preventDefault();
+    }
+
+    const menuLink = menuLinkToOpen(
+      target,
+      this.selectedId(),
+      event.metaKey || event.ctrlKey,
+    );
+
+    if (menuLink && 'section' in menuLink) {
+      this.openSection(canvas.site, menuLink.section);
+      return;
+    }
+
+    if (menuLink) {
+      window.open(menuLink.url, '_blank', 'noopener');
+      return;
     }
 
     const blockElement = target.closest<HTMLElement>('[data-bb-id]');
@@ -1963,6 +1993,14 @@ export class BlockCanvasComponent implements OnInit {
         top: event.clientY,
       });
     }
+  }
+
+  /** Shows the section in the editor, as choosing it in the sections list does */
+  private openSection(site: string, section: string) {
+    this.router.navigate([], {
+      queryParams: { site: site || null, section },
+      queryParamsHandling: 'merge',
+    });
   }
 
   select(id: string | null) {

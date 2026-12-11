@@ -8,6 +8,8 @@ import { isSafeLink } from './block-link';
 export interface BlockMenuItem {
   title: string;
   href: string;
+  /** The section a link to the site's own page opens, none for an external link */
+  section: string | null;
   target: string | null;
   current: boolean;
 }
@@ -110,6 +112,7 @@ export function blockMenu(
         {
           title,
           href: link,
+          section: null,
           target:
             section.target === '_self' || section.target === '_blank'
               ? section.target
@@ -126,6 +129,7 @@ export function blockMenu(
           order === 0 ? siteParts : [...siteParts, section.name],
           isPreview,
         ),
+        section: section.name,
         target: null,
         current: section.name === currentSection,
       },
