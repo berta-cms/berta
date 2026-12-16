@@ -11,3 +11,60 @@
 :is(.bb-header, .bb-section, .bb-footer) > :where(.bb-group.bb-align-full) {
   padding-inline: var(--bb-side-padding);
 }
+
+// A group set to a row lays out its blocks side by side, each as wide as its content, in the middle of the row's
+// height, and wraps them onto more lines when they don't fit. Its blocks take no content width of their own.
+.bb-group.bb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bb-space-m);
+  align-items: center;
+
+  > * {
+    flex: 0 1 auto;
+    // Lets wide content, such as a long word or an image, shrink with the row instead of widening it
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+  }
+
+  &.bb-justify-center {
+    justify-content: center;
+  }
+
+  &.bb-justify-right {
+    justify-content: flex-end;
+  }
+
+  &.bb-justify-space-between {
+    justify-content: space-between;
+  }
+
+  &.bb-valign-top {
+    align-items: flex-start;
+  }
+
+  &.bb-valign-bottom {
+    align-items: flex-end;
+  }
+
+  // A spacer is empty space beside the blocks…
+  > .bb-spacer {
+    flex-shrink: 0;
+
+    @each $size in s, m, l, xl {
+      &.bb-size-#{$size} {
+        width: var(--bb-space-#{$size});
+        height: auto;
+      }
+    }
+  }
+
+  // …and a separator a line between them, as high as the row
+  > .bb-separator {
+    align-self: stretch;
+    height: auto;
+    border-block-start: 0;
+    border-inline-start: 1px solid currentColor;
+  }
+}

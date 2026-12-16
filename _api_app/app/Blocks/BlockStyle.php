@@ -11,7 +11,8 @@ namespace App\Blocks;
  * The site shows the styles of a section's blocks as one style sheet, a rule for each styled block, which has the class
  * `bb-s-<id>`. A colour sets the colour tokens too, so the blocks inside a block take its colours. The space between
  * the blocks inside a block depends on how its type lays them out, its definition's `layout`: one under the other
- * (`flow`), with a margin above each but the first, or side by side (`flex`), with a gap. The editor's canvas builds
+ * (`flow`), with a margin above each but the first, or side by side (`flex`), with a gap. A group set to a row lays
+ * them out side by side whatever its type says. The editor's canvas builds
  * the same rules (block-style.ts); shared fixtures keep the two equal.
  *
  * @phpstan-type Style array<string, array<string, mixed>>
@@ -191,7 +192,7 @@ class BlockStyle
      * The style sheet of blocks: a rule for each block with a style, the blocks inside other blocks too. A block type
      * may apply a part of its style to an element inside its block, as a button's colours to its link: the descendant
      * selector is in its definition's `selectors`, by part. The space between the blocks a block lays out one under the
-     * other is a margin of each block but the first.
+     * other is a margin of each block but the first; a row's is a gap.
      *
      * @param  list<array<string, mixed>>  $blocks
      */
@@ -204,7 +205,7 @@ class BlockStyle
             $definition = is_string($block['type'] ?? null) ? $registry->get($block['type']) : null;
 
             if (is_string($id) && preg_match(self::ID_PATTERN, $id)) {
-                $layout = $definition['layout'] ?? null;
+                $layout = self::isRow($block) ? 'flex' : $definition['layout'] ?? null;
 
                 foreach (self::declarations($block['style'] ?? null, $layout) as $part => $declarations) {
                     $element = $part === 'blockGap' && $layout === 'flow' ? '> * + *' : $definition['selectors'][$part] ?? null;
@@ -223,6 +224,16 @@ class BlockStyle
         }
 
         return implode("\n", $rules);
+    }
+
+    /**
+     * Whether a block lays out its blocks side by side, as a group set to a row, not as its type does
+     *
+     * @param  array<string, mixed>  $block
+     */
+    public static function isRow(array $block): bool
+    {
+        return is_array($block['attrs'] ?? null) && ($block['attrs']['layout'] ?? null) === 'row';
     }
 
     /**

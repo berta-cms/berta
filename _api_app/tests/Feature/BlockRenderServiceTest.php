@@ -155,6 +155,26 @@ it('renders the blocks of a group inside it, with its width', function () {
     );
 });
 
+it('renders a group set to a row with how it places its blocks', function (array $attrs, string $classes) {
+    expect(trim(renderBlocks([['id' => 'g', 'type' => 'core/group', 'attrs' => $attrs, 'children' => []]])))
+        ->toBe("<div class=\"{$classes}\"></div>");
+})->with([
+    'row' => [['layout' => 'row'], 'bb bb-group bb-row'],
+    'row with its blocks spaced out, at the top' => [
+        ['layout' => 'row', 'justify' => 'space-between', 'verticalAlignment' => 'top'],
+        'bb bb-group bb-row bb-justify-space-between bb-valign-top',
+    ],
+    'wide row centred, at the bottom' => [
+        ['align' => 'wide', 'layout' => 'row', 'justify' => 'center', 'verticalAlignment' => 'bottom'],
+        'bb bb-group bb-align-wide bb-row bb-justify-center bb-valign-bottom',
+    ],
+    'stack, keeping the row options it had' => [['justify' => 'right', 'verticalAlignment' => 'top'], 'bb bb-group'],
+    'row options a blocks file changed by hand' => [
+        ['layout' => 'row', 'justify' => 'start', 'verticalAlignment' => 'middle'],
+        'bb bb-group bb-row',
+    ],
+]);
+
 it('renders a button with its link', function (array $attrs, string $link) {
     $html = renderBlocks([
         ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Contact <me>', ...$attrs]],

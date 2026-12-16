@@ -164,11 +164,15 @@ it('saves buttons with a web, email, phone or site link, spacers, videos, separa
     expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
 });
 
-it('saves groups at the top of a section and in columns', function () {
+it('saves groups at the top of a section, in columns and in groups, stacks and rows', function () {
     $blocks = [
         ['id' => 'g1', 'type' => 'core/group', 'attrs' => ['align' => 'wide'], 'children' => [
             ['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'In a group', 'level' => 2]],
             ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Go', 'url' => '/works/']],
+        ]],
+        ['id' => 'row', 'type' => 'core/group', 'attrs' => ['layout' => 'row', 'justify' => 'space-between', 'verticalAlignment' => 'top'], 'children' => [
+            ['id' => 'stack', 'type' => 'core/group', 'children' => [['id' => 't1', 'type' => 'core/site-title']]],
+            ['id' => 'm1', 'type' => 'core/menu'],
         ]],
         ['id' => 'g2', 'type' => 'core/group', 'children' => []],
         columnsBlock([['id' => 'g3', 'type' => 'core/group', 'children' => [['id' => 's1', 'type' => 'core/spacer']]]]),
@@ -271,10 +275,10 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         'blocks.0.children.0.children.0.type',
         "A Column block can't hold a Columns block.",
     ],
-    'group in a group' => [
-        [['id' => 'g', 'type' => 'core/group', 'children' => [['id' => 'inner', 'type' => 'core/group']]]],
-        'blocks.0.children.0.type',
-        "A Group block can't hold a Group block.",
+    'group layout that is not a row' => [
+        [['id' => 'g', 'type' => 'core/group', 'attrs' => ['layout' => 'grid'], 'children' => []]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["row"], data: "grid" at #->properties:layout',
     ],
     'columns in a group' => [
         [['id' => 'g', 'type' => 'core/group', 'children' => [['id' => 'cols', 'type' => 'core/columns', 'children' => []]]]],

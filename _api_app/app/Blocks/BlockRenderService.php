@@ -24,6 +24,12 @@ class BlockRenderService
     /** A video's aspect ratios other than the 16:9 it has by default */
     private const RATIOS = ['4-3', '1-1', '9-16', '21-9'];
 
+    /** How a row lays out its blocks other than from the left */
+    private const JUSTIFICATIONS = ['center', 'right', 'space-between'];
+
+    /** Where a row puts its blocks other than in the middle */
+    private const VERTICAL_ALIGNMENTS = ['top', 'bottom'];
+
     public function __construct(private BlockRegistry $registry = new BlockRegistry) {}
 
     /**
@@ -99,6 +105,19 @@ class BlockRenderService
 
         if (in_array($attrs['ratio'] ?? null, self::RATIOS, true)) {
             $classes[] = "bb-ratio-{$attrs['ratio']}";
+        }
+
+        // A block that lays out its blocks side by side, as a group set to a row, and how it places them
+        if (BlockStyle::isRow($block)) {
+            $classes[] = 'bb-row';
+
+            if (in_array($attrs['justify'] ?? null, self::JUSTIFICATIONS, true)) {
+                $classes[] = "bb-justify-{$attrs['justify']}";
+            }
+
+            if (in_array($attrs['verticalAlignment'] ?? null, self::VERTICAL_ALIGNMENTS, true)) {
+                $classes[] = "bb-valign-{$attrs['verticalAlignment']}";
+            }
         }
 
         $styleClass = BlockStyle::className($block);

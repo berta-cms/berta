@@ -195,7 +195,7 @@ export function blockStyleDeclarations(
 /**
  * The style sheet of blocks, as the site renders it: a rule for each block with a style, the blocks inside other
  * blocks too, applied to the element inside the block its type names for the part, if it does. The space between the
- * blocks a block lays out one under the other is a margin of each block but the first.
+ * blocks a block lays out one under the other is a margin of each block but the first; a row's is a gap.
  */
 export function blockStylesCss(
   blocks: Block[],
@@ -205,7 +205,7 @@ export function blockStylesCss(
 
   for (const block of blocks) {
     if (ID_PATTERN.test(block.id)) {
-      const layout = types[block.type]?.layout;
+      const layout = isRow(block) ? 'flex' : types[block.type]?.layout;
 
       for (const [part, declarations] of Object.entries(
         blockStyleDeclarations(block.style, layout),
@@ -229,6 +229,11 @@ export function blockStylesCss(
   }
 
   return rules.join('\n');
+}
+
+/** Whether a block lays out its blocks side by side, as a group set to a row, not as its type does */
+export function isRow(block: Block): boolean {
+  return block.attrs?.['layout'] === 'row';
 }
 
 /**

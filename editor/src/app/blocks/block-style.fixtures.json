@@ -261,6 +261,36 @@
         }
       ],
       "css": ""
+    },
+    {
+      "title": "the space between the blocks of a group set to a row, and of a group inside it that stacks them",
+      "blocks": [
+        {
+          "id": "row",
+          "type": "core/group",
+          "attrs": {
+            "layout": "row"
+          },
+          "style": {
+            "spacing": {
+              "blockGap": "l"
+            }
+          },
+          "children": [
+            {
+              "id": "stack",
+              "type": "core/group",
+              "style": {
+                "spacing": {
+                  "blockGap": "s"
+                }
+              },
+              "children": []
+            }
+          ]
+        }
+      ],
+      "css": ".bb-site .bb-s-row { gap: var(--bb-space-l); }\n.bb-site .bb-s-stack > * + * { margin-block-start: var(--bb-space-s); }"
     }
   ]
 }
