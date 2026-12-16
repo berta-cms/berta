@@ -1,6 +1,6 @@
 import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
 import { SettingsGroupModel } from '../shared/interfaces';
-import { BlockMenuItem, toBlockSite } from './block-site';
+import { BlockMenuItem, toBertaCredit, toBlockSite } from './block-site';
 import fixtures from './block-menu.fixtures.json';
 
 interface MenuCase {
@@ -78,5 +78,41 @@ describe('toBlockSite', () => {
     expect(toBlockSite('/storage/media', '', undefined, [], null).title).toBe(
       '',
     );
+  });
+});
+
+describe('toBertaCredit', () => {
+  const hideSetting = (value: string): SettingsGroupModel[] => [
+    { slug: 'settings', settings: [{ slug: 'hideBertaCopyright', value }] },
+  ];
+  /** The settings config of a site whose plan lets it hide the credit */
+  const config = {
+    settings: {
+      _: { title: 'Other settings' },
+      hideBertaCopyright: {
+        title: 'Hide copyrights',
+        format: 'select' as const,
+      },
+    },
+  };
+
+  it('shows the credit with where the setting that hides it is', () => {
+    expect(toBertaCredit(hideSetting('no'), config)).toEqual({
+      html: jasmine.stringContaining(
+        'Built with <a href="https://www.berta.me/"',
+      ),
+      hiddenBy: 'Settings › Other settings › Hide copyrights',
+    });
+  });
+
+  it('hides the credit when the setting says so', () => {
+    expect(toBertaCredit(hideSetting('yes'), config)).toBeNull();
+  });
+
+  it("shows the credit of a site that can't hide it, whatever its settings say", () => {
+    expect(toBertaCredit(hideSetting('yes'), { settings: { _: {} } })).toEqual({
+      html: jasmine.stringContaining('Berta.me'),
+      hiddenBy: null,
+    });
   });
 });

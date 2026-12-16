@@ -6,7 +6,7 @@ import {
   updateBlockAttrs,
   updateBlockStyle,
 } from './block-tree';
-import { Block } from './section-blocks-state/section-blocks-state.model';
+import { Block } from './blocks-state/blocks-state.model';
 
 /**
  * A heading and a text, then columns with a column of two blocks and an empty column

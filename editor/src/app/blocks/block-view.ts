@@ -2,7 +2,7 @@ import { isSafeLink } from './block-link';
 import { BlockMenuItem, BlockSite } from './block-site';
 import { blockStyleClass } from './block-style';
 import { BlockVideo, toBlockVideo } from './block-video';
-import { Block } from './section-blocks-state/section-blocks-state.model';
+import { Block } from './blocks-state/blocks-state.model';
 
 /**
  * The folder in the site's media folder that keeps the files of all its blocks, as BlockRenderService names it

@@ -1,10 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 
 import { BlockStyleChange } from './block-style';
+import { BlockDocRef } from './blocks-state/blocks-state.model';
 
 export interface SelectedBlock {
-  site: string;
-  section: string;
+  doc: BlockDocRef;
   blockId: string;
 }
 

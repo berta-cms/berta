@@ -6,7 +6,7 @@ import { ColorPickerDirective } from 'ngx-color-picker';
 import { NgxsModule } from '@ngxs/store';
 
 import { SitesSharedModule } from '../sites/shared/sites-shared.module';
-import { SectionBlocksState } from './section-blocks-state/section-blocks.state';
+import { BlocksState } from './blocks-state/blocks.state';
 import { BlockTypesState } from './block-types-state/block-types.state';
 import { BlockCanvasComponent } from './block-canvas.component';
 import { BlockDragDirective } from './block-drag.directive';
@@ -21,7 +21,7 @@ import { BlockInspectorComponent } from './block-inspector.component';
     OverlayModule,
     SitesSharedModule,
     ColorPickerDirective,
-    NgxsModule.forFeature([SectionBlocksState, BlockTypesState]),
+    NgxsModule.forFeature([BlocksState, BlockTypesState]),
   ],
   declarations: [
     BlockCanvasComponent,

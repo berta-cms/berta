@@ -43,6 +43,7 @@ import { SitesState } from '../sites/sites-state/sites.state';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { UpdateSiteSettingsAction } from '../sites/settings/site-settings.actions';
 import { SiteSettingsState } from '../sites/settings/site-settings.state';
+import { SiteSettingsConfigStateModel } from '../sites/settings/site-settings-config.interface';
 import { SiteTemplateSettingsState } from '../sites/template-settings/site-template-settings.state';
 import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
 import {
@@ -57,24 +58,30 @@ import { addButtonX, gapAt } from './block-gap';
 import { canHold } from './block-rules';
 import { blockStylesCss } from './block-style';
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
-import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
-  DuplicateSectionBlockAction,
-  InsertSectionBlockAction,
-  LoadSectionBlocksAction,
-  MoveSectionBlockAction,
-  RedoSectionBlocksAction,
-  RemoveSectionBlockAction,
-  UndoSectionBlocksAction,
-  UpdateSectionBlockAttrsAction,
-} from './section-blocks-state/section-blocks.actions';
+  Block,
+  BlockDocRef,
+  BlocksStateModel,
+  isSameBlockDoc,
+  loadedBlockDoc,
+} from './blocks-state/blocks-state.model';
+import {
+  DuplicateBlockAction,
+  InsertBlockAction,
+  LoadBlocksAction,
+  MoveBlockAction,
+  RedoBlocksAction,
+  RemoveBlockAction,
+  UndoBlocksAction,
+  UpdateBlockAttrsAction,
+} from './blocks-state/blocks.actions';
 import {
   BlockView,
   PlacedBlockView,
   placeBlockViews,
   toBlockViews,
 } from './block-view';
-import { toBlockSite } from './block-site';
+import { BertaCredit, toBertaCredit, toBlockSite } from './block-site';
 import { menuLinkToOpen } from './block-menu-link';
 import { InsertableBlockName, newBlock } from './new-block';
 import {
@@ -89,27 +96,45 @@ import {
   normalizeHref,
 } from './block-text-editor';
 
+/** The documents of blocks a page shows: the site's header area, the section's own blocks and the footer area */
+type DocName = 'header' | 'section' | 'footer';
+
+const DOC_NAMES: DocName[] = ['header', 'section', 'footer'];
+
+/** A block of one of the documents shown. Each document has its own block ids. */
+interface BlockKey {
+  doc: DocName;
+  id: string;
+}
+
+interface CanvasDoc {
+  name: DocName;
+  ref: BlockDocRef;
+  blocks: BlockView[];
+  /** The ids of the block lists a block of the document can be dragged to: the document's own, its columns' and its groups' */
+  listIds: string[];
+}
+
 interface CanvasView {
   site: string;
-  section: string;
   canUndo: boolean;
   canRedo: boolean;
   styleUrls: SafeResourceUrl[];
-  blocks: BlockView[];
-  /** The ids of the block lists a block can be dragged to: the section and its columns */
-  listIds: string[];
+  header: CanvasDoc;
+  section: CanvasDoc;
+  footer: CanvasDoc;
+  credit: BertaCredit | null;
 }
 
 /**
  * The selected block, and where its frame and toolbar go in the canvas
  */
-interface Selection {
-  id: string;
+interface Selection extends BlockKey {
   /** The block's type, as column */
   name: string;
   label: string;
   element: HTMLElement;
-  /** The block that holds the selected block, null at the top of the section */
+  /** The block that holds the selected block, null at the top of its document */
   parentId: string | null;
   top: number;
   left: number;
@@ -121,11 +146,11 @@ interface Selection {
 }
 
 /**
- * A block whose text is being edited, until its text goes into the section's blocks
+ * A block whose text is being edited, until its text goes into its document's blocks
  */
 interface TextEditing {
-  site: string;
-  section: string;
+  doc: DocName;
+  ref: BlockDocRef;
   blockId: string;
   /** The block's type, as heading */
   name: string;
@@ -140,6 +165,7 @@ interface TextEditing {
 
 /** A gap between blocks where a block can be added, before a block or after the last of a list, placed in the canvas */
 interface GapView {
+  doc: DocName;
   place: { beforeId: string } | { afterId: string };
   /** Tells gaps apart: the block the gap is before or after */
   key: string;
@@ -153,6 +179,7 @@ interface GapView {
 /** The place the blocks to add are offered for, and the + that offers them */
 interface InserterView {
   from: 'toolbar' | 'gap' | 'appender';
+  doc: DocName;
   place: BlockPlace;
   /** Whether the place takes blocks of a type, as core/heading */
   allows: (type: string) => boolean;
@@ -176,12 +203,15 @@ const HANDLE_OFFSET_FADE = 80;
 const TOOLBAR_GAP = 6;
 
 /**
- * Shows the current section of a blocks template site, in place of the preview iframe. The canvas is a shadow root
- * that loads the template's own styles, so the section looks as on the site and the editor's styles don't reach it.
- * Its markup is the markup of the site's Twig templates.
+ * Shows the current section of a blocks template site, in place of the preview iframe, between the site's header
+ * and footer areas, which every page shows. The canvas is a shadow root that loads the template's own styles, so the
+ * page looks as on the site and the editor's styles don't reach it. Its markup is the markup of the site's Twig
+ * templates.
  *
- * Blocks are dragged within the section, its columns and its groups, to the places their types allow. The blocks of a list come from a template declared outside
- * the list, so the list, and the block that holds it, are handed to them through the outlet's injector.
+ * Each of the header, the section and the footer is a document of its own: its blocks are dragged within it, its
+ * columns and its groups, to the places their types allow, and saved with it. The blocks of a list come from a
+ * template declared outside the list, so the list, and the block that holds it, are handed to them through the
+ * outlet's injector.
  *
  * A click selects a block. Its frame and toolbar are drawn over the site, not in it, so the blocks keep their markup.
  * A block is dragged by the handle in its toolbar only, so pressing on a block selects its text.
@@ -201,28 +231,118 @@ const TOOLBAR_GAP = 6;
         (mousemove)="onCanvasMouseMove($event)"
         (mouseleave)="onCanvasMouseLeave()"
       >
+        <!-- The header and the footer are areas every page of the site shows; their blocks are dragged within
+             them only. An empty area keeps room for its +, which the site leaves out. -->
         <div class="bb-site" #site (click)="onSiteClick($event, canvas)">
-          <main
-            class="bb-section"
+          <header
+            class="bb-header bb-area"
+            data-bb-doc="header"
+            data-bb-label="Header, on every page"
+            [class.bb-list-empty]="!canvas.header.blocks.length"
+            [class.bb-area-active]="selectedBlock()?.doc === 'header'"
             cdkDropList
-            #sectionList="cdkDropList"
-            [id]="listId(sectionParentId)"
-            [cdkDropListData]="sectionParentId"
-            [cdkDropListConnectedTo]="canvas.listIds"
+            #headerList="cdkDropList"
+            [id]="listId('header', null)"
+            [cdkDropListData]="topParentId"
+            [cdkDropListConnectedTo]="canvas.header.listIds"
             [cdkDropListEnterPredicate]="isInnermostList"
-            (cdkDropListDropped)="onDrop($event, canvas)"
+            (cdkDropListDropped)="onDrop($event, canvas.header)"
           >
             <ng-container
               *ngTemplateOutlet="
                 blockList;
-                context: { $implicit: canvas.blocks, canvas, site };
+                context: {
+                  $implicit: canvas.header.blocks,
+                  doc: canvas.header,
+                  site,
+                };
+                injector: listInjector(headerList)
+              "
+            ></ng-container>
+            @if (!canvas.header.blocks.length) {
+              <ng-container
+                *ngTemplateOutlet="
+                  appender;
+                  context: { doc: 'header', parentId: null }
+                "
+              ></ng-container>
+            }
+          </header>
+          <main
+            class="bb-section"
+            data-bb-doc="section"
+            cdkDropList
+            #sectionList="cdkDropList"
+            [id]="listId('section', null)"
+            [cdkDropListData]="topParentId"
+            [cdkDropListConnectedTo]="canvas.section.listIds"
+            [cdkDropListEnterPredicate]="isInnermostList"
+            (cdkDropListDropped)="onDrop($event, canvas.section)"
+          >
+            <ng-container
+              *ngTemplateOutlet="
+                blockList;
+                context: {
+                  $implicit: canvas.section.blocks,
+                  doc: canvas.section,
+                  site,
+                };
                 injector: listInjector(sectionList)
               "
             ></ng-container>
+            <ng-container
+              *ngTemplateOutlet="
+                appender;
+                context: { doc: 'section', parentId: null }
+              "
+            ></ng-container>
           </main>
-          <ng-container
-            *ngTemplateOutlet="appender; context: { parentId: null }"
-          ></ng-container>
+          <footer
+            class="bb-footer bb-area"
+            data-bb-doc="footer"
+            data-bb-label="Footer, on every page"
+            [class.bb-list-empty]="!canvas.footer.blocks.length"
+            [class.bb-area-active]="selectedBlock()?.doc === 'footer'"
+            cdkDropList
+            #footerList="cdkDropList"
+            [id]="listId('footer', null)"
+            [cdkDropListData]="topParentId"
+            [cdkDropListConnectedTo]="canvas.footer.listIds"
+            [cdkDropListEnterPredicate]="isInnermostList"
+            (cdkDropListDropped)="onDrop($event, canvas.footer)"
+          >
+            <ng-container
+              *ngTemplateOutlet="
+                blockList;
+                context: {
+                  $implicit: canvas.footer.blocks,
+                  doc: canvas.footer,
+                  site,
+                };
+                injector: listInjector(footerList)
+              "
+            ></ng-container>
+            @if (!canvas.footer.blocks.length) {
+              <ng-container
+                *ngTemplateOutlet="
+                  appender;
+                  context: { doc: 'footer', parentId: null }
+                "
+              ></ng-container>
+            }
+            <!-- The site's credit to Berta, which no click selects -->
+            @if (canvas.credit; as credit) {
+              <p
+                class="bb-berta-copyright"
+                [innerHTML]="credit.html"
+                [attr.title]="
+                  credit.hiddenBy
+                    ? 'On every page. ' + credit.hiddenBy + ' hides it.'
+                    : 'On every page'
+                "
+              ></p>
+            }
+          </footer>
         </div>
         @if (selection(); as selected) {
           <div
@@ -534,7 +654,7 @@ const TOOLBAR_GAP = 6;
             type="button"
             title="Select parent block"
             aria-label="Select parent block"
-            (click)="select(parentId)"
+            (click)="select({ doc: selected.doc, id: parentId })"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path
@@ -555,7 +675,11 @@ const TOOLBAR_GAP = 6;
             aria-haspopup="dialog"
             [attr.aria-expanded]="inserterOpen()"
             (click)="
-              openInserter({ afterId: selected.id }, $any($event.currentTarget))
+              openInserter(
+                selected.doc,
+                { afterId: selected.id },
+                $any($event.currentTarget)
+              )
             "
           >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -571,7 +695,7 @@ const TOOLBAR_GAP = 6;
           type="button"
           title="Duplicate block"
           aria-label="Duplicate block"
-          (click)="duplicateBlock(selected.id)"
+          (click)="duplicateBlock(selected)"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path
@@ -586,7 +710,7 @@ const TOOLBAR_GAP = 6;
           type="button"
           title="Remove block"
           aria-label="Remove block"
-          (click)="removeBlock(selected.id)"
+          (click)="removeBlock(selected)"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path
@@ -605,9 +729,9 @@ const TOOLBAR_GAP = 6;
     </ng-template>
 
     <!-- Adds a block at the end of the section (parentId null), the only way to add one to an empty section, or into
-         an empty column or group. A click on the + doesn't reach the site, where a click selects the block under it;
-         a click around the + selects the empty column or group. -->
-    <ng-template #appender let-parentId="parentId">
+         an empty area, column or group. A click on the + doesn't reach the site, where a click selects the block under
+         it; a click around the + selects the empty column or group. -->
+    <ng-template #appender let-doc="doc" let-parentId="parentId">
       <div class="bb-appender">
         <button
           type="button"
@@ -615,10 +739,10 @@ const TOOLBAR_GAP = 6;
           title="Add block"
           aria-label="Add block"
           aria-haspopup="dialog"
-          [attr.aria-expanded]="isAppenderOpen(parentId)"
+          [attr.aria-expanded]="isAppenderOpen(doc, parentId)"
           (click)="
             $event.stopPropagation();
-            openAppender(parentId, $any($event.currentTarget))
+            openAppender(doc, parentId, $any($event.currentTarget))
           "
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -648,14 +772,14 @@ const TOOLBAR_GAP = 6;
       @for (inserter of shownInserter(); track inserter) {
         <berta-block-inserter
           [allows]="inserter.allows"
-          (choose)="insertBlock($event, inserter.place)"
+          (choose)="insertBlock($event, inserter.doc, inserter.place)"
         ></berta-block-inserter>
       }
     </ng-template>
 
     <!-- Each block element is itself the draggable element, so no wrapper comes between it and the block styles. The
          canvas finds a block's element by its data-bb-id. -->
-    <ng-template #blockList let-blocks let-canvas="canvas" let-site="site">
+    <ng-template #blockList let-blocks let-doc="doc" let-site="site">
       @for (block of blocks; track block.id) {
         @switch (block.name) {
           @case ('heading') {
@@ -764,7 +888,7 @@ const TOOLBAR_GAP = 6;
                 (dragenter)="onImageDragOver($event, block.id)"
                 (dragover)="onImageDragOver($event, block.id)"
                 (dragleave)="onImageDragLeave($event, block.id)"
-                (drop)="onImageDrop($event, block.id)"
+                (drop)="onImageDrop($event, doc.name, block.id)"
               >
                 @if (uploadingIds().includes(block.id)) {
                   <span>Uploading…</span>
@@ -782,7 +906,7 @@ const TOOLBAR_GAP = 6;
                     type="file"
                     accept="image/png,image/jpeg,image/gif"
                     hidden
-                    (change)="onImageChosen($event, block.id)"
+                    (change)="onImageChosen($event, doc.name, block.id)"
                   />
                   @if (uploadErrors()[block.id]; as error) {
                     <span class="bb-upload-error" role="alert">{{
@@ -943,22 +1067,25 @@ const TOOLBAR_GAP = 6;
               [cdkDragPreviewContainer]="site"
               cdkDropList
               #groupList="cdkDropList"
-              [id]="listId(block.id)"
+              [id]="listId(doc.name, block.id)"
               [cdkDropListData]="block.id"
-              [cdkDropListConnectedTo]="canvas.listIds"
+              [cdkDropListConnectedTo]="doc.listIds"
               [cdkDropListEnterPredicate]="isInnermostList"
-              (cdkDropListDropped)="onDrop($event, canvas)"
+              (cdkDropListDropped)="onDrop($event, doc)"
             >
               <ng-container
                 *ngTemplateOutlet="
                   blockList;
-                  context: { $implicit: block.children, canvas, site };
+                  context: { $implicit: block.children, doc, site };
                   injector: listInjector(groupList, groupDrag)
                 "
               ></ng-container>
               @if (!block.children.length) {
                 <ng-container
-                  *ngTemplateOutlet="appender; context: { parentId: block.id }"
+                  *ngTemplateOutlet="
+                    appender;
+                    context: { doc: doc.name, parentId: block.id }
+                  "
                 ></ng-container>
               }
             </div>
@@ -975,12 +1102,12 @@ const TOOLBAR_GAP = 6;
               #columnsList="cdkDropList"
               cdkDropListOrientation="mixed"
               [cdkDropListData]="block.id"
-              (cdkDropListDropped)="onDrop($event, canvas)"
+              (cdkDropListDropped)="onDrop($event, doc)"
             >
               <ng-container
                 *ngTemplateOutlet="
                   columns;
-                  context: { $implicit: block.children, canvas, site };
+                  context: { $implicit: block.children, doc, site };
                   injector: listInjector(columnsList, columnsDrag)
                 "
               ></ng-container>
@@ -993,7 +1120,7 @@ const TOOLBAR_GAP = 6;
     <!-- The columns of a columns block. A column is dragged in its columns block's list, connected to no other list,
          and is itself the list of its blocks. Mixed orientation sorts the columns also when they stack on narrow
          screens. -->
-    <ng-template #columns let-blocks let-canvas="canvas" let-site="site">
+    <ng-template #columns let-blocks let-doc="doc" let-site="site">
       @for (column of blocks; track column.id) {
         @if (column.name === 'column') {
           <div
@@ -1006,22 +1133,25 @@ const TOOLBAR_GAP = 6;
             [cdkDragPreviewContainer]="site"
             cdkDropList
             #columnList="cdkDropList"
-            [id]="listId(column.id)"
+            [id]="listId(doc.name, column.id)"
             [cdkDropListData]="column.id"
-            [cdkDropListConnectedTo]="canvas.listIds"
+            [cdkDropListConnectedTo]="doc.listIds"
             [cdkDropListEnterPredicate]="isInnermostList"
-            (cdkDropListDropped)="onDrop($event, canvas)"
+            (cdkDropListDropped)="onDrop($event, doc)"
           >
             <ng-container
               *ngTemplateOutlet="
                 blockList;
-                context: { $implicit: column.children, canvas, site };
+                context: { $implicit: column.children, doc, site };
                 injector: listInjector(columnList, columnDrag)
               "
             ></ng-container>
             @if (!column.children.length) {
               <ng-container
-                *ngTemplateOutlet="appender; context: { parentId: column.id }"
+                *ngTemplateOutlet="
+                  appender;
+                  context: { doc: doc.name, parentId: column.id }
+                "
               ></ng-container>
             }
           </div>
@@ -1051,6 +1181,52 @@ const TOOLBAR_GAP = 6;
       /* The site fills the window; in the editor it fills the canvas */
       .bb-site {
         min-height: 100%;
+      }
+
+      /* The section's + is right under its last block */
+      .bb-section > .bb-appender {
+        padding-bottom: 0;
+      }
+
+      /* The header and the footer are on every page: pointing at one, or selecting a block in it, outlines it with
+         its name */
+      .bb-area {
+        position: relative;
+      }
+
+      .bb-area::before {
+        content: attr(data-bb-label);
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+        padding: 3px 6px;
+        border-radius: 0 0 3px 0;
+        background-color: #333;
+        color: #fff;
+        font:
+          11px/1 AvenirNext,
+          Helvetica,
+          Arial,
+          sans-serif;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms;
+      }
+
+      .bb-area:hover,
+      .bb-area-active {
+        outline: 1px dashed rgb(128 128 128 / 50%);
+        outline-offset: -1px;
+      }
+
+      .bb-area:hover::before,
+      .bb-area-active::before {
+        opacity: 1;
+      }
+
+      .bb-berta-copyright {
+        cursor: default;
       }
 
       /* The dragged block stays in its list as the drop placeholder, faded under a dashed outline in the text
@@ -1476,10 +1652,14 @@ export class BlockCanvasComponent implements OnInit {
   private changeDetector = inject(ChangeDetectorRef);
   private fileUploadService = inject(FileUploadService);
   private blockSelection = inject(BlockSelectionService);
-  /** The section the canvas shows */
-  private shownSection: { site: string; section: string } | null = null;
-  /** The blocks the canvas shows, by id */
-  private shownBlocks = new Map<string, PlacedBlockView>();
+  /** The documents the canvas shows */
+  private shownDocs: Record<DocName, BlockDocRef> | null = null;
+  /** The blocks the canvas shows, by document and id */
+  private shownBlocks: Record<DocName, Map<string, PlacedBlockView>> = {
+    header: new Map(),
+    section: new Map(),
+    footer: new Map(),
+  };
   /** The style sheet of the blocks' design options, after the template's styles, as on the site */
   private blockStyleSheet = document.createElement('style');
   /** The design settings as they are now, after the template's style sheets, which load them only with the canvas */
@@ -1497,12 +1677,15 @@ export class BlockCanvasComponent implements OnInit {
   private dragOrigin: Point = { x: 0, y: 0 };
   private dragOffset: Point = { x: 0, y: 0 };
 
-  /** The parent of the section's top-level blocks */
-  readonly sectionParentId: string | null = null;
+  /** The parent of a document's top-level blocks */
+  readonly topParentId: string | null = null;
 
   canvas$!: Observable<CanvasView | null>;
 
-  readonly selectedId = signal<string | null>(null);
+  readonly selectedBlock = signal<BlockKey | null>(null, {
+    equal: isSameBlock,
+  });
+  readonly selectedId = computed(() => this.selectedBlock()?.id ?? null);
   readonly selection = signal<Selection | null>(null, {
     equal: isSameSelection,
   });
@@ -1669,9 +1852,19 @@ export class BlockCanvasComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(([site, section]) => {
-        this.shownSection = { site, section };
+        const isOtherSite = this.shownDocs?.section.site !== site;
+
+        this.shownDocs = shownDocRefs(site, section);
         this.select(null);
-        this.store.dispatch(new LoadSectionBlocksAction(site, section));
+        this.store.dispatch(new LoadBlocksAction(this.shownDocs.section));
+
+        // The areas stay loaded from section to section, with their changes to undo
+        if (isOtherSite) {
+          this.store.dispatch([
+            new LoadBlocksAction(this.shownDocs.header),
+            new LoadBlocksAction(this.shownDocs.footer),
+          ]);
+        }
       });
 
     combineLatest([
@@ -1701,10 +1894,7 @@ export class BlockCanvasComponent implements OnInit {
       site$,
       section$,
       this.store.select(SitesState.getCurrentSite),
-      this.store.select(
-        (state: { sectionBlocks: SectionBlocksStateModel }) =>
-          state.sectionBlocks,
-      ),
+      this.store.select((state: { blocks: BlocksStateModel }) => state.blocks),
       styleUrls$,
       this.store.select(
         (state: { blockTypes: BlockTypesStateModel }) => state.blockTypes,
@@ -1714,60 +1904,82 @@ export class BlockCanvasComponent implements OnInit {
       }),
       this.store.select(SiteSettingsState.getCurrentSiteSettings),
       this.store.select(SiteSectionsState.getCurrentSiteSections),
+      this.store.select(
+        (state: { siteSettingsConfig: SiteSettingsConfigStateModel }) =>
+          state.siteSettingsConfig,
+      ),
     ]).pipe(
       map(
         ([
           site,
           section,
           currentSite,
-          sectionBlocks,
+          blocksState,
           styleUrls,
           types,
           preview,
           settings,
           sections,
-        ]) => {
-          const blocks = section && sectionBlocks[site]?.[section];
+          settingsConfig,
+        ]): CanvasView | null => {
+          const refs = section ? shownDocRefs(site, section) : null;
+          const loaded = refs && {
+            header: loadedBlockDoc(blocksState, refs.header),
+            section: loadedBlockDoc(blocksState, refs.section),
+            footer: loadedBlockDoc(blocksState, refs.footer),
+          };
 
-          if (!blocks || !currentSite) {
+          if (
+            !refs ||
+            !loaded?.header ||
+            !loaded.section ||
+            !loaded.footer ||
+            !currentSite
+          ) {
             this.blockStyleSheet.textContent = '';
             return null;
           }
 
-          // The blocks with a change of a block's style the block inspector shows before it's made
-          const shown =
-            preview && preview.site === site && preview.section === section
-              ? updateBlockStyle(
-                  blocks.blocks,
-                  preview.blockId,
-                  preview.changes,
-                )
-              : blocks.blocks;
-          const views = toBlockViews(
-            shown,
-            toBlockSite(
-              currentSite.mediaUrl,
-              site,
-              settings,
-              sections,
-              section,
-            ),
+          const blockSite = toBlockSite(
+            currentSite.mediaUrl,
+            site,
+            settings,
+            sections,
+            section,
           );
+          const docs = {} as Record<DocName, CanvasDoc>;
+          const shownBlocks: Block[] = [];
 
-          this.blockStyleSheet.textContent = blockStylesCss(shown, types);
+          for (const name of DOC_NAMES) {
+            const blocks = loaded[name]!.blocks;
+            // The blocks with a change of a block's style the block inspector shows before it's made
+            const shown =
+              preview && isSameBlockDoc(preview.doc, refs[name])
+                ? updateBlockStyle(blocks, preview.blockId, preview.changes)
+                : blocks;
+            const views = toBlockViews(shown, blockSite);
 
-          this.shownBlocks = placeBlockViews(views);
+            docs[name] = {
+              name,
+              ref: refs[name],
+              blocks: views,
+              listIds: [null, ...listBlockIds(views)].map((id) =>
+                this.listId(name, id),
+              ),
+            };
+            this.shownBlocks[name] = placeBlockViews(views);
+            shownBlocks.push(...shown);
+          }
+
+          this.blockStyleSheet.textContent = blockStylesCss(shownBlocks, types);
 
           return {
             site,
-            section,
             styleUrls,
-            canUndo: blocks.undo.length > 0,
-            canRedo: blocks.redo.length > 0,
-            blocks: views,
-            listIds: [null, ...listBlockIds(views)].map((id) =>
-              this.listId(id),
-            ),
+            canUndo: DOC_NAMES.some((name) => loaded[name]!.undo.length > 0),
+            canRedo: DOC_NAMES.some((name) => loaded[name]!.redo.length > 0),
+            ...docs,
+            credit: toBertaCredit(settings, settingsConfig),
           };
         },
       ),
@@ -1807,8 +2019,9 @@ export class BlockCanvasComponent implements OnInit {
     }
   }
 
-  listId(parentId: string | null): string {
-    return `bb-list-${parentId ?? 'section'}`;
+  /** The element id of a document's own list of blocks, or of a block's in it */
+  listId(doc: DocName, parentId: string | null): string {
+    return parentId === null ? `bb-list-${doc}` : `bb-list-${doc}-${parentId}`;
   }
 
   /**
@@ -1841,14 +2054,14 @@ export class BlockCanvasComponent implements OnInit {
    *
    * CDK asks every list when the drag starts, and lists that refuse then are left out until the drop. After that, a
    * block goes into the innermost list under the pointer: CDK offers it to every list whose area holds the pointer,
-   * and the section's area holds its columns too.
+   * and a document's area holds its columns too.
    */
   isInnermostList = (drag: CdkDrag, list: CdkDropList): boolean => {
     const listElement = list.element.nativeElement;
 
     if (
       drag.element.nativeElement.contains(listElement) ||
-      !this.allowsIn(list.data)(blockType(drag.data))
+      !this.allowsIn(docNameOf(listElement), list.data)(blockType(drag.data))
     ) {
       return false;
     }
@@ -1910,7 +2123,7 @@ export class BlockCanvasComponent implements OnInit {
 
   onDrop(
     event: CdkDragDrop<string | null, string | null, BlockView>,
-    canvas: CanvasView,
+    doc: CanvasDoc,
   ) {
     // Dropped where it was
     if (
@@ -1928,9 +2141,8 @@ export class BlockCanvasComponent implements OnInit {
       .filter((id) => id !== blockId);
 
     this.store.dispatch(
-      new MoveSectionBlockAction(
-        canvas.site,
-        canvas.section,
+      new MoveBlockAction(
+        doc.ref,
         blockId,
         event.container.data,
         siblingIds[event.currentIndex] ?? null,
@@ -1974,21 +2186,26 @@ export class BlockCanvasComponent implements OnInit {
     }
 
     const blockElement = target.closest<HTMLElement>('[data-bb-id]');
+    const doc = blockElement && docNameOf(blockElement);
 
     // A click in the block being edited moves the caret
     if (
       blockElement &&
-      blockElement.dataset['bbId'] === this.textEditing?.blockId
+      blockElement === this.textEditing?.drag.element.nativeElement
     ) {
       return;
     }
 
-    this.select(blockElement?.dataset['bbId'] ?? null);
+    this.select(
+      blockElement && doc
+        ? { doc, id: blockElement.dataset['bbId'] ?? '' }
+        : null,
+    );
 
     const drag = this.dragOf(blockElement);
 
-    if (drag && TEXT_KINDS[drag.data.name]) {
-      this.startTextEditing(drag, canvas, {
+    if (drag && doc && TEXT_KINDS[drag.data.name]) {
+      this.startTextEditing(drag, doc, {
         left: event.clientX,
         top: event.clientY,
       });
@@ -2003,44 +2220,52 @@ export class BlockCanvasComponent implements OnInit {
     });
   }
 
-  select(id: string | null) {
-    if (this.textEditing && this.textEditing.blockId !== id) {
+  select(block: BlockKey | null) {
+    if (
+      this.textEditing &&
+      !isSameBlock(block, {
+        doc: this.textEditing.doc,
+        id: this.textEditing.blockId,
+      })
+    ) {
       this.stopTextEditing();
     }
 
     this.closeInserter();
-    this.selectedId.set(id);
+    this.selectedBlock.set(block);
 
-    const shown = this.shownSection;
+    const ref = block && this.shownDocs?.[block.doc];
 
     this.blockSelection.selected.set(
-      id && shown ? { ...shown, blockId: id } : null,
+      block && ref ? { doc: ref, blockId: block.id } : null,
     );
   }
 
   /** Offers the blocks to add after the selected block, or stops offering them */
-  openInserter(place: BlockPlace, origin: HTMLElement) {
+  openInserter(doc: DocName, place: BlockPlace, origin: HTMLElement) {
     this.toggleInserter({
       from: 'toolbar',
+      doc,
       place,
-      allows: this.allowsAt(place),
+      allows: this.allowsAt(doc, place),
       origin,
     });
   }
 
-  isAppenderOpen(parentId: string | null): boolean {
+  isAppenderOpen(doc: DocName, parentId: string | null): boolean {
     const inserter = this.inserter();
 
     return (
       inserter?.from === 'appender' &&
+      inserter.doc === doc &&
       'parentId' in inserter.place &&
       inserter.place.parentId === parentId
     );
   }
 
   /** Offers the blocks to add at the end of a list, or stops offering them */
-  openAppender(parentId: string | null, origin: HTMLElement) {
-    if (this.isAppenderOpen(parentId)) {
+  openAppender(doc: DocName, parentId: string | null, origin: HTMLElement) {
+    if (this.isAppenderOpen(doc, parentId)) {
       this.closeInserter();
       return;
     }
@@ -2048,26 +2273,41 @@ export class BlockCanvasComponent implements OnInit {
     this.select(null);
     this.inserter.set({
       from: 'appender',
+      doc,
       place: { parentId },
-      allows: this.allowsIn(parentId),
+      allows: this.allowsIn(doc, parentId),
       origin,
     });
   }
 
   /** Whether a block of a type can be at a place: in the block that holds the block it is next to */
-  private allowsAt(place: BlockPlace): (type: string) => boolean {
+  private allowsAt(doc: DocName, place: BlockPlace): (type: string) => boolean {
     if ('parentId' in place) {
-      return this.allowsIn(place.parentId);
+      return this.allowsIn(doc, place.parentId);
     }
 
     const nextTo = 'afterId' in place ? place.afterId : place.beforeId;
 
-    return this.allowsIn(this.shownBlocks.get(nextTo)?.parentId ?? null);
+    return this.allowsIn(
+      doc,
+      this.shownBlocks[doc].get(nextTo)?.parentId ?? null,
+    );
   }
 
-  /** Whether a block of a type can be in a shown block, or at the top of the section (parent id null) */
-  private allowsIn(parentId: string | null): (type: string) => boolean {
-    const parent = parentId === null ? null : this.shownBlocks.get(parentId);
+  /**
+   * Whether a block of a type can be in a shown block, or at the top of its document (parent id null). The header
+   * and the footer take the blocks a section takes.
+   */
+  private allowsIn(
+    doc: DocName | null,
+    parentId: string | null,
+  ): (type: string) => boolean {
+    const parent =
+      doc === null
+        ? undefined
+        : parentId === null
+          ? null
+          : this.shownBlocks[doc].get(parentId);
     const types = this.blockTypes();
 
     if (parent === undefined) {
@@ -2117,29 +2357,28 @@ export class BlockCanvasComponent implements OnInit {
    * Adds a new block at a place, and selects it. The text of a new heading, text or button block is edited right
    * away.
    */
-  insertBlock(name: InsertableBlockName, place: BlockPlace) {
-    const shown = this.shownSection;
+  insertBlock(name: InsertableBlockName, doc: DocName, place: BlockPlace) {
+    const ref = this.shownDocs?.[doc];
 
-    if (!shown) {
+    if (!ref) {
       return;
     }
 
     const block = newBlock(name);
+    const key = { doc, id: block.id };
 
     this.select(null);
-    this.store.dispatch(
-      new InsertSectionBlockAction(shown.site, shown.section, block, place),
-    );
-    this.select(block.id);
+    this.store.dispatch(new InsertBlockAction(ref, block, place));
+    this.select(key);
 
     // A new site title shows the site's heading, which may be set already: it is edited when clicked
     if (TEXT_KINDS[name] && name !== 'site-title') {
       afterNextRender(
         () => {
-          const drag = this.drags().find((each) => each.data.id === block.id);
+          const drag = this.dragOf(this.blockElement(key));
 
-          if (drag && this.selectedId() === block.id) {
-            this.startTextEditing(drag, shown);
+          if (drag && isSameBlock(this.selectedBlock(), key)) {
+            this.startTextEditing(drag, doc);
           }
         },
         { injector: this.injector },
@@ -2166,8 +2405,9 @@ export class BlockCanvasComponent implements OnInit {
     this.gap.set(gap);
     this.inserter.set({
       from: 'gap',
+      doc: gap.doc,
       place: gap.place,
-      allows: this.allowsAt(gap.place),
+      allows: this.allowsAt(gap.doc, gap.place),
       origin,
     });
   }
@@ -2204,17 +2444,18 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * The gap at the pointer in the list of blocks under it: a column's, a group's or the section's. The space between
-   * the columns of a columns block is no gap, as a columns block holds only columns, and neither is the space after
-   * the section's last block, where the section's own + is.
+   * The gap at the pointer in the list of blocks under it: a column's, a group's, an area's or the section's. The
+   * space between the columns of a columns block is no gap, as a columns block holds only columns, and neither is the
+   * space after the section's last block, where the section's own + is.
    */
   private gapNear(target: Element, event: MouseEvent): GapView | null {
     const list = target.closest<HTMLElement>(
-      '.bb-column, .bb-group, .bb-section',
+      '.bb-column, .bb-group, .bb-header, .bb-section, .bb-footer',
     );
+    const doc = list && docNameOf(list);
     const scroll = this.scrollElement()?.nativeElement;
 
-    if (!list || !scroll) {
+    if (!list || !doc || !scroll) {
       return null;
     }
 
@@ -2243,11 +2484,12 @@ export class BlockCanvasComponent implements OnInit {
     const scrollRect = scroll.getBoundingClientRect();
 
     return {
+      doc,
       place: gap.place,
       key:
         'beforeId' in gap.place
-          ? `before ${gap.place.beforeId}`
-          : `after ${gap.place.afterId}`,
+          ? `${doc} before ${gap.place.beforeId}`
+          : `${doc} after ${gap.place.afterId}`,
       top: gap.y - scrollRect.top + scroll.scrollTop,
       left: gap.left - scrollRect.left + scroll.scrollLeft,
       width: gap.right - gap.left,
@@ -2277,25 +2519,25 @@ export class BlockCanvasComponent implements OnInit {
     }
   }
 
-  onImageDrop(event: DragEvent, blockId: string) {
+  onImageDrop(event: DragEvent, doc: DocName, blockId: string) {
     const file = event.dataTransfer?.files[0];
 
     this.dropTargetId.set(null);
 
     if (file) {
       event.preventDefault();
-      this.uploadImage(blockId, file);
+      this.uploadImage(doc, blockId, file);
     }
   }
 
-  onImageChosen(event: Event, blockId: string) {
+  onImageChosen(event: Event, doc: DocName, blockId: string) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
     input.value = '';
 
     if (file) {
-      this.uploadImage(blockId, file);
+      this.uploadImage(doc, blockId, file);
     }
   }
 
@@ -2303,10 +2545,10 @@ export class BlockCanvasComponent implements OnInit {
    * Uploads an image file to the site's block media and gives it to the image block, as a change that can be undone.
    * The API checks the file, and says why it refused one.
    */
-  private uploadImage(blockId: string, file: File) {
-    const shown = this.shownSection;
+  private uploadImage(doc: DocName, blockId: string, file: File) {
+    const ref = this.shownDocs?.[doc];
 
-    if (!shown) {
+    if (!ref) {
       return;
     }
 
@@ -2314,7 +2556,7 @@ export class BlockCanvasComponent implements OnInit {
     this.uploadErrors.update(({ [blockId]: _, ...others }) => others);
 
     this.fileUploadService
-      .upload('blockMediaUpload', { site: shown.site, file })
+      .upload('blockMediaUpload', { site: ref.site, file })
       .pipe(
         finalize(() =>
           this.uploadingIds.update((ids) => ids.filter((id) => id !== blockId)),
@@ -2322,14 +2564,7 @@ export class BlockCanvasComponent implements OnInit {
       )
       .subscribe({
         next: (media: { src: string; width: number; height: number }) =>
-          this.store.dispatch(
-            new UpdateSectionBlockAttrsAction(
-              shown.site,
-              shown.section,
-              blockId,
-              media,
-            ),
-          ),
+          this.store.dispatch(new UpdateBlockAttrsAction(ref, blockId, media)),
         error: (error: HttpErrorResponse) =>
           this.uploadErrors.update((errors) => ({
             ...errors,
@@ -2355,26 +2590,24 @@ export class BlockCanvasComponent implements OnInit {
   /**
    * Removes the block and the blocks it holds. Editing its text ends first, so the editor doesn't stay on it.
    */
-  removeBlock(id: string) {
-    const shown = this.shownSection;
+  removeBlock(block: BlockKey) {
+    const ref = this.shownDocs?.[block.doc];
 
-    if (!shown) {
+    if (!ref) {
       return;
     }
 
     this.select(null);
-    this.store.dispatch(
-      new RemoveSectionBlockAction(shown.site, shown.section, id),
-    );
+    this.store.dispatch(new RemoveBlockAction(ref, block.id));
   }
 
   /**
    * Puts a copy of the block right after it, and selects the copy
    */
-  duplicateBlock(id: string) {
-    const shown = this.shownSection;
+  duplicateBlock(block: BlockKey) {
+    const ref = this.shownDocs?.[block.doc];
 
-    if (!shown) {
+    if (!ref) {
       return;
     }
 
@@ -2382,37 +2615,31 @@ export class BlockCanvasComponent implements OnInit {
     const copyId = nanoid();
 
     this.select(null);
-    this.store.dispatch(
-      new DuplicateSectionBlockAction(shown.site, shown.section, id, copyId),
-    );
-    this.select(copyId);
+    this.store.dispatch(new DuplicateBlockAction(ref, block.id, copyId));
+    this.select({ doc: block.doc, id: copyId });
   }
 
   /**
-   * Puts back the blocks as they were before the latest change. Text being edited goes into the blocks first, so
-   * its edit is the change undone; the Undo button can be used while editing for this. The selected block stays
-   * selected, unless the undone change added it.
+   * Puts back the blocks as they were before the latest change to the header, the section or the footer. Text being
+   * edited goes into the blocks first, so its edit is the change undone; the Undo button can be used while editing
+   * for this. The selected block stays selected, unless the undone change added it.
    */
   undo() {
-    const shown = this.shownSection;
+    const shown = this.shownDocs;
 
     if (shown) {
-      this.keepingSelection(shown, () =>
-        this.store.dispatch(
-          new UndoSectionBlocksAction(shown.site, shown.section),
-        ),
+      this.keepingSelection(() =>
+        this.store.dispatch(new UndoBlocksAction(Object.values(shown))),
       );
     }
   }
 
   redo() {
-    const shown = this.shownSection;
+    const shown = this.shownDocs;
 
     if (shown) {
-      this.keepingSelection(shown, () =>
-        this.store.dispatch(
-          new RedoSectionBlocksAction(shown.site, shown.section),
-        ),
+      this.keepingSelection(() =>
+        this.store.dispatch(new RedoBlocksAction(Object.values(shown))),
       );
     }
   }
@@ -2421,22 +2648,24 @@ export class BlockCanvasComponent implements OnInit {
    * Makes a change to the shown blocks after the text being edited went into them, then selects the block selected
    * before, if it's still there
    */
-  private keepingSelection(
-    shown: { site: string; section: string },
-    change: () => void,
-  ) {
-    const id = this.selectedId();
+  private keepingSelection(change: () => void) {
+    const selected = this.selectedBlock();
 
     this.select(null);
     change();
 
-    const blocks = this.store.selectSnapshot(
-      (state: { sectionBlocks: SectionBlocksStateModel }) =>
-        state.sectionBlocks[shown.site]?.[shown.section]?.blocks,
-    );
+    const ref = selected && this.shownDocs?.[selected.doc];
+    const blocks =
+      ref &&
+      loadedBlockDoc(
+        this.store.selectSnapshot(
+          (state: { blocks: BlocksStateModel }) => state.blocks,
+        ),
+        ref,
+      )?.blocks;
 
-    if (id && blocks && findBlock(blocks, id)) {
-      this.select(id);
+    if (selected && blocks && findBlock(blocks, selected.id)) {
+      this.select(selected);
     }
   }
 
@@ -2450,7 +2679,7 @@ export class BlockCanvasComponent implements OnInit {
   onKeydown(event: KeyboardEvent) {
     const key = event.key.toLowerCase();
     const command = event.metaKey || event.ctrlKey;
-    const id = this.selectedId();
+    const selected = this.selectedBlock();
     const undoOrRedo = command && (key === 'z' || key === 'y');
 
     if (
@@ -2474,20 +2703,20 @@ export class BlockCanvasComponent implements OnInit {
       } else {
         this.undo();
       }
-    } else if (command && event.shiftKey && id && key === 'd') {
+    } else if (command && event.shiftKey && selected && key === 'd') {
       event.preventDefault();
-      this.duplicateBlock(id);
+      this.duplicateBlock(selected);
     } else if (command && !event.shiftKey && key === 'y') {
       event.preventDefault();
       this.redo();
     } else if (
       !command &&
       !event.shiftKey &&
-      id &&
+      selected &&
       (key === 'backspace' || key === 'delete')
     ) {
       event.preventDefault();
-      this.removeBlock(id);
+      this.removeBlock(selected);
     }
   }
 
@@ -2589,13 +2818,19 @@ export class BlockCanvasComponent implements OnInit {
 
   private startTextEditing(
     drag: CdkDrag,
-    canvas: { site: string; section: string },
+    doc: DocName,
     caretAt?: { left: number; top: number },
   ) {
+    const ref = this.shownDocs?.[doc];
+
+    if (!ref) {
+      return;
+    }
+
     const block = drag.data as BlockView;
     const editing: TextEditing = {
-      site: canvas.site,
-      section: canvas.section,
+      doc,
+      ref,
       blockId: block.id,
       name: block.name,
       kind: TEXT_KINDS[block.name],
@@ -2629,7 +2864,7 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * Ends editing: the edited text goes into the section's blocks
+   * Ends editing: the edited text goes into its document's blocks
    */
   private stopTextEditing() {
     const editing = this.textEditing;
@@ -2659,12 +2894,9 @@ export class BlockCanvasComponent implements OnInit {
       );
     } else if (value !== editing.initialValue) {
       this.store.dispatch(
-        new UpdateSectionBlockAttrsAction(
-          editing.site,
-          editing.section,
-          editing.blockId,
-          { text: value },
-        ),
+        new UpdateBlockAttrsAction(editing.ref, editing.blockId, {
+          text: value,
+        }),
       );
       // The block's element shows the edited text already. Rendering it now lets the template know that text, so a
       // change back to the text it had, as an undo right after, updates the element.
@@ -2723,9 +2955,11 @@ export class BlockCanvasComponent implements OnInit {
       return;
     }
 
-    const id = this.selectedId();
-    const placed = id ? this.shownBlocks.get(id) : undefined;
-    const element = id ? this.blockElement(id) : null;
+    const selected = this.selectedBlock();
+    const placed = selected
+      ? this.shownBlocks[selected.doc].get(selected.id)
+      : undefined;
+    const element = selected ? this.blockElement(selected) : null;
     const scroll = this.scrollElement()?.nativeElement;
 
     if (!placed || !element || !scroll) {
@@ -2741,6 +2975,7 @@ export class BlockCanvasComponent implements OnInit {
     const toolbarTop = top - TOOLBAR_HEIGHT - TOOLBAR_GAP;
 
     this.selection.set({
+      doc: selected!.doc,
       id: placed.block.id,
       name: placed.block.name,
       label: blockLabel(placed.block, this.blockTypes()),
@@ -2756,12 +2991,12 @@ export class BlockCanvasComponent implements OnInit {
     });
   }
 
-  private blockElement(id: string): HTMLElement | null {
+  private blockElement({ doc, id }: BlockKey): HTMLElement | null {
     return (
       (
         this.host.nativeElement as HTMLElement
       ).shadowRoot?.querySelector<HTMLElement>(
-        `[data-bb-id="${CSS.escape(id)}"]`,
+        `[data-bb-doc="${doc}"] [data-bb-id="${CSS.escape(id)}"]`,
       ) ?? null
     );
   }
@@ -2823,6 +3058,29 @@ export class BlockCanvasComponent implements OnInit {
       `${templateUrl}/style.css.php?${Date.now()}${siteQuery}`,
     ].map((url) => this.sanitizer.bypassSecurityTrustResourceUrl(url));
   }
+}
+
+/** The documents a section's page shows */
+function shownDocRefs(
+  site: string,
+  section: string,
+): Record<DocName, BlockDocRef> {
+  return {
+    header: { site, area: 'header' },
+    section: { site, section },
+    footer: { site, area: 'footer' },
+  };
+}
+
+/** The document an element of the canvas is in */
+function docNameOf(element: Element): DocName | null {
+  const name = element.closest<HTMLElement>('[data-bb-doc]')?.dataset['bbDoc'];
+
+  return DOC_NAMES.find((doc) => doc === name) ?? null;
+}
+
+function isSameBlock(a: BlockKey | null, b: BlockKey | null): boolean {
+  return a === b || (!!a && !!b && a.doc === b.doc && a.id === b.id);
 }
 
 /** The blocks whose blocks are a list a block can be dragged to: columns and groups */

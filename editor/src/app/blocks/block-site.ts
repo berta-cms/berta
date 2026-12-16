@@ -1,5 +1,8 @@
 import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
-import { SettingsGroupModel } from '../shared/interfaces';
+import {
+  SettingGroupConfigModel,
+  SettingsGroupModel,
+} from '../shared/interfaces';
 import { isSafeLink } from './block-link';
 
 /**
@@ -62,6 +65,46 @@ export function toBlockSite(
     menuHidden:
       isFirstSectionPage &&
       settingOf(settings, 'navigation', 'landingSectionMenuVisible') === 'no',
+  };
+}
+
+/**
+ * The "Built with Berta.me" credit at the end of the footer, as BertaCopyright on the server has it. The editor shows
+ * it in English; the site in the site's language.
+ */
+export interface BertaCredit {
+  html: string;
+  /** Where the setting that hides it is, none when the site can't hide it */
+  hiddenBy: string | null;
+}
+
+const BERTA_CREDIT_HTML =
+  'Built with <a href="https://www.berta.me/" target="_blank" title="Create your own website with Berta.me in minutes!">Berta.me</a>';
+
+/**
+ * The credit, or null when the site hides it. Sites whose plan lets them hide it have the setting for it.
+ */
+export function toBertaCredit(
+  settings: SettingsGroupModel[] | undefined,
+  config: { [group: string]: SettingGroupConfigModel } | undefined,
+): BertaCredit | null {
+  const group = config?.['settings'];
+  const setting = group?.['hideBertaCopyright'];
+
+  if (
+    setting &&
+    settingOf(settings, 'settings', 'hideBertaCopyright') === 'yes'
+  ) {
+    return null;
+  }
+
+  return {
+    html: BERTA_CREDIT_HTML,
+    hiddenBy: setting
+      ? ['Settings', group._.title, setting.title]
+          .filter((title) => !!title)
+          .join(' › ')
+      : null,
   };
 }
 

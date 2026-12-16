@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 
-import { Block } from './section-blocks-state/section-blocks-state.model';
+import { Block } from './blocks-state/blocks-state.model';
 
 export type InsertableBlockName =
   | 'heading'

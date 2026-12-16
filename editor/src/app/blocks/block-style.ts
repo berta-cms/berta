@@ -1,5 +1,5 @@
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
-import { Block } from './section-blocks-state/section-blocks-state.model';
+import { Block } from './blocks-state/blocks-state.model';
 
 /**
  * A block's design options, as BlockStyle (PHP) describes them: names from the site's design (a palette colour, a

@@ -5,7 +5,7 @@ import {
   blockStyleOption,
   withBlockStyleOptions,
 } from './block-style';
-import { Block } from './section-blocks-state/section-blocks-state.model';
+import { Block } from './blocks-state/blocks-state.model';
 
 /**
  * The blocks with one block moved into the children of another block, or to the top level when parentId is null.

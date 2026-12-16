@@ -5,9 +5,12 @@ import { Store } from '@ngxs/store';
 import { BlockInspectorComponent } from './block-inspector.component';
 import { BlockSelectionService } from './block-selection.service';
 import {
-  UpdateSectionBlockAttrsAction,
-  UpdateSectionBlockStyleAction,
-} from './section-blocks-state/section-blocks.actions';
+  UpdateBlockAttrsAction,
+  UpdateBlockStyleAction,
+} from './blocks-state/blocks.actions';
+import { BlockDocRef } from './blocks-state/blocks-state.model';
+
+const WORKS: BlockDocRef = { site: '', section: 'works' };
 
 describe('BlockInspectorComponent', () => {
   const state = signal<object>({
@@ -57,9 +60,9 @@ describe('BlockInspectorComponent', () => {
         },
       },
     },
-    sectionBlocks: {
+    blocks: {
       '': {
-        works: {
+        'section:works': {
           version: 1,
           rev: 1,
           undo: [],
@@ -126,7 +129,7 @@ describe('BlockInspectorComponent', () => {
   });
 
   it('gives the selected block the settings of its type, with their values or defaults', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'img' });
+    selection.selected.set({ doc: WORKS, blockId: 'img' });
 
     const inspected = inspector.inspected()!;
 
@@ -138,33 +141,33 @@ describe('BlockInspectorComponent', () => {
   });
 
   it('changes an attribute of the block the field belongs to', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'img' });
+    selection.selected.set({ doc: WORKS, blockId: 'img' });
     const [alt] = inspector.inspected()!.fields;
     selection.selected.set(null);
 
     inspector.update(alt, 'Coral reef');
 
     expect(dispatch).toHaveBeenCalledWith(
-      new UpdateSectionBlockAttrsAction('', 'works', 'img', {
+      new UpdateBlockAttrsAction(WORKS, 'img', {
         alt: 'Coral reef',
       }),
     );
   });
 
   it('removes an attribute with fixed values when its empty choice is chosen', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'img' });
+    selection.selected.set({ doc: WORKS, blockId: 'img' });
     const [, align] = inspector.inspected()!.fields;
 
     inspector.update(align, '');
 
     expect(dispatch).toHaveBeenCalledWith(
-      new UpdateSectionBlockAttrsAction('', 'works', 'img', { align: null }),
+      new UpdateBlockAttrsAction(WORKS, 'img', { align: null }),
     );
   });
 
   /** The design tab's sections, each with its fields' labels and values */
   function designOf(blockId: string) {
-    selection.selected.set({ site: '', section: 'works', blockId });
+    selection.selected.set({ doc: WORKS, blockId });
 
     return inspector
       .inspected()!
@@ -218,19 +221,19 @@ describe('BlockInspectorComponent', () => {
   });
 
   it('shows no design tab for a block without design options', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'h' });
+    selection.selected.set({ doc: WORKS, blockId: 'h' });
     inspector.tab.set('design');
 
     expect(inspector.shownTab(inspector.inspected()!)).toBe('design');
 
-    selection.selected.set({ site: '', section: 'works', blockId: 'img' });
+    selection.selected.set({ doc: WORKS, blockId: 'img' });
 
     expect(inspector.hasDesign(inspector.inspected()!)).toBeFalse();
     expect(inspector.shownTab(inspector.inspected()!)).toBe('settings');
   });
 
   it('sets a colour of the block, or clears it', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+    selection.selected.set({ doc: WORKS, blockId: 'g' });
     const [text] = colorFieldsOf(inspector);
 
     inspector.updateStyle(text.block, [text.option], 'accent');
@@ -238,12 +241,12 @@ describe('BlockInspectorComponent', () => {
 
     expect(dispatch.calls.allArgs()).toEqual([
       [
-        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+        new UpdateBlockStyleAction(WORKS, 'g', [
           { option: ['color', 'text'], value: 'accent' },
         ]),
       ],
       [
-        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+        new UpdateBlockStyleAction(WORKS, 'g', [
           { option: ['color', 'text'], value: null },
         ]),
       ],
@@ -251,14 +254,13 @@ describe('BlockInspectorComponent', () => {
   });
 
   it('shows a colour being picked in the canvas without changing the block, until the preview ends', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+    selection.selected.set({ doc: WORKS, blockId: 'g' });
     const [, background] = colorFieldsOf(inspector);
 
     inspector.previewStyle(background.block, [background.option], '#ff000080');
 
     expect(selection.stylePreview()).toEqual({
-      site: '',
-      section: 'works',
+      doc: WORKS,
       blockId: 'g',
       changes: [{ option: ['color', 'background'], value: '#ff000080' }],
     });
@@ -270,7 +272,7 @@ describe('BlockInspectorComponent', () => {
   });
 
   it('sets the padding of two opposite sides as one change, and removes it for None', () => {
-    selection.selected.set({ site: '', section: 'works', blockId: 'g' });
+    selection.selected.set({ doc: WORKS, blockId: 'g' });
     const [, inline] = selectFieldsOf(inspector);
 
     inspector.updateSelect(inline, 'm');
@@ -278,13 +280,13 @@ describe('BlockInspectorComponent', () => {
 
     expect(dispatch.calls.allArgs()).toEqual([
       [
-        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+        new UpdateBlockStyleAction(WORKS, 'g', [
           { option: ['spacing', 'padding', 'left'], value: 'm' },
           { option: ['spacing', 'padding', 'right'], value: 'm' },
         ]),
       ],
       [
-        new UpdateSectionBlockStyleAction('', 'works', 'g', [
+        new UpdateBlockStyleAction(WORKS, 'g', [
           { option: ['spacing', 'padding', 'left'], value: null },
           { option: ['spacing', 'padding', 'right'], value: null },
         ]),

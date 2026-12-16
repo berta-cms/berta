@@ -5,7 +5,7 @@ import {
   withBlockStyleOptions,
 } from './block-style';
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
-import { Block } from './section-blocks-state/section-blocks-state.model';
+import { Block } from './blocks-state/blocks-state.model';
 
 describe('blockStylesCss', () => {
   // The block types' selectors and layouts as the server's tests find them in the block definitions

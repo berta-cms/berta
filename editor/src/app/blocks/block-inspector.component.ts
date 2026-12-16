@@ -23,11 +23,14 @@ import {
   BlockType,
   BlockTypesStateModel,
 } from './block-types-state/block-types-state.model';
-import { SectionBlocksStateModel } from './section-blocks-state/section-blocks-state.model';
 import {
-  UpdateSectionBlockAttrsAction,
-  UpdateSectionBlockStyleAction,
-} from './section-blocks-state/section-blocks.actions';
+  BlocksStateModel,
+  loadedBlockDoc,
+} from './blocks-state/blocks-state.model';
+import {
+  UpdateBlockAttrsAction,
+  UpdateBlockStyleAction,
+} from './blocks-state/blocks.actions';
 
 /**
  * A setting of the inspected block: one of its attributes
@@ -255,8 +258,8 @@ export class BlockInspectorComponent {
   private blockTypes = this.store.selectSignal(
     (state: { blockTypes: BlockTypesStateModel }) => state.blockTypes,
   );
-  private sectionBlocks = this.store.selectSignal(
-    (state: { sectionBlocks: SectionBlocksStateModel }) => state.sectionBlocks,
+  private blocks = this.store.selectSignal(
+    (state: { blocks: BlocksStateModel }) => state.blocks,
   );
   private designSettings = this.store.selectSignal(
     SiteTemplateSettingsState.getCurrentSiteTemplateSettings,
@@ -289,8 +292,7 @@ export class BlockInspectorComponent {
   readonly inspected = computed((): Inspected | null => {
     const selected = this.selection.selected();
     const blocks =
-      selected &&
-      this.sectionBlocks()[selected.site]?.[selected.section]?.blocks;
+      selected && loadedBlockDoc(this.blocks(), selected.doc)?.blocks;
     const block = selected && blocks && findBlock(blocks, selected.blockId);
     const type = block && this.blockTypes()[block.type];
 
@@ -331,9 +333,8 @@ export class BlockInspectorComponent {
 
   updateStyle(block: SelectedBlock, options: string[][], value: string | null) {
     this.store.dispatch(
-      new UpdateSectionBlockStyleAction(
-        block.site,
-        block.section,
+      new UpdateBlockStyleAction(
+        block.doc,
         block.blockId,
         options.map((option) => ({ option, value })),
       ),
@@ -378,17 +379,10 @@ export class BlockInspectorComponent {
     }
 
     this.store.dispatch(
-      new UpdateSectionBlockAttrsAction(
-        field.block.site,
-        field.block.section,
-        field.block.blockId,
-        {
-          [field.setting.slug]:
-            value === '' && enumValues && !enumValues.includes('')
-              ? null
-              : value,
-        },
-      ),
+      new UpdateBlockAttrsAction(field.block.doc, field.block.blockId, {
+        [field.setting.slug]:
+          value === '' && enumValues && !enumValues.includes('') ? null : value,
+      }),
     );
   }
 }
