@@ -26,10 +26,13 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   </figure>
 {% endif %}
 `,
-  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on #}
+  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. #}
 {% if site.menu and not site.menuHidden %}
   <nav class="{{ classes }}" aria-label="Menu">
-    <ul>
+    <button class="bb-menu-button" type="button" aria-expanded="false" aria-controls="bb-menu-{{ block.id }}" aria-label="Menu">
+      <span class="bb-menu-icon" aria-hidden="true"></span>
+    </button>
+    <ul class="bb-menu-list" id="bb-menu-{{ block.id }}">
       {% for item in site.menu %}
         <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
       {% endfor %}

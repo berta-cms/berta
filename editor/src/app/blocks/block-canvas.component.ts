@@ -83,6 +83,7 @@ import {
   toBlockViews,
 } from './block-view';
 import { BertaCredit, toBertaCredit, toBlockSite } from './block-site';
+import { foldMenus } from './block-menu-fold';
 import { menuLinkToOpen } from './block-menu-link';
 import { InsertableBlockName, newBlock } from './new-block';
 import {
@@ -1012,9 +1013,13 @@ const HANDLE_OFFSET_FADE = 80;
             </p>
           }
           @case ('menu') {
+            <!-- The canvas folds the menu as blocks.js does on the site (foldMenus), and its button opens the links
+                 as a panel -->
             <nav
+              class="bb-menu-ready"
               [class]="block.classes"
               [class.bb-hidden-here]="block.hiddenHere"
+              [class.bb-menu-open]="isMenuOpen(doc.name, block.id)"
               [attr.title]="block.hiddenHere ? hiddenNotes.menu : null"
               aria-label="Menu"
               cdkDrag
@@ -1023,7 +1028,18 @@ const HANDLE_OFFSET_FADE = 80;
               [cdkDragPreviewContainer]="site"
             >
               @if (block.menu.length) {
-                <ul class="bb-menu-list">
+                <button
+                  class="bb-menu-button"
+                  type="button"
+                  [attr.aria-expanded]="
+                    isMenuOpen(doc.name, block.id) ? 'true' : 'false'
+                  "
+                  [attr.aria-controls]="'bb-menu-' + block.id"
+                  aria-label="Menu"
+                >
+                  <span class="bb-menu-icon" aria-hidden="true"></span>
+                </button>
+                <ul class="bb-menu-list" [id]="'bb-menu-' + block.id">
                   @for (item of block.menu; track $index) {
                     <li>
                       <a
@@ -1709,6 +1725,8 @@ export class BlockCanvasComponent implements OnInit {
     equal: isSameSelection,
   });
   readonly dragging = signal(false);
+  /** The folded menu whose links are open as a panel under its button */
+  readonly openMenu = signal<BlockKey | null>(null, { equal: isSameBlock });
   readonly editingId = signal<string | null>(null);
   /** The place the blocks to add are offered for, if they are */
   readonly inserter = signal<InserterView | null>(null);
@@ -1793,8 +1811,12 @@ export class BlockCanvasComponent implements OnInit {
       },
     });
 
-    // The frame and toolbar follow the selected block when the blocks change or move…
-    afterEveryRender({ read: () => this.updateSelection() });
+    // Menus fold when their links stop fitting, and the frame and toolbar follow the selected block, when the blocks
+    // change or move…
+    afterEveryRender({
+      write: () => this.foldMenus(),
+      read: () => this.updateSelection(),
+    });
 
     // …and when the canvas or the site changes size, as when images load
     effect((onCleanup) => {
@@ -1805,11 +1827,20 @@ export class BlockCanvasComponent implements OnInit {
         return;
       }
 
-      const observer = new ResizeObserver(() => this.updateSelection());
+      const observer = new ResizeObserver(() => {
+        this.foldMenus();
+        this.updateSelection();
+      });
 
       observer.observe(scroll);
       observer.observe(site);
       onCleanup(() => observer.disconnect());
+    });
+
+    // …and once the site's fonts have loaded, which changes how much room the links of a menu take
+    document.fonts?.ready.then(() => {
+      this.foldMenus();
+      this.updateSelection();
     });
   }
 
@@ -2188,6 +2219,8 @@ export class BlockCanvasComponent implements OnInit {
       event.preventDefault();
     }
 
+    this.toggleMenu(target);
+
     const menuLink = menuLinkToOpen(
       target,
       this.selectedId(),
@@ -2228,6 +2261,52 @@ export class BlockCanvasComponent implements OnInit {
         left: event.clientX,
         top: event.clientY,
       });
+    }
+  }
+
+  isMenuOpen(doc: DocName, id: string): boolean {
+    return isSameBlock(this.openMenu(), { doc, id });
+  }
+
+  /**
+   * A click on a folded menu's button opens its links, or closes them; a click anywhere else, as on one of its links,
+   * closes them
+   */
+  private toggleMenu(target: Element) {
+    const menu = target
+      .closest<HTMLElement>('.bb-menu-button')
+      ?.closest<HTMLElement>('.bb-menu');
+    const doc = menu && docNameOf(menu);
+    const clicked =
+      menu && doc ? { doc, id: menu.dataset['bbId'] ?? '' } : null;
+
+    this.openMenu.set(
+      clicked && !isSameBlock(this.openMenu(), clicked) ? clicked : null,
+    );
+  }
+
+  /** Folds the menus whose links don't fit, closing the links of one that unfolds */
+  private foldMenus() {
+    const site = this.siteElement()?.nativeElement;
+
+    // A dragged block moves the blocks of its list about, so they don't show where they will be
+    if (!site || this.dragging()) {
+      return;
+    }
+
+    const open = this.openMenu();
+    const folded = foldMenus(site);
+
+    if (
+      open &&
+      !folded.some((menu) =>
+        isSameBlock(open, {
+          doc: docNameOf(menu) as DocName,
+          id: menu.dataset['bbId'] ?? '',
+        }),
+      )
+    ) {
+      this.openMenu.set(null);
     }
   }
 
@@ -2773,7 +2852,8 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * Escape leaves the text being edited first, keeping its block selected, then clears the selection
+   * Escape closes a menu's open links first, then leaves the text being edited, keeping its block selected, then
+   * clears the selection
    */
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event) {
@@ -2781,7 +2861,9 @@ export class BlockCanvasComponent implements OnInit {
       return;
     }
 
-    if (this.textEditing) {
+    if (this.openMenu()) {
+      this.openMenu.set(null);
+    } else if (this.textEditing) {
       this.stopTextEditing();
     } else {
       this.select(null);

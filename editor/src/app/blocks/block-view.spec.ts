@@ -97,6 +97,22 @@ describe('toBlockViews', () => {
     expect(heading.menu).toEqual([]);
   });
 
+  it('gives a menu the class of when it folds behind its button, as the site does', () => {
+    const menus = toBlockViews(
+      [{}, { fold: 'always' }, { fold: 'never' }, { fold: 'sometimes' }].map(
+        (attrs, i) => ({ id: `m${i}`, type: 'core/menu', attrs }),
+      ),
+      SITE,
+    );
+
+    expect(menus.map((menu) => menu.classes)).toEqual([
+      'bb bb-menu bb-menu-auto',
+      'bb bb-menu bb-menu-fold-always',
+      'bb bb-menu bb-menu-fold-never',
+      'bb bb-menu bb-menu-auto',
+    ]);
+  });
+
   it('tells which site title and menu the navigation settings hide on this page', () => {
     const blocks = [
       { id: 't', type: 'core/site-title' },

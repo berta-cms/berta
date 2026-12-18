@@ -120,7 +120,8 @@
     position: absolute;
     top: calc(100% + var(--bb-space-s));
     left: var(--bb-menu-panel-left, 0);
-    z-index: 10;
+    // Over the blocks after it, which set no stacking order of their own; the editor's toolbar stays over it
+    z-index: 1;
     flex-direction: column;
     width: 100cqw;
     padding: var(--bb-space-m) var(--bb-side-padding);

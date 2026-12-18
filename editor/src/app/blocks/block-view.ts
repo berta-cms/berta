@@ -17,6 +17,8 @@ const SIZES = ['s', 'm', 'l', 'xl'];
 const JUSTIFICATIONS = ['center', 'right', 'space-between'];
 /** Where a row puts its blocks other than in the middle */
 const VERTICAL_ALIGNMENTS = ['top', 'bottom'];
+/** When a menu folds behind its button other than when its links don't fit */
+const MENU_FOLDS = ['always', 'never'];
 
 /**
  * What the canvas shows for a block: the same classes and values the site's Twig templates render
@@ -117,6 +119,15 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     if (VERTICAL_ALIGNMENTS.includes(attrs['verticalAlignment'] as string)) {
       classes.push(`bb-valign-${attrs['verticalAlignment']}`);
     }
+  }
+
+  // When a menu folds behind its button: when its links don't fit (the canvas measures them), always or never
+  if (name === 'menu') {
+    classes.push(
+      MENU_FOLDS.includes(attrs['fold'] as string)
+        ? `bb-menu-fold-${attrs['fold']}`
+        : 'bb-menu-auto',
+    );
   }
 
   const styleClass = blockStyleClass(block);
