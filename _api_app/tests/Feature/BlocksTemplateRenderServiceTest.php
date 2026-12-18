@@ -146,7 +146,7 @@ it('renders a row of the site title and menu in the header of a site that never 
     $html = preg_replace('/\s+/', '', renderBlocksSection('about', ['siteHeading' => 'Studio']));
 
     expect($html)->toContain(
-        '<headerclass="bb-header"><divclass="bbbb-groupbb-rowbb-justify-space-between"><pclass="bbbb-site-title"><ahref="/">Studio</a></p><navclass="bbbb-menu"aria-label="Menu">'
+        '<headerclass="bb-header"><divclass="bbbb-groupbb-rowbb-justify-space-between"><pclass="bbbb-site-title"><ahref="/">Studio</a></p><navclass="bbbb-menubb-menu-auto"aria-label="Menu">'
     )
         ->toContain('</nav></div></header><mainclass="bb-section"><h2class="bbbb-heading">Aboutus</h2></main>')
         ->not->toContain('<footer');

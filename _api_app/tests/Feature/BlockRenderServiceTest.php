@@ -359,12 +359,27 @@ it('renders a menu of the site\'s sections, the current one marked and external 
 
     $html = renderBlocks([['id' => 'm', 'type' => 'core/menu']], site: $site);
 
-    expect($html)->toContain('<nav class="bb bb-menu" aria-label="Menu">')
+    expect($html)->toContain('<nav class="bb bb-menu bb-menu-auto" aria-label="Menu">')
         ->toContain('<li><a href="/">Works &amp; more</a></li>')
         ->toContain('<li><a href="/about/" aria-current="page">About</a></li>')
         ->toContain('<li><a href="https://shop.example.com" target="_blank" rel="noopener">Shop</a></li>')
         ->toContain('<li><a href="https://blog.example.com" target="_self">Blog</a></li>');
 });
+
+it('renders a menu with a button that opens its links, folding them when they don\'t fit unless it is set to fold always or never', function (array $attrs, string $classes) {
+    $site = BlockSite::of(new Storage, '', [], [['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1']]], 'works', false);
+
+    $html = preg_replace('/\s+/', ' ', renderBlocks([['id' => 'header-menu', 'type' => 'core/menu', 'attrs' => $attrs]], site: $site));
+
+    expect($html)->toContain("<nav class=\"{$classes}\" aria-label=\"Menu\">")
+        ->toContain('<button class="bb-menu-button" type="button" aria-expanded="false" aria-controls="bb-menu-header-menu" aria-label="Menu">')
+        ->toContain('<ul class="bb-menu-list" id="bb-menu-header-menu">');
+})->with([
+    'when its links don\'t fit' => [[], 'bb bb-menu bb-menu-auto'],
+    'always' => [['fold' => 'always'], 'bb bb-menu bb-menu-fold-always'],
+    'never' => [['fold' => 'never'], 'bb bb-menu bb-menu-fold-never'],
+    'a fold a blocks file changed by hand' => [['fold' => 'sometimes'], 'bb bb-menu bb-menu-auto'],
+]);
 
 it('renders nothing for the site title and menu on a page the navigation settings hide them on', function () {
     $sections = [['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1']]];

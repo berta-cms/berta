@@ -30,6 +30,9 @@ class BlockRenderService
     /** Where a row puts its blocks other than in the middle */
     private const VERTICAL_ALIGNMENTS = ['top', 'bottom'];
 
+    /** When a menu folds behind its button other than when its items don't fit */
+    private const MENU_FOLDS = ['always', 'never'];
+
     public function __construct(private BlockRegistry $registry = new BlockRegistry) {}
 
     /**
@@ -118,6 +121,11 @@ class BlockRenderService
             if (in_array($attrs['verticalAlignment'] ?? null, self::VERTICAL_ALIGNMENTS, true)) {
                 $classes[] = "bb-valign-{$attrs['verticalAlignment']}";
             }
+        }
+
+        // When a menu folds behind its button: when its items don't fit (blocks.js measures them), always or never
+        if ($name === 'menu') {
+            $classes[] = in_array($attrs['fold'] ?? null, self::MENU_FOLDS, true) ? "bb-menu-fold-{$attrs['fold']}" : 'bb-menu-auto';
         }
 
         $styleClass = BlockStyle::className($block);

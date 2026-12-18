@@ -1023,7 +1023,7 @@ const HANDLE_OFFSET_FADE = 80;
               [cdkDragPreviewContainer]="site"
             >
               @if (block.menu.length) {
-                <ul>
+                <ul class="bb-menu-list">
                   @for (item of block.menu; track $index) {
                     <li>
                       <a

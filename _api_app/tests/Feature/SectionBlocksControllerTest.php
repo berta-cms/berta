@@ -280,6 +280,11 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         'blocks.0.attrs',
         'The attributes are invalid: Enum failed, enum: ["row"], data: "grid" at #->properties:layout',
     ],
+    'menu that folds other than always or never' => [
+        [['id' => 'm', 'type' => 'core/menu', 'attrs' => ['fold' => 'sometimes']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["always","never"], data: "sometimes" at #->properties:fold',
+    ],
     'columns in a group' => [
         [['id' => 'g', 'type' => 'core/group', 'children' => [['id' => 'cols', 'type' => 'core/columns', 'children' => []]]]],
         'blocks.0.children.0.type',
