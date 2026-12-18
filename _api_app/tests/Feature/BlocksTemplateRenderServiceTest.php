@@ -137,7 +137,7 @@ it('renders the site title and menu of the site the page is of, the page\'s sect
         ->toContain('<li><ahref="/">Works</a></li><li><ahref="/about/"aria-current="page">About</a></li>');
 });
 
-it('renders the site title and menu in the header of a site that never saved its header', function () {
+it('renders a row of the site title and menu in the header of a site that never saved its header', function () {
     unlink($this->bertaRoot . '/storage/blocks-area.header.json');
     file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
         'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'About us']]],
@@ -146,9 +146,9 @@ it('renders the site title and menu in the header of a site that never saved its
     $html = preg_replace('/\s+/', '', renderBlocksSection('about', ['siteHeading' => 'Studio']));
 
     expect($html)->toContain(
-        '<headerclass="bb-header"><pclass="bbbb-site-title"><ahref="/">Studio</a></p><navclass="bbbb-menu"aria-label="Menu">'
+        '<headerclass="bb-header"><divclass="bbbb-groupbb-rowbb-justify-space-between"><pclass="bbbb-site-title"><ahref="/">Studio</a></p><navclass="bbbb-menu"aria-label="Menu">'
     )
-        ->toContain('</nav></header><mainclass="bb-section"><h2class="bbbb-heading">Aboutus</h2></main>')
+        ->toContain('</nav></div></header><mainclass="bb-section"><h2class="bbbb-heading">Aboutus</h2></main>')
         ->not->toContain('<footer');
 });
 

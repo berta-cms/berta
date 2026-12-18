@@ -11,7 +11,8 @@ enum BlockArea: string
     case Footer = 'footer';
 
     /**
-     * The blocks the area has until it is saved: the header shows the site title and the menu, the footer nothing
+     * The blocks the area has until it is saved: the header is a row with the site title on the left and the menu on the
+     * right, the footer has nothing
      *
      * @return list<array<string, mixed>>
      */
@@ -19,8 +20,10 @@ enum BlockArea: string
     {
         return match ($this) {
             self::Header => [
-                ['id' => 'header-site-title', 'type' => 'core/site-title'],
-                ['id' => 'header-menu', 'type' => 'core/menu'],
+                ['id' => 'header-row', 'type' => 'core/group', 'attrs' => ['layout' => 'row', 'justify' => 'space-between'], 'children' => [
+                    ['id' => 'header-site-title', 'type' => 'core/site-title'],
+                    ['id' => 'header-menu', 'type' => 'core/menu'],
+                ]],
             ],
             self::Footer => [],
         };

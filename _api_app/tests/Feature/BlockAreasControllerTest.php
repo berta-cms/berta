@@ -45,14 +45,16 @@ it('requires authentication, and saves only from an editor that has the latest c
     expect($middleware)->toContain(Authenticate::class)->toContain(EditorSync::class);
 })->with(['GET', 'PUT']);
 
-it('returns the site title and menu as the header, and no footer, until they are saved', function () {
+it('returns a row of the site title and menu as the header, and no footer, until they are saved', function () {
     actingAs(new User);
 
     getJson(route('block_areas', ['site' => '', 'area' => 'header']))
         ->assertOk()
         ->assertExactJson(['version' => 1, 'rev' => 0, 'blocks' => [
-            ['id' => 'header-site-title', 'type' => 'core/site-title'],
-            ['id' => 'header-menu', 'type' => 'core/menu'],
+            ['id' => 'header-row', 'type' => 'core/group', 'attrs' => ['layout' => 'row', 'justify' => 'space-between'], 'children' => [
+                ['id' => 'header-site-title', 'type' => 'core/site-title'],
+                ['id' => 'header-menu', 'type' => 'core/menu'],
+            ]],
         ]]);
     getJson(route('block_areas', ['site' => 'other', 'area' => 'footer']))
         ->assertOk()
