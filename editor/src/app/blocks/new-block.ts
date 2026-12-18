@@ -12,6 +12,7 @@ export type InsertableBlockName =
   | 'spacer'
   | 'columns'
   | 'group'
+  | 'row'
   | 'site-title'
   | 'menu';
 
@@ -105,6 +106,13 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     icon: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8v6H8z',
   },
   {
+    name: 'row',
+    title: 'Row',
+    category: 'design',
+    keywords: ['side by side', 'horizontal', 'inline', 'header'],
+    icon: 'M3 8h5v8H3zM9.5 8h5v8h-5zM16 8h5v8h-5z',
+  },
+  {
     name: 'site-title',
     title: 'Site title',
     category: 'site',
@@ -120,9 +128,9 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
   },
 ];
 
-/** The type of the blocks an insertable block makes, as core/heading */
+/** The type of the blocks an insertable block makes, as core/heading. A row is a group set to a row. */
 export function insertableBlockType(name: InsertableBlockName): string {
-  return `core/${name}`;
+  return name === 'row' ? 'core/group' : `core/${name}`;
 }
 
 /**
@@ -164,7 +172,7 @@ export function insertableBlocks(
 /**
  * A new, empty block, with a random id so blocks made in different editor windows don't get the same id. A heading
  * starts as a second-level heading, an image without a file, a video without an address, a button without a link, a
- * spacer of the default size, a group without blocks, and columns as two empty columns.
+ * spacer of the default size, a group without blocks, a row as a group set to a row, and columns as two empty columns.
  */
 export function newBlock(name: InsertableBlockName): Block {
   switch (name) {
@@ -188,6 +196,13 @@ export function newBlock(name: InsertableBlockName): Block {
       return { id: nanoid(), type: 'core/spacer' };
     case 'group':
       return { id: nanoid(), type: 'core/group', children: [] };
+    case 'row':
+      return {
+        id: nanoid(),
+        type: 'core/group',
+        attrs: { layout: 'row' },
+        children: [],
+      };
     case 'site-title':
       return { id: nanoid(), type: 'core/site-title' };
     case 'menu':

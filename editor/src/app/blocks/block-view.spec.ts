@@ -48,6 +48,40 @@ describe('toBlockViews', () => {
     expect(unknown.classes).toBe('bb bb-video');
   });
 
+  it('gives a group set to a row the classes of how it places its blocks, as the site does', () => {
+    const groups = toBlockViews(
+      [
+        { layout: 'row' },
+        { layout: 'row', justify: 'space-between', verticalAlignment: 'top' },
+        {
+          align: 'wide',
+          layout: 'row',
+          justify: 'center',
+          verticalAlignment: 'bottom',
+        },
+        { justify: 'right', verticalAlignment: 'top' },
+        { layout: 'row', justify: 'start', verticalAlignment: 'middle' },
+      ].map((attrs, index) => ({
+        id: `g${index}`,
+        type: 'core/group',
+        attrs,
+        children: [],
+      })),
+      SITE,
+    );
+
+    expect(groups.map((group) => [group.classes, group.isRow])).toEqual([
+      ['bb bb-group bb-row', true],
+      ['bb bb-group bb-row bb-justify-space-between bb-valign-top', true],
+      [
+        'bb bb-group bb-align-wide bb-row bb-justify-center bb-valign-bottom',
+        true,
+      ],
+      ['bb bb-group', false],
+      ['bb bb-group bb-row', true],
+    ]);
+  });
+
   it("shows the site's heading in a site title, linked to the front page, and the site's sections in a menu", () => {
     const [title, menu, heading] = toBlockViews(
       [

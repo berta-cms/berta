@@ -18,7 +18,22 @@ describe('BlockInspectorComponent', () => {
       'core/group': {
         name: 'core/group',
         title: 'Group',
-        attributes: {},
+        attributes: {
+          layout: {
+            type: 'string',
+            enum: ['row'],
+            setting: { title: 'Layout', format: 'select' },
+          },
+          justify: {
+            type: 'string',
+            enum: ['center'],
+            setting: {
+              title: 'Justify',
+              format: 'select',
+              when: { layout: 'row' },
+            },
+          },
+        },
         supports: {
           color: { text: true, background: true, link: true },
           spacing: { padding: true, blockGap: true },
@@ -77,6 +92,12 @@ describe('BlockInspectorComponent', () => {
                 border: { radius: 'full' },
               },
               children: [{ id: 'h', type: 'core/heading' }],
+            },
+            {
+              id: 'row',
+              type: 'core/group',
+              attrs: { layout: 'row', justify: 'center' },
+              children: [],
             },
             {
               id: 'cols',
@@ -138,6 +159,22 @@ describe('BlockInspectorComponent', () => {
       { slug: 'alt', value: '' },
       { slug: 'align', value: 'wide' },
     ]);
+  });
+
+  it("shows a setting only while the block's other attributes have the values it names, and calls a row a Row", () => {
+    const fieldsOf = (blockId: string) => {
+      selection.selected.set({ doc: WORKS, blockId });
+
+      return inspector.inspected()!.fields.map((field) => field.setting);
+    };
+
+    expect(fieldsOf('g')).toEqual([{ slug: 'layout', value: '' }]);
+    expect(inspector.inspected()!.title).toBe('Group');
+    expect(fieldsOf('row')).toEqual([
+      { slug: 'layout', value: 'row' },
+      { slug: 'justify', value: 'center' },
+    ]);
+    expect(inspector.inspected()!.title).toBe('Row');
   });
 
   it('changes an attribute of the block the field belongs to', () => {

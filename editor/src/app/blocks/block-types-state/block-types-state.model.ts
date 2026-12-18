@@ -10,7 +10,15 @@ export interface BlockAttributeType {
   format?: string;
   enum?: unknown[];
   default?: unknown;
-  setting?: SettingConfigModel;
+  setting?: BlockSettingConfig;
+}
+
+/**
+ * How the block inspector shows an attribute: a setting of the editor's settings. It shows only while the block's
+ * other attributes have the values its `when` names, an empty string for an attribute the block hasn't set.
+ */
+export interface BlockSettingConfig extends SettingConfigModel {
+  when?: { [attribute: string]: string };
 }
 
 /**

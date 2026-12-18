@@ -11,6 +11,7 @@ import {
   BlockStyle,
   BlockStyleColor,
   blockStyleOption,
+  isRow,
 } from './block-style';
 import {
   BlockSelectionService,
@@ -20,6 +21,7 @@ import { toLinkAddress } from './block-link';
 import { findBlock } from './block-tree';
 import {
   BlockAttributeType,
+  BlockSettingConfig,
   BlockType,
   BlockTypesStateModel,
 } from './block-types-state/block-types-state.model';
@@ -301,10 +303,11 @@ export class BlockInspectorComponent {
     }
 
     return {
-      title: type.title,
+      // A group set to a row is a Row, as the inserter names it
+      title: isRow(block) ? 'Row' : type.title,
       design: designSections(selected, type, block.style),
       fields: Object.entries(type.attributes).flatMap(([name, attribute]) =>
-        attribute.setting
+        attribute.setting && isSettingShown(attribute.setting, block.attrs)
           ? [
               {
                 block: selected,
@@ -385,6 +388,16 @@ export class BlockInspectorComponent {
       }),
     );
   }
+}
+
+/** Whether the block's attributes have the values a setting's `when` names */
+function isSettingShown(
+  setting: BlockSettingConfig,
+  attrs: { [name: string]: unknown } | undefined,
+): boolean {
+  return Object.entries(setting.when ?? {}).every(
+    ([name, value]) => (attrs?.[name] ?? '') === value,
+  );
 }
 
 function toFieldValue(value: unknown): string | number {

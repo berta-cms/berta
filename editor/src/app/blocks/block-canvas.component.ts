@@ -54,7 +54,8 @@ import { FileUploadService } from '../sites/shared/file-upload.service';
 import { blockDesignProperties, blockGoogleFonts } from './block-design';
 import { BlockSelectionService } from './block-selection.service';
 import { BlockPlace, findBlock, updateBlockStyle } from './block-tree';
-import { addButtonX, gapAt } from './block-gap';
+import { addButtonX, addButtonY, gapAt, rowGapAt } from './block-gap';
+import { toolbarLeft, toolbarTop } from './block-toolbar';
 import { canHold } from './block-rules';
 import { blockStylesCss } from './block-style';
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
@@ -141,6 +142,7 @@ interface Selection extends BlockKey {
   width: number;
   height: number;
   toolbarTop: number;
+  toolbarLeft: number;
   /** Gives the toolbar's drag preview to the selected block */
   injector: Injector;
 }
@@ -169,11 +171,17 @@ interface GapView {
   place: { beforeId: string } | { afterId: string };
   /** Tells gaps apart: the block the gap is before or after */
   key: string;
+  /** Whether its line is upright, between blocks of a row */
+  vertical: boolean;
   top: number;
   left: number;
+  /** The length of its line across, none for an upright one */
   width: number;
-  /** Where its + is, from the gap's left */
+  /** The length of its line down, none for one across */
+  height: number;
+  /** Where its + is, from the gap's left and top */
   addLeft: number;
+  addTop: number;
 }
 
 /** The place the blocks to add are offered for, and the + that offers them */
@@ -197,10 +205,8 @@ const TEXT_KINDS: { [name: string]: BlockTextKind } = {
   'site-title': 'plain',
 };
 
-const TOOLBAR_HEIGHT = 36;
 /** How far the pointer moves before the dragged block follows it exactly, not the block's own place */
 const HANDLE_OFFSET_FADE = 80;
-const TOOLBAR_GAP = 6;
 
 /**
  * Shows the current section of a blocks template site, in place of the preview iframe, between the site's header
@@ -367,16 +373,19 @@ const TOOLBAR_GAP = 6;
         @for (gap of shownGaps(); track gap.key) {
           <div
             class="bb-gap"
+            [class.bb-gap-vertical]="gap.vertical"
             animate.enter="bb-gap-enter"
             animate.leave="bb-gap-leave"
             [style.top.px]="gap.top"
             [style.left.px]="gap.left"
             [style.width.px]="gap.width"
+            [style.height.px]="gap.height"
           >
             <button
               type="button"
               class="bb-gap-add"
               [style.left.px]="gap.addLeft"
+              [style.top.px]="gap.addTop"
               title="Add block here"
               aria-label="Add block here"
               aria-haspopup="dialog"
@@ -442,7 +451,7 @@ const TOOLBAR_GAP = 6;
         [attr.aria-label]="selected.label"
         [class.bb-hidden]="dragging()"
         [style.top.px]="selected.toolbarTop"
-        [style.left.px]="selected.left"
+        [style.left.px]="selected.toolbarLeft"
       >
         <button
           type="button"
@@ -1067,6 +1076,7 @@ const TOOLBAR_GAP = 6;
               [cdkDragPreviewContainer]="site"
               cdkDropList
               #groupList="cdkDropList"
+              [cdkDropListOrientation]="block.isRow ? 'mixed' : 'vertical'"
               [id]="listId(doc.name, block.id)"
               [cdkDropListData]="block.id"
               [cdkDropListConnectedTo]="doc.listIds"
@@ -1266,6 +1276,7 @@ const TOOLBAR_GAP = 6;
         position: absolute;
         z-index: 1;
         pointer-events: none;
+        /* FRAME_OUTSET */
         outline: 2px solid #0c4dff;
         outline-offset: 2px;
       }
@@ -1323,10 +1334,18 @@ const TOOLBAR_GAP = 6;
         background-color: #0c4dff;
       }
 
+      /* An upright line, between the blocks of a row */
+      .bb-gap-vertical::before {
+        top: 0;
+        bottom: 0;
+        left: -1px;
+        right: auto;
+        width: 2px;
+        height: auto;
+      }
+
       .bb-gap-add {
         position: absolute;
-        top: 0;
-        left: 50%;
         translate: -50% -50%;
         pointer-events: auto;
       }
@@ -2430,8 +2449,11 @@ export class BlockCanvasComponent implements OnInit {
     if (
       gap?.key !== shown?.key ||
       gap?.top !== shown?.top ||
+      gap?.left !== shown?.left ||
       gap?.width !== shown?.width ||
-      gap?.addLeft !== shown?.addLeft
+      gap?.height !== shown?.height ||
+      gap?.addLeft !== shown?.addLeft ||
+      gap?.addTop !== shown?.addTop
     ) {
       this.gap.set(gap);
     }
@@ -2444,9 +2466,9 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * The gap at the pointer in the list of blocks under it: a column's, a group's, an area's or the section's. The
-   * space between the columns of a columns block is no gap, as a columns block holds only columns, and neither is the
-   * space after the section's last block, where the section's own + is.
+   * The gap at the pointer in the list of blocks under it: a column's, a group's, an area's or the section's; in a
+   * row, between blocks side by side. The space between the columns of a columns block is no gap, as a columns block
+   * holds only columns, and neither is the space after the section's last block, where the section's own + is.
    */
   private gapNear(target: Element, event: MouseEvent): GapView | null {
     const list = target.closest<HTMLElement>(
@@ -2468,32 +2490,62 @@ export class BlockCanvasComponent implements OnInit {
         id: child.dataset['bbId']!,
         rect: child.getBoundingClientRect(),
       }));
+    const toolbar =
+      (this.host.nativeElement as HTMLElement).shadowRoot
+        ?.querySelector('.bb-block-toolbar')
+        ?.getBoundingClientRect() ?? null;
+    const scrollRect = scroll.getBoundingClientRect();
+    const toScroll = (x: number, y: number) => ({
+      left: x - scrollRect.left + scroll.scrollLeft,
+      top: y - scrollRect.top + scroll.scrollTop,
+    });
+    const keyOf = (place: GapView['place']) =>
+      'beforeId' in place
+        ? `${doc} before ${place.beforeId}`
+        : `${doc} after ${place.afterId}`;
+
+    // A row's gaps are upright lines between its blocks
+    if (list.classList.contains('bb-row')) {
+      const gap = rowGapAt(event.clientX, event.clientY, blocks);
+      const addY = gap && addButtonY(gap, toolbar);
+
+      if (!gap || addY === null) {
+        return null;
+      }
+
+      return {
+        doc,
+        place: gap.place,
+        key: keyOf(gap.place),
+        vertical: true,
+        ...toScroll(gap.x, gap.top),
+        width: 0,
+        height: gap.bottom - gap.top,
+        addLeft: 0,
+        addTop: addY - gap.top,
+      };
+    }
+
     const inSection = list.classList.contains('bb-section');
     const found = gapAt(event.clientX, event.clientY, blocks);
     // The section ends with its own +; a column or group with blocks has none
     const gap = found && inSection && 'afterId' in found.place ? null : found;
-    const toolbar = (this.host.nativeElement as HTMLElement).shadowRoot
-      ?.querySelector('.bb-block-toolbar')
-      ?.getBoundingClientRect();
-    const addX = gap && addButtonX(gap, toolbar ?? null);
+    const addX = gap && addButtonX(gap, toolbar);
 
     if (!gap || addX === null) {
       return null;
     }
 
-    const scrollRect = scroll.getBoundingClientRect();
-
     return {
       doc,
       place: gap.place,
-      key:
-        'beforeId' in gap.place
-          ? `${doc} before ${gap.place.beforeId}`
-          : `${doc} after ${gap.place.afterId}`,
-      top: gap.y - scrollRect.top + scroll.scrollTop,
-      left: gap.left - scrollRect.left + scroll.scrollLeft,
+      key: keyOf(gap.place),
+      vertical: false,
+      ...toScroll(gap.left, gap.y),
       width: gap.right - gap.left,
+      height: 0,
       addLeft: addX - gap.left,
+      addTop: 0,
     };
   }
 
@@ -2972,7 +3024,7 @@ export class BlockCanvasComponent implements OnInit {
     const rect = element.getBoundingClientRect();
     const scrollRect = scroll.getBoundingClientRect();
     const top = rect.top - scrollRect.top + scroll.scrollTop;
-    const toolbarTop = top - TOOLBAR_HEIGHT - TOOLBAR_GAP;
+    const left = rect.left - scrollRect.left + scroll.scrollLeft;
 
     this.selection.set({
       doc: selected!.doc,
@@ -2982,11 +3034,14 @@ export class BlockCanvasComponent implements OnInit {
       element,
       parentId: placed.parentId,
       top,
-      left: rect.left - scrollRect.left + scroll.scrollLeft,
+      left,
       width: rect.width,
       height: rect.height,
-      // Over the block, or inside its top when there is no room above
-      toolbarTop: toolbarTop >= 0 ? toolbarTop : top + TOOLBAR_GAP,
+      toolbarTop: toolbarTop(
+        { top, bottom: top + rect.height },
+        scroll.scrollTop + scroll.clientHeight,
+      ),
+      toolbarLeft: toolbarLeft(left),
       injector: drag ? this.toolbarInjector(drag) : this.injector,
     });
   }
@@ -3095,8 +3150,12 @@ function blockType(block: BlockView): string {
   return `core/${block.name}`;
 }
 
-/** The title of the block's type, as Site title */
+/** The title of the block's type, as Site title, or Row for a group set to a row, as the inserter names it */
 function blockLabel(block: BlockView, types: BlockTypesStateModel): string {
+  if (block.isRow) {
+    return 'Row';
+  }
+
   return (
     types[`core/${block.name}`]?.title ??
     block.name.charAt(0).toUpperCase() + block.name.slice(1)

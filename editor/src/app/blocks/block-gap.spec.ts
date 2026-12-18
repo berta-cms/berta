@@ -1,4 +1,12 @@
-import { addButtonX, BlockGap, gapAt, ListedBlock } from './block-gap';
+import {
+  addButtonX,
+  addButtonY,
+  BlockGap,
+  gapAt,
+  ListedBlock,
+  RowGap,
+  rowGapAt,
+} from './block-gap';
 
 describe('gapAt', () => {
   // Three blocks of a list, 100px wide, with 16px between them, the second wider
@@ -84,6 +92,84 @@ describe('addButtonX', () => {
   it('leaves it out when there is no room after the toolbar', () => {
     expect(
       addButtonX(gap, { top: 80, bottom: 116, left: 0, right: 590 }),
+    ).toBeNull();
+  });
+});
+
+describe('rowGapAt', () => {
+  // A row of three blocks, 100px wide with 20px between them, the third wrapped onto a second line
+  const blocks: ListedBlock[] = [
+    { id: 'a', rect: { top: 100, bottom: 140, left: 0, right: 100 } },
+    { id: 'b', rect: { top: 100, bottom: 160, left: 120, right: 220 } },
+    { id: 'c', rect: { top: 180, bottom: 220, left: 0, right: 100 } },
+  ];
+
+  it('finds the gap between two blocks of a line, as high as both, its line halfway', () => {
+    expect(rowGapAt(110, 150, blocks)).toEqual({
+      place: { beforeId: 'b' },
+      x: 110,
+      top: 100,
+      bottom: 160,
+    });
+  });
+
+  it('reaches a few pixels into the blocks around a gap', () => {
+    expect(rowGapAt(96, 120, blocks)?.place).toEqual({ beforeId: 'b' });
+    expect(rowGapAt(124, 120, blocks)?.place).toEqual({ beforeId: 'b' });
+  });
+
+  it('finds the gap before the first block of each line', () => {
+    expect(rowGapAt(-10, 120, blocks)).toEqual({
+      place: { beforeId: 'a' },
+      x: -8,
+      top: 100,
+      bottom: 140,
+    });
+    expect(rowGapAt(-4, 200, blocks)?.place).toEqual({ beforeId: 'c' });
+  });
+
+  it("finds the gap after the row's last block", () => {
+    expect(rowGapAt(110, 200, blocks)).toEqual({
+      place: { afterId: 'c' },
+      x: 108,
+      top: 180,
+      bottom: 220,
+    });
+  });
+
+  it('finds no gap inside a block, between the lines, after a block that ends a line or in an empty row', () => {
+    expect(rowGapAt(50, 120, blocks)).toBeNull();
+    expect(rowGapAt(50, 170, blocks)).toBeNull();
+    expect(rowGapAt(230, 120, blocks)).toBeNull();
+    expect(rowGapAt(0, 0, [])).toBeNull();
+  });
+});
+
+describe('addButtonY', () => {
+  const gap: RowGap = { place: { beforeId: 'b' }, x: 300, top: 0, bottom: 200 };
+
+  it('puts the + in the middle of the line', () => {
+    expect(addButtonY(gap, null)).toBe(100);
+  });
+
+  it('keeps it in the middle beside a toolbar that does not cover it', () => {
+    expect(addButtonY(gap, { top: 80, bottom: 116, left: 0, right: 200 })).toBe(
+      100,
+    );
+    expect(addButtonY(gap, { top: 0, bottom: 36, left: 0, right: 500 })).toBe(
+      100,
+    );
+  });
+
+  it('puts it right under a toolbar that covers the middle', () => {
+    expect(
+      addButtonY(gap, { top: 80, bottom: 116, left: 200, right: 500 }),
+    ).toBe(136);
+  });
+
+  it('leaves it out when there is no room under the toolbar', () => {
+    expect(
+      addButtonY(gap, { top: 90, bottom: 186, left: 200, right: 500 }),
     ).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { isSafeLink } from './block-link';
 import { BlockMenuItem, BlockSite } from './block-site';
-import { blockStyleClass } from './block-style';
+import { blockStyleClass, isRow } from './block-style';
 import { BlockVideo, toBlockVideo } from './block-video';
 import { Block } from './blocks-state/blocks-state.model';
 
@@ -13,6 +13,10 @@ const ALIGNMENTS = ['wide', 'full'];
 /** A video's aspect ratios other than the 16:9 it has by default */
 const RATIOS = ['4-3', '1-1', '9-16', '21-9'];
 const SIZES = ['s', 'm', 'l', 'xl'];
+/** How a row lays out its blocks other than from the left */
+const JUSTIFICATIONS = ['center', 'right', 'space-between'];
+/** Where a row puts its blocks other than in the middle */
+const VERTICAL_ALIGNMENTS = ['top', 'bottom'];
 
 /**
  * What the canvas shows for a block: the same classes and values the site's Twig templates render
@@ -21,6 +25,8 @@ export interface BlockView {
   id: string;
   name: string;
   classes: string;
+  /** Whether it lays out its blocks side by side, as a group set to a row */
+  isRow: boolean;
   level: number;
   text: string;
   /** The url attribute as the block has it, as a video's address */
@@ -101,6 +107,18 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     classes.push(`bb-ratio-${attrs['ratio']}`);
   }
 
+  if (isRow(block)) {
+    classes.push('bb-row');
+
+    if (JUSTIFICATIONS.includes(attrs['justify'] as string)) {
+      classes.push(`bb-justify-${attrs['justify']}`);
+    }
+
+    if (VERTICAL_ALIGNMENTS.includes(attrs['verticalAlignment'] as string)) {
+      classes.push(`bb-valign-${attrs['verticalAlignment']}`);
+    }
+  }
+
   const styleClass = blockStyleClass(block);
 
   if (styleClass) {
@@ -113,6 +131,7 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     id: block.id,
     name,
     classes: classes.join(' '),
+    isRow: isRow(block),
     level:
       typeof level === 'number' &&
       Number.isInteger(level) &&

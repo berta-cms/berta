@@ -79,6 +79,15 @@ describe('newBlock', () => {
       children: [],
     });
   });
+
+  it('makes a row as an empty group set to a row', () => {
+    expect(newBlock('row')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/group',
+      attrs: { layout: 'row' },
+      children: [],
+    });
+  });
 });
 
 describe('insertableBlocks', () => {
@@ -94,7 +103,8 @@ describe('insertableBlocks', () => {
     expect(names(false)).toEqual(INSERTABLE_BLOCKS.map((block) => block.name));
     expect(names(true)).not.toContain('columns');
     expect(names(true)).not.toContain('group');
-    expect(names(true).length).toBe(INSERTABLE_BLOCKS.length - 2);
+    expect(names(true)).not.toContain('row');
+    expect(names(true).length).toBe(INSERTABLE_BLOCKS.length - 3);
   });
 
   it('finds blocks by their title, then by a keyword, ignoring case and extra spaces', () => {
@@ -112,9 +122,11 @@ describe('insertableBlocks', () => {
       'site-title',
       'columns',
       'heading',
+      'row',
       'menu',
     ]);
     expect(names(false, 'link')).toEqual(['text', 'button', 'menu']);
+    expect(names(false, 'row')).toEqual(['row', 'columns']);
   });
 
   it('finds no blocks for a search that matches none, nor blocks of types the place refuses', () => {
