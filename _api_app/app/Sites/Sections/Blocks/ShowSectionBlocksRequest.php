@@ -15,6 +15,8 @@ class ShowSectionBlocksRequest extends FormRequest
             // The default site's slug is an empty string, which arrives as null.
             'site' => ['nullable', 'string'],
             'section' => ['required', 'string'],
+            // The blocks of one of the section's subsections, rather than of the section
+            'subsection' => ['nullable', 'string'],
         ];
     }
 }

@@ -35,6 +35,12 @@ use App\Sites\Settings\SiteSettingsDataService;
  *   </section>
  *   <section tags_behavior="invisible" published="1" has_direct_content="0">
  *     <name><![CDATA[second section]]></name>
+ *     <subsections>
+ *       <subsection published="1">
+ *         <name><![CDATA[prints]]></name>
+ *         <title><![CDATA[Prints]]></title>
+ *       </subsection>
+ *     </subsections>
  *   </section>
  * </sections>
  * ```
@@ -55,6 +61,31 @@ class SiteSectionsDataService extends Storage
                 'title' => ['type' => 'string'],
                 'seoTitle' => ['type' => 'string'],
                 'seoDescription' => ['type' => 'string'],
+                'subsections' => [
+                    '$comment' => 'The subsections of a section of the blocks template, each a page of its own (SectionSubsectionsDataService)',
+                    'type' => 'object',
+                    'properties' => [
+                        'subsection' => [
+                            'type' => 'array',
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'name' => ['type' => 'string'],
+                                    'title' => ['type' => 'string'],
+                                    'seoTitle' => ['type' => 'string'],
+                                    'seoDescription' => ['type' => 'string'],
+                                    '@attributes' => [
+                                        'type' => 'object',
+                                        'properties' => [
+                                            'published' => ['type' => 'integer', 'enum' => [0, 1]],
+                                        ],
+                                    ],
+                                ],
+                                'required' => ['name'],
+                            ],
+                        ],
+                    ],
+                ],
                 'backgroundVideoEmbed' => ['type' => 'string'],
                 'mediafolder' => ['type' => 'string'],
                 'mediaCacheData' => [
@@ -171,6 +202,10 @@ class SiteSectionsDataService extends Storage
                 $this->SECTIONS = $this->asList($this->SECTIONS['section']);
 
                 foreach ($this->SECTIONS as $order => $section) {
+                    if (isset($section['subsections'])) {
+                        $this->SECTIONS[$order]['subsections'] = ['subsection' => $this->subsectionsOf($section)];
+                    }
+
                     if (isset($section['mediaCacheData']['file'])) {
                         $this->SECTIONS[$order]['mediaCacheData']['file'] = $this->asList($section['mediaCacheData']['file']);
 
@@ -269,7 +304,7 @@ class SiteSectionsDataService extends Storage
         $section['title'] = $section_entries['title'];
         unset($section['positionXY']);
 
-        if (! (new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT))->copyTo($section['name'])) {
+        if (! $this->copyBlocksFiles($section, $name, $section['name'])) {
             (new SectionEntriesDataService($this->SITE, $section['name']))->delete();
 
             return ['error_message' => 'Can\'t copy the blocks of the section! Check permissions and free disk space.'];
@@ -285,7 +320,7 @@ class SiteSectionsDataService extends Storage
             )) {
                 $this->delFolder(realpath($this->MEDIA_ROOT) . '/' . $section['mediafolder']);
                 (new SectionEntriesDataService($this->SITE, $section_entries['name']))->delete();
-                (new SectionBlocksDataService($this->SITE, $section_entries['name'], $this->XML_ROOT))->delete();
+                $this->deleteBlocksFiles($section, $section_entries['name']);
 
                 return ['error_message' => 'Can\'t copy the background files of the section! Check permissions and free disk space.'];
             }
@@ -376,7 +411,7 @@ class SiteSectionsDataService extends Storage
                 }
 
                 // The blocks go first, as they can be moved back when the entries can't be renamed
-                if (! (new SectionBlocksDataService($this->SITE, $old_name, $this->XML_ROOT))->rename($new_name)) {
+                if (! $this->renameBlocksFiles($sections['section'][$order], $old_name, $new_name)) {
                     $ret['value'] = $old_title;
                     $ret['error_message'] = 'Can\'t rename the blocks file of the section! Check permissions.';
 
@@ -387,7 +422,7 @@ class SiteSectionsDataService extends Storage
                 $ret = array_merge($ret, $entries->rename($new_name, $value));
 
                 if (! $ret['success']) {
-                    (new SectionBlocksDataService($this->SITE, $new_name, $this->XML_ROOT))->rename($old_name);
+                    $this->renameBlocksFiles($sections['section'][$order], $new_name, $old_name);
                     $ret['value'] = $old_title;
 
                     return $ret;
@@ -471,7 +506,7 @@ class SiteSectionsDataService extends Storage
 
         if ($section_idx !== false) {
             // The blocks go first, so nothing is deleted when they can't be
-            if (! (new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT, $this->isPreview))->delete()) {
+            if (! $this->deleteBlocksFiles($sections['section'][$section_idx], $name)) {
                 return [
                     'success' => false,
                     'error_message' => 'Unable to delete the blocks file of section "' . $name . '"!',
@@ -720,6 +755,128 @@ class SiteSectionsDataService extends Storage
      ************************************************************/
 
     /**
+     * Replaces a section's subsections and saves them
+     *
+     * @param  list<array<string, mixed>>  $subsections
+     * @return array<string, mixed>|null The section as saved, null when the site has no section of that name
+     */
+    public function saveSubsections(string $name, array $subsections): ?array
+    {
+        $sections['section'] = $this->get();
+        $order = array_search($name, array_column($sections['section'], 'name'), true);
+
+        if ($order === false) {
+            return null;
+        }
+
+        if ($subsections === []) {
+            unset($sections['section'][$order]['subsections']);
+        } else {
+            $sections['section'][$order]['subsections'] = ['subsection' => $subsections];
+        }
+
+        $this->array2xmlFile($sections, $this->XML_FILE, $this->ROOT_ELEMENT);
+        $this->SECTIONS = $sections['section'];
+        SectionUpdated::dispatch($this->SITE, $name);
+
+        return $sections['section'][$order];
+    }
+
+    /**
+     * A section's subsections, in their order
+     *
+     * @param  array<string, mixed>  $section
+     * @return list<array<string, mixed>>
+     */
+    public function subsectionsOf(array $section): array
+    {
+        $subsections = $section['subsections']['subsection'] ?? [];
+
+        if (! is_array($subsections)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $this->asList($subsections),
+            fn ($subsection) => is_array($subsection) && isset($subsection['name']) && $subsection['name'] !== '',
+        ));
+    }
+
+    /**
+     * The blocks files of a section under the given name and of each of its subsections
+     *
+     * @param  array<string, mixed>  $section
+     * @return list<SectionBlocksDataService>
+     */
+    private function blocksFilesOf(array $section, string $name): array
+    {
+        $files = [new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT, $this->isPreview)];
+
+        foreach ($this->subsectionsOf($section) as $subsection) {
+            $files[] = new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT, $this->isPreview, $subsection['name']);
+        }
+
+        return $files;
+    }
+
+    /**
+     * Gives the blocks of a section and its subsections to the section's new name, all or none of them
+     *
+     * @param  array<string, mixed>  $section
+     */
+    private function renameBlocksFiles(array $section, string $oldName, string $newName): bool
+    {
+        $renamed = 0;
+
+        foreach ($this->blocksFilesOf($section, $oldName) as $file) {
+            if (! $file->rename($newName)) {
+                foreach (array_slice($this->blocksFilesOf($section, $newName), 0, $renamed) as $renamedFile) {
+                    $renamedFile->rename($oldName);
+                }
+
+                return false;
+            }
+
+            $renamed++;
+        }
+
+        return true;
+    }
+
+    /**
+     * Copies the blocks of a section and its subsections to a copy of the section, all or none of them
+     *
+     * @param  array<string, mixed>  $section
+     */
+    private function copyBlocksFiles(array $section, string $name, string $copyName): bool
+    {
+        foreach ($this->blocksFilesOf($section, $name) as $file) {
+            if (! $file->copyTo($copyName)) {
+                $this->deleteBlocksFiles($section, $copyName);
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $section
+     * @return bool Whether no blocks file of the section or its subsections is left
+     */
+    private function deleteBlocksFiles(array $section, string $name): bool
+    {
+        $deleted = true;
+
+        foreach ($this->blocksFilesOf($section, $name) as $file) {
+            $deleted = $file->delete() && $deleted;
+        }
+
+        return $deleted;
+    }
+
+    /**
      * A section name for the title that no other section has. $currentName is the renamed section's own name,
      * which it may keep, e.g. when only the title's case changes.
      */
@@ -781,7 +938,8 @@ class SiteSectionsDataService extends Storage
             // Found existing section with same name
             if ($sectionOrder !== false) {
                 $hasContent = (isset($currentSiteSections[$sectionOrder]['@attributes']['entry_count']) && $currentSiteSections[$sectionOrder]['@attributes']['entry_count'] > 0)
-                    || (new SectionBlocksDataService($this->SITE, $themeSiteSection['name'], $this->XML_ROOT))->hasBlocks();
+                    || (new SectionBlocksDataService($this->SITE, $themeSiteSection['name'], $this->XML_ROOT))->hasBlocks()
+                    || $this->subsectionsOf($currentSiteSections[$sectionOrder]) !== [];
 
                 // Skip merge for sections with existing content
                 if ($hasContent) {

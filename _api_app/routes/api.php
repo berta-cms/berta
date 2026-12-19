@@ -12,6 +12,7 @@ use App\Setup\ServerRequirementsController;
 use App\Sites\Sections\Blocks\SectionBlocksController;
 use App\Sites\Sections\Entries\SectionEntriesController;
 use App\Sites\Sections\SiteSectionsController;
+use App\Sites\Sections\Subsections\SectionSubsectionsController;
 use App\Sites\Sections\Tags\SectionTagsController;
 use App\Sites\Settings\SiteSettingsController;
 use App\Sites\SitesController;
@@ -109,6 +110,10 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::patch('entries/positions', [SectionEntriesController::class, 'positions'])->name('section_entries_positions');
     Route::get('blocks', [SectionBlocksController::class, 'show'])->name('section_blocks');
     Route::put('blocks', [SectionBlocksController::class, 'update']);
+    Route::post('subsections', [SectionSubsectionsController::class, 'create'])->name('section_subsections');
+    Route::patch('subsections', [SectionSubsectionsController::class, 'update']);
+    Route::put('subsections', [SectionSubsectionsController::class, 'order']);
+    Route::delete('subsections', [SectionSubsectionsController::class, 'delete']);
     Route::put('entries/galleries', [SectionEntriesController::class, 'galleryOrder'])->name('entry_gallery');
     Route::post('entries/galleries', [SectionEntriesController::class, 'galleryUpload'])->name('entry_gallery_upload');
     Route::patch('entries/galleries', [SectionEntriesController::class, 'galleryCrop']);

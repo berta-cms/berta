@@ -6,14 +6,21 @@ use App\Blocks\BlocksFileDataService;
 
 /**
  * The blocks of a section of the blocks template, kept in `blocks.<section>.json` next to the section's
- * `blog.<section>.xml`. A section without the file has no blocks.
+ * `blog.<section>.xml`, or of one of its subsections, kept in `blocks.<section>~<subsection>.json`. Section and
+ * subsection names never hold a tilde, so no file name can be read as another section's. A section or subsection
+ * without the file has no blocks.
  */
 class SectionBlocksDataService extends BlocksFileDataService
 {
-    public function __construct(string $site = '', string $sectionName = '', ?string $xmlRoot = null, bool $isPreview = false)
-    {
+    public function __construct(
+        string $site = '',
+        private string $sectionName = '',
+        ?string $xmlRoot = null,
+        bool $isPreview = false,
+        private ?string $subsectionName = null,
+    ) {
         parent::__construct($site, $xmlRoot, $isPreview);
-        $this->jsonFile = $this->fileOf($sectionName);
+        $this->jsonFile = $this->fileOf($sectionName, $subsectionName);
     }
 
     /**
@@ -24,13 +31,15 @@ class SectionBlocksDataService extends BlocksFileDataService
      */
     public function rename(string $newSectionName): bool
     {
-        $newFile = $this->fileOf($newSectionName);
+        return $this->moveTo($this->fileOf($newSectionName, $this->subsectionName));
+    }
 
-        if (is_file($this->jsonFile)) {
-            return @rename($this->jsonFile, $newFile);
-        }
-
-        return ! is_file($newFile) || @unlink($newFile);
+    /**
+     * Gives the blocks to the subsection under its new name, as rename() does for a section
+     */
+    public function renameSubsection(string $newSubsectionName): bool
+    {
+        return $this->moveTo($this->fileOf($this->sectionName, $newSubsectionName));
     }
 
     /**
@@ -40,7 +49,7 @@ class SectionBlocksDataService extends BlocksFileDataService
      */
     public function copyTo(string $newSectionName): bool
     {
-        $newFile = $this->fileOf($newSectionName);
+        $newFile = $this->fileOf($newSectionName, $this->subsectionName);
 
         if (is_file($this->jsonFile)) {
             return @copy($this->jsonFile, $newFile);
@@ -65,8 +74,19 @@ class SectionBlocksDataService extends BlocksFileDataService
         return ! is_file($this->jsonFile) || @unlink($this->jsonFile);
     }
 
-    private function fileOf(string $sectionName): string
+    private function moveTo(string $newFile): bool
     {
-        return $this->xmlRoot . '/blocks.' . $sectionName . '.json';
+        if (is_file($this->jsonFile)) {
+            return @rename($this->jsonFile, $newFile);
+        }
+
+        return ! is_file($newFile) || @unlink($newFile);
+    }
+
+    private function fileOf(string $sectionName, ?string $subsectionName): string
+    {
+        $name = $subsectionName === null ? $sectionName : "{$sectionName}~{$subsectionName}";
+
+        return $this->xmlRoot . '/blocks.' . $name . '.json';
     }
 }

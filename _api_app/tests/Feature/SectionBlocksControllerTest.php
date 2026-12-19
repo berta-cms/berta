@@ -400,3 +400,42 @@ it('returns 422 when saving without a section or blocks', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['section', 'blocks']);
 });
+
+function withPrintsSubsection(string $storage): void
+{
+    file_put_contents(
+        $storage . '/sections.xml',
+        '<?xml version="1.0" encoding="utf-8"?><sections><section><name><![CDATA[works]]></name>'
+        . '<subsections><subsection published="1"><name><![CDATA[prints]]></name></subsection></subsections>'
+        . '</section></sections>',
+    );
+}
+
+it('returns and saves the blocks of a subsection apart from those of its section', function () {
+    withPrintsSubsection($this->storage);
+    file_put_contents($this->storage . '/blocks.works.json', json_encode(worksBlocks('Works')));
+    file_put_contents($this->storage . '/blocks.works~prints.json', json_encode(worksBlocks('Prints')));
+    $blocks = [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'New prints', 'level' => 1]]];
+    actingAs(new User);
+
+    getJson(route('section_blocks', ['site' => '', 'section' => 'works', 'subsection' => 'prints']))
+        ->assertOk()
+        ->assertExactJson(worksBlocks('Prints'));
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'subsection' => 'prints', 'blocks' => $blocks])
+        ->assertOk()
+        ->assertExactJson(['version' => 1, 'rev' => 3, 'blocks' => $blocks]);
+
+    expect(json_decode(file_get_contents($this->storage . '/blocks.works~prints.json'), true)['blocks'])->toBe($blocks)
+        ->and(savedBlocks('', 'works'))->toBe(worksBlocks('Works'));
+});
+
+it('returns 404 for the blocks of a name that is not a subsection of the section', function (string $subsection) {
+    withPrintsSubsection($this->storage);
+    file_put_contents($this->storage . '/blocks.works~drawings.json', json_encode(worksBlocks('Not a subsection')));
+    actingAs(new User);
+
+    getJson(route('section_blocks', ['site' => '', 'section' => 'works', 'subsection' => $subsection]))->assertNotFound();
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'subsection' => $subsection, 'blocks' => []])->assertNotFound();
+
+    expect(json_decode(file_get_contents($this->storage . '/blocks.works~drawings.json'), true))->toBe(worksBlocks('Not a subsection'));
+})->with(['drawings', '../../-sites/other/blocks']);
