@@ -84,6 +84,13 @@ import {
 } from './block-view';
 import { BertaCredit, toBertaCredit, toBlockSite } from './block-site';
 import { foldMenus } from './block-menu-fold';
+import {
+  keepPreviewWidth,
+  PREVIEW_WIDTHS,
+  PreviewWidthName,
+  previewWidthPx,
+  readPreviewWidth,
+} from './block-preview-width';
 import { menuLinkToOpen } from './block-menu-link';
 import { InsertableBlockName, newBlock } from './new-block';
 import {
@@ -231,8 +238,95 @@ const HANDLE_OFFSET_FADE = 80;
       @for (styleUrl of canvas.styleUrls; track $index) {
         <link rel="stylesheet" [href]="styleUrl" />
       }
+      <!-- Above the site, so it covers none of it: the site's width in the canvas, as on a computer, a tablet or a
+           phone, in the middle, and undo and redo at the right -->
+      <div class="bb-canvas-bar">
+        <div
+          class="bb-bar-group bb-bar-widths"
+          role="group"
+          aria-label="Site width"
+        >
+          @for (width of previewWidths; track width.name) {
+            <button
+              type="button"
+              [title]="width.title"
+              [attr.aria-label]="width.title"
+              [attr.aria-pressed]="
+                previewWidth() === width.name ? 'true' : 'false'
+              "
+              [class.bb-active]="previewWidth() === width.name"
+              [disabled]="previewWidth() === width.name"
+              (click)="setPreviewWidth(width.name)"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.25"
+                aria-hidden="true"
+              >
+                @switch (width.name) {
+                  @case ('desktop') {
+                    <rect x="1.5" y="2.5" width="13" height="9" rx="1" />
+                    <path d="M5.5 14h5M8 11.5V14" />
+                  }
+                  @case ('tablet') {
+                    <rect x="3" y="1.5" width="10" height="13" rx="1.5" />
+                    <path d="M7 12.5h2" />
+                  }
+                  @case ('mobile') {
+                    <rect x="4.5" y="1.5" width="7" height="13" rx="1.5" />
+                    <path d="M7.25 12.5h1.5" />
+                  }
+                }
+              </svg>
+            </button>
+          }
+        </div>
+        <div
+          class="bb-bar-group bb-bar-history"
+          role="group"
+          aria-label="History"
+        >
+          <button
+            type="button"
+            title="Undo"
+            aria-label="Undo"
+            [disabled]="!canvas.canUndo && !editingId()"
+            (click)="undo()"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M5.5 3 2 6.5 5.5 10M2 6.5h7.5a4 4 0 0 1 0 8H7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            title="Redo"
+            aria-label="Redo"
+            [disabled]="!canvas.canRedo"
+            (click)="redo()"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M10.5 3 14 6.5 10.5 10M14 6.5H6.5a4 4 0 0 0 0 8H9"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
       <div
         class="bb-canvas-scroll"
+        [class.bb-canvas-framed]="siteWidthPx() !== null"
         cdkScrollable
         #scroll
         (mousemove)="onCanvasMouseMove($event)"
@@ -240,7 +334,12 @@ const HANDLE_OFFSET_FADE = 80;
       >
         <!-- The header and the footer are areas every page of the site shows; their blocks are dragged within
              them only. An empty area keeps room for its +, which the site leaves out. -->
-        <div class="bb-site" #site (click)="onSiteClick($event, canvas)">
+        <div
+          class="bb-site"
+          #site
+          [style.width.px]="siteWidthPx()"
+          (click)="onSiteClick($event, canvas)"
+        >
           <header
             class="bb-header bb-area"
             data-bb-doc="header"
@@ -408,40 +507,6 @@ const HANDLE_OFFSET_FADE = 80;
             </button>
           </div>
         }
-      </div>
-      <div class="bb-toolbar bb-history" role="toolbar" aria-label="History">
-        <button
-          type="button"
-          title="Undo"
-          aria-label="Undo"
-          [disabled]="!canvas.canUndo && !editingId()"
-          (click)="undo()"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M5.5 3 2 6.5 5.5 10M2 6.5h7.5a4 4 0 0 1 0 8H7"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-          </svg>
-        </button>
-        <button
-          type="button"
-          title="Redo"
-          aria-label="Redo"
-          [disabled]="!canvas.canRedo"
-          (click)="redo()"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M10.5 3 14 6.5 10.5 10M14 6.5H6.5a4 4 0 0 0 0 8H9"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-          </svg>
-        </button>
       </div>
     }
 
@@ -1197,16 +1262,63 @@ const HANDLE_OFFSET_FADE = 80;
         height: 100%;
       }
 
-      /* The canvas scrolls its site, filling the space the editor gives it, without growing with the site */
+      /* The bar above the site, over the whole width of the canvas: the site's width in the middle, undo and redo
+         at the right */
+      .bb-canvas-bar {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 3;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        box-sizing: border-box;
+        height: 40px;
+        padding: 0 16px;
+        border-bottom: 1px solid #e5e5e5;
+        background-color: #fff;
+        color: #333;
+      }
+
+      .bb-bar-group {
+        display: flex;
+        gap: 2px;
+      }
+
+      .bb-bar-widths {
+        grid-column: 2;
+      }
+
+      .bb-bar-history {
+        grid-column: 3;
+        justify-self: end;
+      }
+
+      /* The canvas scrolls its site under the bar, filling the space the editor gives it, without growing with the
+         site */
       .bb-canvas-scroll {
         position: absolute;
-        inset: 0;
+        inset: 40px 0 0;
         overflow: auto;
       }
 
       /* The site fills the window; in the editor it fills the canvas */
       .bb-site {
         min-height: 100%;
+      }
+
+      /* At the width of a tablet or a phone the site is in the middle of a grey canvas */
+      .bb-canvas-framed {
+        padding-block: 16px;
+        background-color: #e9e9e9;
+      }
+
+      .bb-canvas-framed .bb-site {
+        margin-inline: auto;
+        box-shadow:
+          0 0 0 1px rgb(0 0 0 / 6%),
+          0 2px 16px rgb(0 0 0 / 8%);
       }
 
       /* The section's + is right under its last block */
@@ -1318,7 +1430,8 @@ const HANDLE_OFFSET_FADE = 80;
         white-space: nowrap;
       }
 
-      .bb-toolbar button {
+      .bb-toolbar button,
+      .bb-canvas-bar button {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1399,20 +1512,15 @@ const HANDLE_OFFSET_FADE = 80;
         cursor: pointer;
       }
 
-      /* Over the canvas's top right corner, not scrolling with the site */
-      .bb-history {
-        top: 8px;
-        right: 16px;
-        z-index: 3;
-      }
-
-      .bb-toolbar button:disabled {
+      .bb-toolbar button:disabled,
+      .bb-canvas-bar button:disabled {
         opacity: 0.35;
         cursor: default;
       }
 
-      .bb-toolbar button:hover:not(:disabled),
-      .bb-toolbar button[aria-expanded='true'] {
+      .bb-toolbar button:hover:not(:disabled, .bb-active),
+      .bb-toolbar button[aria-expanded='true'],
+      .bb-canvas-bar button:hover:not(:disabled, .bb-active) {
         background-color: #e6e6e6;
       }
 
@@ -1420,7 +1528,10 @@ const HANDLE_OFFSET_FADE = 80;
         cursor: grab;
       }
 
-      .bb-toolbar button.bb-active {
+      /* A chosen button that can't be pressed again, as the site's width, stays dark */
+      .bb-toolbar button.bb-active,
+      .bb-canvas-bar button.bb-active {
+        opacity: 1;
         background-color: #333;
         color: #fff;
       }
@@ -1725,6 +1836,10 @@ export class BlockCanvasComponent implements OnInit {
     equal: isSameSelection,
   });
   readonly dragging = signal(false);
+  readonly previewWidths = PREVIEW_WIDTHS;
+  /** The width the site is shown at */
+  readonly previewWidth = signal<PreviewWidthName>(readPreviewWidth());
+  readonly siteWidthPx = computed(() => previewWidthPx(this.previewWidth()));
   /** The folded menu whose links are open as a panel under its button */
   readonly openMenu = signal<BlockKey | null>(null, { equal: isSameBlock });
   readonly editingId = signal<string | null>(null);
@@ -2262,6 +2377,11 @@ export class BlockCanvasComponent implements OnInit {
         top: event.clientY,
       });
     }
+  }
+
+  setPreviewWidth(name: PreviewWidthName) {
+    this.previewWidth.set(name);
+    keepPreviewWidth(name);
   }
 
   isMenuOpen(doc: DocName, id: string): boolean {
