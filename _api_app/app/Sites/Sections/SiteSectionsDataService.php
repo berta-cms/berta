@@ -203,7 +203,7 @@ class SiteSectionsDataService extends Storage
 
                 foreach ($this->SECTIONS as $order => $section) {
                     if (isset($section['subsections'])) {
-                        $this->SECTIONS[$order]['subsections'] = ['subsection' => $this->subsectionsOf($section)];
+                        $this->SECTIONS[$order]['subsections'] = ['subsection' => self::subsectionsOf($section)];
                     }
 
                     if (isset($section['mediaCacheData']['file'])) {
@@ -788,7 +788,7 @@ class SiteSectionsDataService extends Storage
      * @param  array<string, mixed>  $section
      * @return list<array<string, mixed>>
      */
-    public function subsectionsOf(array $section): array
+    public static function subsectionsOf(array $section): array
     {
         $subsections = $section['subsections']['subsection'] ?? [];
 
@@ -797,7 +797,7 @@ class SiteSectionsDataService extends Storage
         }
 
         return array_values(array_filter(
-            $this->asList($subsections),
+            Helpers::asList($subsections),
             fn ($subsection) => is_array($subsection) && isset($subsection['name']) && $subsection['name'] !== '',
         ));
     }
@@ -812,7 +812,7 @@ class SiteSectionsDataService extends Storage
     {
         $files = [new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT, $this->isPreview)];
 
-        foreach ($this->subsectionsOf($section) as $subsection) {
+        foreach (self::subsectionsOf($section) as $subsection) {
             $files[] = new SectionBlocksDataService($this->SITE, $name, $this->XML_ROOT, $this->isPreview, $subsection['name']);
         }
 
@@ -939,7 +939,7 @@ class SiteSectionsDataService extends Storage
             if ($sectionOrder !== false) {
                 $hasContent = (isset($currentSiteSections[$sectionOrder]['@attributes']['entry_count']) && $currentSiteSections[$sectionOrder]['@attributes']['entry_count'] > 0)
                     || (new SectionBlocksDataService($this->SITE, $themeSiteSection['name'], $this->XML_ROOT))->hasBlocks()
-                    || $this->subsectionsOf($currentSiteSections[$sectionOrder]) !== [];
+                    || self::subsectionsOf($currentSiteSections[$sectionOrder]) !== [];
 
                 // Skip merge for sections with existing content
                 if ($hasContent) {

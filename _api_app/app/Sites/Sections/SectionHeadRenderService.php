@@ -19,6 +19,47 @@ class SectionHeadRenderService
         $this->version = $options['version'];
     }
 
+    /**
+     * The subsection of the blocks template's section the page is of, named by the tag of its address
+     *
+     * @param  array<string, mixed>|null  $currentSection
+     * @return array<string, mixed>|null
+     */
+    private function getSubsection(?array $currentSection, $tagSlug): ?array
+    {
+        if (empty($currentSection) || empty($tagSlug)) {
+            return null;
+        }
+
+        foreach (SiteSectionsDataService::subsectionsOf($currentSection) as $subsection) {
+            if ($subsection['name'] === $tagSlug) {
+                return $subsection;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The page title of a subsection: its SEO title, or the site's page title, the section's title and its own
+     *
+     * @param  array<string, mixed>  $siteSettings
+     * @param  array<string, mixed>  $currentSection
+     * @param  array<string, mixed>  $subsection
+     */
+    private function getSubsectionTitle(array $siteSettings, array $currentSection, array $subsection): string
+    {
+        if (! empty($subsection['seoTitle'])) {
+            return $subsection['seoTitle'];
+        }
+
+        return implode($this::$TITLE_SEPARATOR, array_filter([
+            $siteSettings['texts']['pageTitle'] ?? '',
+            $currentSection['title'] ?? '',
+            $subsection['title'] ?? '',
+        ]));
+    }
+
     private function getTitle($siteSettings, $currentSection, $sectionTags, $tagSlug)
     {
         $titleParts = [];
@@ -379,12 +420,27 @@ class SectionHeadRenderService
         $isResponsive = $isResponsiveTemplate || (isset($currentSectionType) && $currentSectionType == 'portfolio' && $templateName == 'messy');
         $isAutoResponsive = ! $isResponsive && isset($siteTemplateSettings['pageLayout']['autoResponsive']) && $siteTemplateSettings['pageLayout']['autoResponsive'] == 'yes';
 
-        $data['title'] = $this->getTitle($siteSettings, $currentSection, $sectionTags, $tagSlug);
-        $data['description'] = ! empty($currentSection['seoDescription']) ? $currentSection['seoDescription'] : $siteSettings['texts']['metaDescription'];
+        // A section of the blocks template has subsections in place of tags
+        $currentSubsection = $templateName == 'blocks' ? $this->getSubsection($currentSection, $tagSlug) : null;
+
+        if ($currentSubsection) {
+            $data['title'] = $this->getSubsectionTitle($siteSettings, $currentSection, $currentSubsection);
+            $data['description'] = match (true) {
+                ! empty($currentSubsection['seoDescription']) => $currentSubsection['seoDescription'],
+                ! empty($currentSection['seoDescription']) => $currentSection['seoDescription'],
+                default => $siteSettings['texts']['metaDescription'],
+            };
+        } else {
+            $data['title'] = $this->getTitle($siteSettings, $currentSection, $sectionTags, $tagSlug);
+            $data['description'] = ! empty($currentSection['seoDescription']) ? $currentSection['seoDescription'] : $siteSettings['texts']['metaDescription'];
+        }
+
         $data['author'] = $siteSettings['texts']['ownerName'];
         $data['baseUrl'] = request()->getSchemeAndHttpHost();
         $data['requestUrl'] = request()->getSchemeAndHttpHost() . request()->getBaseUrl() . request()->getPathInfo();
-        $data['noindex'] = ! isset($currentSection['@attributes']['published']) || $currentSection['@attributes']['published'] == '0' || $user->noindex;
+        $data['noindex'] = ! isset($currentSection['@attributes']['published']) || $currentSection['@attributes']['published'] == '0'
+            || ($currentSubsection['@attributes']['published'] ?? '1') == '0'
+            || $user->noindex;
         $data['favicons'] = $this->getFavicons($siteSettings, $storageService);
         $data['styles'] = $this->getStyles($siteSlug, $siteSettings, $currentSection, $siteTemplateSettings, $siteTemplatesConfig, $templateName, $currentSectionType, $isShopAvailable, $isResponsive, $isAutoResponsive, $isPreviewMode, $isEditMode);
         $data['scripts'] = $this->getScripts($siteSlug, $siteSettings, $currentSection, $templateName, $isShopAvailable, $isEditMode, $user);

@@ -26,7 +26,7 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   </figure>
 {% endif %}
 `,
-  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. #}
+  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. The current section's subsections are a second row under the links, and in the panel they are under their section's link. #}
 {% if site.menu and not site.menuHidden %}
   <nav class="{{ classes }}" aria-label="Menu">
     <button class="bb-menu-button" type="button" aria-expanded="false" aria-controls="bb-menu-{{ block.id }}" aria-label="Menu">
@@ -34,9 +34,23 @@ export const TWIG_TEMPLATES: Record<string, string> = {
     </button>
     <ul class="bb-menu-list" id="bb-menu-{{ block.id }}">
       {% for item in site.menu %}
-        <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+        <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="{{ site.currentSubsection ? 'true' : 'page' }}"{% endif %}>{{ item.title }}</a>
+          {%- if item.current and site.submenu %}
+            <ul class="bb-submenu-in-panel">
+              {% for subitem in site.submenu %}
+                <li><a href="{{ subitem.href }}"{% if subitem.current %} aria-current="page"{% endif %}>{{ subitem.title }}</a></li>
+              {% endfor %}
+            </ul>
+          {%- endif %}</li>
       {% endfor %}
     </ul>
+    {% if site.submenu %}
+      <ul class="bb-submenu">
+        {% for subitem in site.submenu %}
+          <li><a href="{{ subitem.href }}"{% if subitem.current %} aria-current="page"{% endif %}>{{ subitem.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
   </nav>
 {% endif %}
 `,

@@ -33,14 +33,20 @@ afterEach(function () {
 });
 
 /**
+ * A page of the site's "works" or "about" section, or of a subsection of "works": "prints", or the unpublished "drafts"
+ *
  * @param  array<string, mixed>  $siteTexts  The site's texts, as its heading
  * @param  array<string, mixed>  $settings  The site's general settings. The site is on a paid plan (givePlanFeatures), so
  *                                          the Berta credit is hidden unless a test shows it.
+ * @param  array<string, mixed>  $prints  The fields of the "prints" subsection besides its name and title
  */
-function renderBlocksSection(string $sectionSlug, array $siteTexts = [], array $settings = ['hideBertaCopyright' => 'yes']): string
+function renderBlocksSection(string $sectionSlug, array $siteTexts = [], array $settings = ['hideBertaCopyright' => 'yes'], ?string $subsection = null, array $prints = []): string
 {
     $sections = [
-        ['name' => 'works', 'title' => 'Works', '@attributes' => ['type' => 'default', 'published' => '1']],
+        ['name' => 'works', 'title' => 'Works', '@attributes' => ['type' => 'default', 'published' => '1'], 'subsections' => ['subsection' => [
+            ['name' => 'prints', 'title' => 'Prints', '@attributes' => ['published' => '1'], ...$prints],
+            ['name' => 'drafts', 'title' => 'Drafts', '@attributes' => ['published' => '0']],
+        ]]],
         ['name' => 'about', 'title' => 'About', '@attributes' => ['type' => 'default', 'published' => '1']],
     ];
     $siteSettings = (new SiteSettingsDataService)->getState();
@@ -53,7 +59,7 @@ function renderBlocksSection(string $sectionSlug, array $siteTexts = [], array $
         '',
         $sections,
         $sectionSlug,
-        null,
+        $subsection,
         [],
         [],
         $siteSettings,
@@ -203,3 +209,51 @@ it('hides the Berta credit only on a paid plan that hides it', function (string 
     'paid plan, shown' => ['2', 'no', true],
     'free plan, hidden' => ['1', 'yes', true],
 ]);
+
+it('renders a subsection\'s own blocks, its section and itself marked in the menu', function () {
+    writeBlockArea($this->bertaRoot, 'header', [['id' => 'm', 'type' => 'core/menu']]);
+    file_put_contents($this->bertaRoot . '/storage/blocks.works.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'All works']]],
+    ]));
+    file_put_contents($this->bertaRoot . '/storage/blocks.works~prints.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Prints for sale']]],
+    ]));
+
+    $html = renderBlocksSection('works', subsection: 'prints');
+
+    expect($html)->toContain('<body class="xContent-works xSubsection-prints xSectionType-default">')
+        ->toContain('Prints for sale')
+        ->not->toContain('All works')
+        ->toContain('<a href="/" aria-current="true">Works</a>')
+        ->toContain('<a href="/works/prints/" aria-current="page">Prints</a>')
+        ->not->toContain('Drafts');
+});
+
+it('renders the section\'s own page for a tag that is not one of its subsections', function () {
+    file_put_contents($this->bertaRoot . '/storage/blocks.works.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'All works']]],
+    ]));
+    file_put_contents($this->bertaRoot . '/storage/blocks.about~prints.json', json_encode([
+        'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'Not a subsection']]],
+    ]));
+
+    $html = renderBlocksSection('about', subsection: 'prints');
+
+    expect($html)->toContain('<body class="xContent-about xSectionType-default">')
+        ->not->toContain('Not a subsection');
+});
+
+it('titles a subsection\'s page with the site\'s page title, the section\'s and its own, or with its SEO title', function (array $prints, string $title, string $description) {
+    $html = renderBlocksSection('works', subsection: 'prints', prints: $prints);
+
+    expect($html)->toContain("<title>{$title}</title>")
+        ->toContain("<meta name=\"description\" content=\"{$description}\"");
+})->with([
+    'without SEO fields' => [[], 'berta / Works / Prints', 'Personal portfolio built with Berta'],
+    'with SEO fields' => [['seoTitle' => 'Prints for sale', 'seoDescription' => 'Signed prints'], 'Prints for sale', 'Signed prints'],
+]);
+
+it('keeps search engines away from an unpublished subsection', function () {
+    expect(renderBlocksSection('works', subsection: 'drafts'))->toContain('noindex')
+        ->and(renderBlocksSection('works', subsection: 'prints'))->not->toContain('noindex');
+});

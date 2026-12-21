@@ -9,9 +9,9 @@ use App\Blocks\BlockSite;
 use App\Sites\Sections\Blocks\SectionBlocksDataService;
 
 /**
- * Renders a section of the blocks template: the site's header, the section's blocks and the site's footer, inside the
- * same page head and footer as the other templates. Takes the same arguments as the other templates' render
- * services, so the engine can call any of them.
+ * Renders a page of the blocks template, a section or one of its subsections: the site's header, the page's blocks
+ * and the site's footer, inside the same page head and footer as the other templates. Takes the same arguments as the
+ * other templates' render services, so the engine can call any of them; the tag is the subsection.
  */
 class BlocksTemplateRenderService
 {
@@ -40,6 +40,7 @@ class BlocksTemplateRenderService
         $isEditMode
     ) {
         $currentSection = $this->getCurrentSection($sections, $sectionSlug);
+        $currentSubsection = $this->getCurrentSubsection($currentSection, $tagSlug);
 
         $data = [
             'sectionHead' => $this->sectionHeadRS->render(
@@ -60,11 +61,12 @@ class BlocksTemplateRenderService
             'googleTagManagerNoscript' => view('Sites/Sections/googleTagManagerNoscript', [
                 'googleTagManagerContainerId' => $siteSettings['settings']['googleTagManagerContainerId'],
             ]),
-            'bodyClasses' => $this->getBodyClasses($currentSection),
+            'bodyClasses' => $this->getBodyClasses($currentSection, $currentSubsection),
             ...$this->getBlocks(
                 (string) $siteSlug,
                 $currentSection,
-                BlockSite::of($storageService, (string) $siteSlug, $siteSettings, $sections, $currentSection['name'] ?? null, (bool) $isPreviewMode),
+                $currentSubsection,
+                BlockSite::of($storageService, (string) $siteSlug, $siteSettings, $sections, $currentSection['name'] ?? null, (bool) $isPreviewMode, $currentSubsection),
                 $isPreviewMode,
             ),
             'bertaCopyright' => BertaCopyright::render($siteSettings, $user),
@@ -90,33 +92,50 @@ class BlocksTemplateRenderService
     }
 
     /**
+     * The name of the section's subsection the page is of. The engine shows only the published ones to visitors.
+     *
      * @param  array<string, mixed>|null  $currentSection
      */
-    private function getBodyClasses(?array $currentSection): string
+    private function getCurrentSubsection(?array $currentSection, mixed $tagSlug): ?string
+    {
+        if (! $currentSection || ! is_string($tagSlug) || $tagSlug === '') {
+            return null;
+        }
+
+        $subsections = SiteSectionsDataService::subsectionsOf($currentSection);
+
+        return in_array($tagSlug, array_column($subsections, 'name'), true) ? $tagSlug : null;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $currentSection
+     */
+    private function getBodyClasses(?array $currentSection, ?string $currentSubsection): string
     {
         if (! $currentSection) {
             return 'xSectionType-default';
         }
 
         $type = $currentSection['@attributes']['type'] ?? 'default';
+        $subsectionClass = $currentSubsection !== null ? " xSubsection-{$currentSubsection}" : '';
 
-        return "xContent-{$currentSection['name']} xSectionType-{$type}";
+        return "xContent-{$currentSection['name']}{$subsectionClass} xSectionType-{$type}";
     }
 
     /**
-     * The blocks of the page as HTML: the site's header and footer, which every page shows, and the section's own
-     * blocks, with one style sheet of their design options. Only a section of the site is read, so the address can't
-     * point at another file.
+     * The blocks of the page as HTML: the site's header and footer, which every page shows, and the blocks of the
+     * section or subsection, with one style sheet of their design options. Only a section or subsection of the site
+     * is read, so the address can't point at another file.
      *
      * @param  array<string, mixed>|null  $currentSection
      * @return array{header: string, blocks: string, footer: string, blockStyles: string}
      */
-    private function getBlocks(string $siteSlug, ?array $currentSection, BlockSite $site, bool $isPreviewMode): array
+    private function getBlocks(string $siteSlug, ?array $currentSection, ?string $currentSubsection, BlockSite $site, bool $isPreviewMode): array
     {
         $header = (new BlockAreaDataService($siteSlug, BlockArea::Header, null, $isPreviewMode))->get()['blocks'];
         $footer = (new BlockAreaDataService($siteSlug, BlockArea::Footer, null, $isPreviewMode))->get()['blocks'];
         $blocks = $currentSection
-            ? (new SectionBlocksDataService($siteSlug, $currentSection['name'], null, $isPreviewMode))->get()['blocks']
+            ? (new SectionBlocksDataService($siteSlug, $currentSection['name'], null, $isPreviewMode, $currentSubsection))->get()['blocks']
             : [];
 
         return [

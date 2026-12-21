@@ -314,7 +314,7 @@ it('gives a block with design options the class its style rule names', function 
 /**
  * The cases the editor's tests check too (block-menu.spec.ts), so the canvas shows the same menu as the site
  *
- * @return list<array{name: string, site: string, current: string, preview: bool, navigation?: array<string, string>, sections: list<array<string, mixed>>, menu: list<array<string, mixed>>, titleHidden?: bool, menuHidden?: bool}>
+ * @return list<array{name: string, site: string, current: string, subsection?: string, preview: bool, navigation?: array<string, string>, sections: list<array<string, mixed>>, menu: list<array<string, mixed>>, submenu?: list<array<string, mixed>>, titleHidden?: bool, menuHidden?: bool}>
  */
 function blockMenuFixtures(): array
 {
@@ -328,9 +328,10 @@ dataset('block menu fixtures', function () {
 });
 
 it('links a menu to the sections the editor shows it with, as the navigation settings say', function (array $case) {
-    $site = BlockSite::of(new Storage($case['site']), $case['site'], ['navigation' => $case['navigation'] ?? []], $case['sections'], $case['current'], $case['preview']);
+    $site = BlockSite::of(new Storage($case['site']), $case['site'], ['navigation' => $case['navigation'] ?? []], $case['sections'], $case['current'], $case['preview'], $case['subsection'] ?? null);
 
     expect($site->menu)->toBe($case['menu'])
+        ->and($site->submenu)->toBe($case['submenu'] ?? [])
         ->and($site->titleHidden)->toBe($case['titleHidden'] ?? false)
         ->and($site->menuHidden)->toBe($case['menuHidden'] ?? false);
 })->with('block menu fixtures');
@@ -380,6 +381,32 @@ it('renders a menu with a button that opens its links, folding them when they do
     'never' => [['fold' => 'never'], 'bb bb-menu bb-menu-fold-never'],
     'a fold a blocks file changed by hand' => [['fold' => 'sometimes'], 'bb bb-menu bb-menu-auto'],
 ]);
+
+it('renders the current section\'s subsections as a row under the menu, and under the section\'s link in its panel', function () {
+    $sections = [
+        ['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1'], 'subsections' => ['subsection' => [
+            ['name' => 'paintings', 'title' => 'Paintings', '@attributes' => ['published' => '1']],
+            ['name' => 'prints', 'title' => 'Prints & more', '@attributes' => ['published' => '1']],
+        ]]],
+        ['name' => 'about', 'title' => 'About', '@attributes' => ['published' => '1']],
+    ];
+    $site = BlockSite::of(new Storage, '', [], $sections, 'works', false, 'prints');
+
+    $html = preg_replace('/>\s+</', '><', renderBlocks([['id' => 'm', 'type' => 'core/menu']], site: $site));
+    $submenu = '<li><a href="/works/paintings/">Paintings</a></li><li><a href="/works/prints/" aria-current="page">Prints &amp; more</a></li>';
+
+    expect($html)->toContain(
+        '<ul class="bb-menu-list" id="bb-menu-m"><li><a href="/" aria-current="true">Works</a>'
+        . "<ul class=\"bb-submenu-in-panel\">{$submenu}</ul></li><li><a href=\"/about/\">About</a></li></ul>"
+        . "<ul class=\"bb-submenu\">{$submenu}</ul></nav>"
+    );
+});
+
+it('renders no submenu for a section without subsections', function () {
+    $site = BlockSite::of(new Storage, '', [], [['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1']]], 'works', false);
+
+    expect(renderBlocks([['id' => 'm', 'type' => 'core/menu']], site: $site))->not->toContain('submenu');
+});
 
 it('renders nothing for the site title and menu on a page the navigation settings hide them on', function () {
     $sections = [['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1']]];

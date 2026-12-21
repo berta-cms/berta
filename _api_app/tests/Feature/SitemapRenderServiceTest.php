@@ -44,3 +44,30 @@ it('lists the pages of a multisite site under the site', function () {
         'http://shop.test/second/blog/events/',
     ]);
 });
+
+it('lists the pages of the blocks template\'s sections and their published subsections, in place of tags', function () {
+    $sections = [
+        ['name' => 'home', 'title' => 'Home', '@attributes' => ['published' => '1'], 'subsections' => ['subsection' => [
+            ['name' => 'news', 'title' => 'News', '@attributes' => ['published' => '1']],
+        ]]],
+        ['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1'], 'subsections' => ['subsection' => [
+            ['name' => 'prints', 'title' => 'Prints', '@attributes' => ['published' => '1']],
+            ['name' => 'drafts', 'title' => 'Drafts', '@attributes' => ['published' => '0']],
+            ['name' => 'untitled', 'title' => '', '@attributes' => ['published' => '1']],
+        ]]],
+        ['name' => 'draft', 'title' => 'Draft', '@attributes' => ['published' => '0'], 'subsections' => ['subsection' => [
+            ['name' => 'hidden', 'title' => 'Hidden', '@attributes' => ['published' => '1']],
+        ]]],
+    ];
+    $tags = ['section' => [['@attributes' => ['name' => 'works'], 'tag' => [['@attributes' => ['name' => 'old-tag']]]]]];
+
+    $xml = (string) (new SitemapRenderService)->render(Request::create('http://site.test/sitemap.xml'), '', $sections, $tags, true);
+    preg_match_all('#<loc>(.*?)</loc>#', $xml, $matches);
+
+    expect($matches[1])->toBe([
+        'http://site.test/',
+        'http://site.test/home/news/',
+        'http://site.test/works/',
+        'http://site.test/works/prints/',
+    ]);
+});

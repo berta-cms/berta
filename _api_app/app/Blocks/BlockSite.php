@@ -4,13 +4,14 @@ namespace App\Blocks;
 
 use App\Shared\Helpers;
 use App\Shared\Storage;
+use App\Sites\Sections\SiteSectionsDataService;
 
 /**
  * What blocks show of their site: the files of its blocks, its title, the address of its front page and the
  * sections of its menu. The site title and menu blocks show the site's own settings and sections, so they change
  * where those are changed, and the other templates show the same. The site's navigation settings apply as in the
  * other templates: they can leave the first section out of the menu, and hide the menu or the site title on the
- * first section's page.
+ * first section's page. A section's subsections are its submenu, shown on the section's pages.
  */
 final readonly class BlockSite
 {
@@ -18,6 +19,8 @@ final readonly class BlockSite
      * @param  list<array{title: string, href: string, section: string|null, target: string|null, current: bool}>  $menu
      * @param  bool  $titleHidden  Whether the navigation settings hide the site title on this page
      * @param  bool  $menuHidden  Whether the navigation settings hide the menu on this page
+     * @param  list<array{title: string, href: string, subsection: string, current: bool}>  $submenu  The current section's subsections, when the menu links to it
+     * @param  string|null  $currentSubsection  The subsection the page is of
      */
     public function __construct(
         public Storage $storage,
@@ -26,6 +29,8 @@ final readonly class BlockSite
         public array $menu = [],
         public bool $titleHidden = false,
         public bool $menuHidden = false,
+        public array $submenu = [],
+        public ?string $currentSubsection = null,
     ) {}
 
     /**
@@ -41,19 +46,56 @@ final readonly class BlockSite
         array $sections,
         ?string $currentSection,
         bool $isPreviewMode,
+        ?string $currentSubsection = null,
     ): self {
         $title = $siteSettings['siteTexts']['siteHeading'] ?? '';
         $navigation = is_array($siteSettings['navigation'] ?? null) ? $siteSettings['navigation'] : [];
         $isFirstSectionPage = $currentSection !== null && self::firstSection($sections) === $currentSection;
+        $menu = self::menu($siteSlug, $sections, $currentSection, $isPreviewMode, ($navigation['landingSectionVisible'] ?? 'yes') !== 'no');
+        $isCurrentSectionInMenu = $currentSection !== null && in_array($currentSection, array_column($menu, 'section'), true);
 
         return new self(
             $storage,
             is_string($title) ? trim($title) : '',
             Helpers::sitePath($siteSlug !== '' ? [$siteSlug] : [], $isPreviewMode),
-            self::menu($siteSlug, $sections, $currentSection, $isPreviewMode, ($navigation['landingSectionVisible'] ?? 'yes') !== 'no'),
+            $menu,
             $isFirstSectionPage && ($navigation['landingSectionPageHeadingVisible'] ?? 'yes') === 'no',
             $isFirstSectionPage && ($navigation['landingSectionMenuVisible'] ?? 'yes') === 'no',
+            $isCurrentSectionInMenu ? self::submenu($siteSlug, $sections, $currentSection, $currentSubsection, $isPreviewMode) : [],
+            $currentSubsection,
         );
+    }
+
+    /**
+     * The subsections a section's submenu links to: the published ones with a title. Their pages are under the
+     * section's own address, also for the site's first section, whose own page is the front page.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @return list<array{title: string, href: string, subsection: string, current: bool}>
+     */
+    public static function submenu(string $siteSlug, array $sections, string $sectionName, ?string $currentSubsection, bool $isPreviewMode = false): array
+    {
+        $section = current(array_filter($sections, fn ($section) => ($section['name'] ?? null) === $sectionName)) ?: [];
+        $sitePath = $siteSlug !== '' ? [$siteSlug] : [];
+        $submenu = [];
+
+        foreach (SiteSectionsDataService::subsectionsOf($section) as $subsection) {
+            $name = (string) $subsection['name'];
+            $title = trim((string) ($subsection['title'] ?? ''));
+
+            if ($title === '' || ($subsection['@attributes']['published'] ?? '1') !== '1') {
+                continue;
+            }
+
+            $submenu[] = [
+                'title' => $title,
+                'href' => Helpers::sitePath([...$sitePath, $sectionName, $name], $isPreviewMode),
+                'subsection' => $name,
+                'current' => $name === $currentSubsection,
+            ];
+        }
+
+        return $submenu;
     }
 
     /**

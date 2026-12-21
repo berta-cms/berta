@@ -38,7 +38,7 @@ class SectionSubsectionsDataService
     {
         $section = $this->sections->get($this->sectionName);
 
-        return $section === null ? [] : $this->sections->subsectionsOf($section);
+        return $section === null ? [] : SiteSectionsDataService::subsectionsOf($section);
     }
 
     /**

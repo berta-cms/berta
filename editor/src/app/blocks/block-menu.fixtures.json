@@ -375,6 +375,217 @@
           "current": true
         }
       ]
+    },
+    {
+      "name": "the current section's published subsections with a title are its submenu, under the section's address also for the front page, the current one marked",
+      "site": "",
+      "current": "works",
+      "subsection": "prints",
+      "preview": false,
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          },
+          "subsections": {
+            "subsection": [
+              {
+                "name": "paintings",
+                "title": "Paintings",
+                "@attributes": {
+                  "published": "1"
+                }
+              },
+              {
+                "name": "prints",
+                "title": "Prints",
+                "@attributes": {
+                  "published": "1"
+                }
+              },
+              {
+                "name": "drafts",
+                "title": "Drafts",
+                "@attributes": {
+                  "published": "0"
+                }
+              },
+              {
+                "name": "untitled",
+                "title": "",
+                "@attributes": {
+                  "published": "1"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          },
+          "subsections": {
+            "subsection": [
+              {
+                "name": "team",
+                "title": "Team",
+                "@attributes": {
+                  "published": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/",
+          "section": "works",
+          "target": null,
+          "current": true
+        },
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": false
+        }
+      ],
+      "submenu": [
+        {
+          "title": "Paintings",
+          "href": "/works/paintings/",
+          "subsection": "paintings",
+          "current": false
+        },
+        {
+          "title": "Prints",
+          "href": "/works/prints/",
+          "subsection": "prints",
+          "current": true
+        }
+      ]
+    },
+    {
+      "name": "a subsite's subsections, in preview, on the section's own page",
+      "site": "portfolio",
+      "current": "about",
+      "preview": true,
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          },
+          "subsections": {
+            "subsection": [
+              {
+                "name": "prints",
+                "title": "Prints",
+                "@attributes": {
+                  "published": "1"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          },
+          "subsections": {
+            "subsection": [
+              {
+                "name": "team",
+                "title": "Team",
+                "@attributes": {
+                  "published": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "Works",
+          "href": "/portfolio/?preview=1",
+          "section": "works",
+          "target": null,
+          "current": false
+        },
+        {
+          "title": "About",
+          "href": "/portfolio/about/?preview=1",
+          "section": "about",
+          "target": null,
+          "current": true
+        }
+      ],
+      "submenu": [
+        {
+          "title": "Team",
+          "href": "/portfolio/about/team/?preview=1",
+          "subsection": "team",
+          "current": false
+        }
+      ]
+    },
+    {
+      "name": "a section the navigation settings leave out of the menu has no submenu",
+      "site": "",
+      "current": "works",
+      "subsection": "prints",
+      "preview": false,
+      "navigation": {
+        "landingSectionVisible": "no"
+      },
+      "sections": [
+        {
+          "name": "works",
+          "title": "Works",
+          "@attributes": {
+            "published": "1"
+          },
+          "subsections": {
+            "subsection": [
+              {
+                "name": "prints",
+                "title": "Prints",
+                "@attributes": {
+                  "published": "1"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "about",
+          "title": "About",
+          "@attributes": {
+            "published": "1"
+          }
+        }
+      ],
+      "menu": [
+        {
+          "title": "About",
+          "href": "/about/",
+          "section": "about",
+          "target": null,
+          "current": false
+        }
+      ],
+      "submenu": []
     }
   ]
 }

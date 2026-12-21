@@ -126,7 +126,8 @@ class BertaTemplate extends BertaBase
                 $request,
                 $siteSlug,
                 $siteSections,
-                $tags
+                $tags,
+                $this->templateName == 'blocks'
             );
 
             return;

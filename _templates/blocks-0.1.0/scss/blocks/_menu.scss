@@ -1,5 +1,6 @@
 // A menu is a row of links in the colour of its text, wrapping onto more rows when it doesn't fit. The current
-// section's link and a link under the pointer are underlined.
+// section's subsections are a second row of links under it. The links of the current section and subsection, and a
+// link under the pointer, are underlined.
 .bb-menu {
   // The open panel is placed from the menu
   position: relative;
@@ -11,18 +12,28 @@
   }
 
   a:hover,
-  a[aria-current='page'] {
+  a[aria-current] {
     text-decoration: underline;
   }
 }
 
-.bb-menu-list {
+.bb-menu-list,
+.bb-submenu {
   display: flex;
   flex-wrap: wrap;
   gap: var(--bb-space-s) var(--bb-space-m);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.bb-submenu {
+  margin-top: var(--bb-space-s);
+}
+
+// The panel of a folded menu shows the subsections under their section's link instead
+.bb-submenu-in-panel {
+  display: none;
 }
 
 // The button shows only once blocks.js has folded the menu, so without the script the menu keeps all its links
@@ -111,7 +122,8 @@
     display: flex;
   }
 
-  .bb-menu-list {
+  .bb-menu-list,
+  .bb-submenu {
     display: none;
   }
 
@@ -127,5 +139,14 @@
     padding: var(--bb-space-m) var(--bb-side-padding);
     background-color: var(--bb-color-background);
     box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 12%);
+  }
+
+  &.bb-menu-open .bb-submenu-in-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bb-space-s);
+    margin: var(--bb-space-s) 0 0;
+    padding: 0 0 0 var(--bb-space-m);
+    list-style: none;
   }
 }
