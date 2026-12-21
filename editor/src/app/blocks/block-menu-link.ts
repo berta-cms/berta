@@ -1,10 +1,14 @@
-/** What a click on a menu link opens: a section of the site in the editor, or an external link in a new tab */
-export type MenuLinkTarget = { section: string } | { url: string };
+/**
+ * What a click on a menu link opens: a section of the site or a subsection of the current section in the editor, or
+ * an external link in a new tab
+ */
+export type MenuLinkTarget =
+  { section: string } | { subsection: string } | { url: string };
 
 /**
  * What a click in the canvas opens: a menu's link, when its menu is already selected or the click is a Cmd/Ctrl+click.
- * A link to one of the site's pages opens its section, an external link its address. Other clicks only select the
- * menu, so it stays easy to select.
+ * A link to a section or subsection of the site opens it, an external link its address. Other clicks only
+ * select the menu, so it stays easy to select.
  */
 export function menuLinkToOpen(
   target: Element,
@@ -12,7 +16,7 @@ export function menuLinkToOpen(
   isOpenClick: boolean,
 ): MenuLinkTarget | null {
   const link = target.closest<HTMLAnchorElement>(
-    'a[data-bb-section], a[data-bb-external]',
+    'a[data-bb-section], a[data-bb-subsection], a[data-bb-external]',
   );
 
   if (!link) {
@@ -26,10 +30,15 @@ export function menuLinkToOpen(
   }
 
   const section = link.dataset['bbSection'];
+  const subsection = link.dataset['bbSubsection'];
   const url = link.getAttribute('href');
 
   if (section) {
     return { section };
+  }
+
+  if (subsection) {
+    return { subsection };
   }
 
   return url ? { url } : null;

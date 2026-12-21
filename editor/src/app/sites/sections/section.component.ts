@@ -181,7 +181,11 @@ export class SectionComponent implements OnInit {
     }
     const siteName = this.store.selectSnapshot(AppState.getSite);
     this.router.navigate([], {
-      queryParams: { site: siteName ? siteName : null, section: sectionName },
+      queryParams: {
+        site: siteName ? siteName : null,
+        section: sectionName,
+        subsection: null,
+      },
       queryParamsHandling: 'merge',
     });
   }
@@ -239,12 +243,12 @@ export class SectionComponent implements OnInit {
                 take(1),
                 map(([query, params]) => {
                   const obj: {
-                    query?: { section: null };
+                    query?: { section: null; subsection: null };
                     params?: string[];
                   } = {};
 
                   if (query.section && query.section === this.section.name) {
-                    obj['query'] = { section: null };
+                    obj['query'] = { section: null, subsection: null };
                   }
 
                   if (

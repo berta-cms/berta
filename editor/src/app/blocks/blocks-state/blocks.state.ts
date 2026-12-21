@@ -258,7 +258,12 @@ export class BlocksState {
         )
       : this.appStateService.sync(
           'sectionBlocks',
-          { site: ref.site, section: ref.section, ...data },
+          {
+            site: ref.site,
+            section: ref.section,
+            ...(ref.subsection ? { subsection: ref.subsection } : {}),
+            ...data,
+          },
           method,
         );
   }

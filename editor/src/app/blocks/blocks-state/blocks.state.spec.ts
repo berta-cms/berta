@@ -86,6 +86,43 @@ describe('BlocksState saving', () => {
     expect(store.snapshot().blocks['']['section:works'].rev).toBe(5);
   });
 
+  it("loads and saves a subsection's blocks apart from its section's", () => {
+    const prints: BlockDocRef = {
+      site: '',
+      section: 'works',
+      subsection: 'prints',
+    };
+
+    store.dispatch(new LoadBlocksAction(prints));
+
+    expect(sync).toHaveBeenCalledOnceWith(
+      'sectionBlocks',
+      { site: '', section: 'works', subsection: 'prints' },
+      'GET',
+    );
+
+    answer(0, 2);
+    store.dispatch(new MoveBlockAction(prints, 'b', null, 'a'));
+
+    expect(sync.calls.argsFor(1)).toEqual([
+      'sectionBlocks',
+      {
+        site: '',
+        section: 'works',
+        subsection: 'prints',
+        blocks: [loaded.blocks[1], loaded.blocks[0]],
+      },
+      'PUT',
+    ]);
+    expect(store.snapshot().blocks['']['section:works~prints'].blocks).toEqual([
+      loaded.blocks[1],
+      loaded.blocks[0],
+    ]);
+    expect(store.snapshot().blocks['']['section:works'].blocks).toEqual(
+      loaded.blocks,
+    );
+  });
+
   it('saves one change after the other, each with the blocks as they are when it starts', () => {
     store.dispatch(new MoveBlockAction(WORKS, 'b', null, 'a'));
     store.dispatch(new UpdateBlockAttrsAction(WORKS, 'a', { text: 'A2' }));

@@ -17,6 +17,15 @@ const SITE: BlockSite = {
   ],
   titleHidden: false,
   menuHidden: false,
+  submenu: [
+    {
+      title: 'Prints',
+      href: '/works/prints/',
+      subsection: 'prints',
+      current: true,
+    },
+  ],
+  currentSubsection: 'prints',
 };
 
 describe('toBlockViews', () => {
@@ -82,7 +91,7 @@ describe('toBlockViews', () => {
     ]);
   });
 
-  it("shows the site's heading in a site title, linked to the front page, and the site's sections in a menu", () => {
+  it("shows the site's heading in a site title, linked to the site's front, and the site's sections in a menu", () => {
     const [title, menu, heading] = toBlockViews(
       [
         { id: 't', type: 'core/site-title' },
@@ -94,7 +103,10 @@ describe('toBlockViews', () => {
 
     expect([title.text, title.link]).toEqual(['Studio', '/']);
     expect(menu.menu).toEqual(SITE.menu);
+    expect(menu.submenu).toEqual(SITE.submenu);
+    expect(menu.isSubsectionShown).toBeTrue();
     expect(heading.menu).toEqual([]);
+    expect(heading.submenu).toEqual([]);
   });
 
   it('gives a menu the class of when it folds behind its button, as the site does', () => {
@@ -113,7 +125,7 @@ describe('toBlockViews', () => {
     ]);
   });
 
-  it('tells which site title and menu the navigation settings hide on this page', () => {
+  it('tells which site title and menu the navigation settings hide on this section', () => {
     const blocks = [
       { id: 't', type: 'core/site-title' },
       { id: 'm', type: 'core/menu' },

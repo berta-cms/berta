@@ -10,6 +10,9 @@ describe('menuLinkToOpen', () => {
       <ul>
         <li><a href="/about/" data-bb-section="about"><span>About</span></a></li>
         <li><a href="https://example.com/" target="_blank" data-bb-external>Elsewhere</a></li>
+      </ul>
+      <ul>
+        <li><a href="/about/team/" data-bb-subsection="team">Team</a></li>
       </ul>`;
   });
 
@@ -22,6 +25,15 @@ describe('menuLinkToOpen', () => {
     expect(menuLinkToOpen(at('span'), 'm1', false)).toEqual({
       section: 'about',
     });
+  });
+
+  it('opens the subsection of a submenu link in the selected menu', () => {
+    expect(menuLinkToOpen(at('a[href="/about/team/"]'), 'm1', false)).toEqual({
+      subsection: 'team',
+    });
+    expect(
+      menuLinkToOpen(at('a[href="/about/team/"]'), null, false),
+    ).toBeNull();
   });
 
   it('opens the address of an external link in the selected menu', () => {

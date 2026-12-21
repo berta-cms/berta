@@ -1,4 +1,7 @@
-import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
+import {
+  SiteSectionStateModel,
+  SiteSubsectionModel,
+} from '../sites/sections/sections-state/site-sections-state.model';
 import {
   SettingGroupConfigModel,
   SettingsGroupModel,
@@ -11,30 +14,45 @@ import { isSafeLink } from './block-link';
 export interface BlockMenuItem {
   title: string;
   href: string;
-  /** The section a link to the site's own page opens, none for an external link */
+  /** The section a link to one of the site's own sections opens, none for an external link */
   section: string | null;
   target: string | null;
   current: boolean;
 }
 
 /**
+ * A link of a menu block's submenu to a subsection of the current section, as BlockSite on the server makes it
+ */
+export interface BlockSubmenuItem {
+  title: string;
+  href: string;
+  subsection: string;
+  current: boolean;
+}
+
+/**
  * What blocks show of their site, as BlockSite on the server has it: the address of its block media, its title, the
- * address of its front page and the sections of its menu. The site's navigation settings can leave the first
- * section out of the menu, and hide the menu or the site title on the first section's page.
+ * address of its front and the sections of its menu. The site's navigation settings can leave the first
+ * section out of the menu, and hide the menu or the site title on the first section. A section's subsections
+ * are its submenu, shown on the section and its subsections.
  */
 export interface BlockSite {
   mediaUrl: string;
   title: string;
   homeLink: string;
   menu: BlockMenuItem[];
-  /** Whether the navigation settings hide the site title on this page */
+  /** Whether the navigation settings hide the site title here */
   titleHidden: boolean;
-  /** Whether the navigation settings hide the menu on this page */
+  /** Whether the navigation settings hide the menu here */
   menuHidden: boolean;
+  /** The current section's subsections, when the menu links to it */
+  submenu: BlockSubmenuItem[];
+  /** The subsection shown, none when the section itself is */
+  currentSubsection: string | null;
 }
 
 /**
- * The site as a page of a section shows it
+ * The site as a section or subsection shows it
  */
 export function toBlockSite(
   mediaUrl: string,
@@ -43,29 +61,97 @@ export function toBlockSite(
   sections: SiteSectionStateModel[],
   currentSection: string | null,
   isPreview = false,
+  currentSubsection: string | null = null,
 ): BlockSite {
-  const isFirstSectionPage =
+  const isFirstSectionShown =
     currentSection !== null && firstSection(sections) === currentSection;
+  const menu = blockMenu(
+    site,
+    sections,
+    currentSection,
+    isPreview,
+    settingOf(settings, 'navigation', 'landingSectionVisible') !== 'no',
+  );
+  const isCurrentSectionInMenu =
+    currentSection !== null &&
+    menu.some((item) => item.section === currentSection);
 
   return {
     mediaUrl,
     title: (settingOf(settings, 'siteTexts', 'siteHeading') ?? '').trim(),
     homeLink: sitePath(site ? [site] : [], isPreview),
-    menu: blockMenu(
-      site,
-      sections,
-      currentSection,
-      isPreview,
-      settingOf(settings, 'navigation', 'landingSectionVisible') !== 'no',
-    ),
+    menu,
     titleHidden:
-      isFirstSectionPage &&
+      isFirstSectionShown &&
       settingOf(settings, 'navigation', 'landingSectionPageHeadingVisible') ===
         'no',
     menuHidden:
-      isFirstSectionPage &&
+      isFirstSectionShown &&
       settingOf(settings, 'navigation', 'landingSectionMenuVisible') === 'no',
+    submenu: isCurrentSectionInMenu
+      ? blockSubmenu(
+          site,
+          sections,
+          currentSection,
+          currentSubsection,
+          isPreview,
+        )
+      : [],
+    currentSubsection,
   };
+}
+
+/**
+ * A section's subsections, in their order, as the server's SiteSectionsDataService::subsectionsOf reads them
+ */
+export function subsectionsOf(
+  section: SiteSectionStateModel | undefined,
+): SiteSubsectionModel[] {
+  const subsections = section?.subsections?.subsection;
+  const list = Array.isArray(subsections)
+    ? subsections
+    : subsections
+      ? [subsections]
+      : [];
+
+  return list.filter(
+    (subsection) =>
+      !!subsection &&
+      typeof subsection.name === 'string' &&
+      subsection.name !== '',
+  );
+}
+
+/**
+ * The subsections a section's submenu links to: the published ones with a title. Their addresses are under the
+ * section's, also for the site's first section, which is at the front of the site.
+ */
+export function blockSubmenu(
+  site: string,
+  sections: SiteSectionStateModel[],
+  sectionName: string,
+  currentSubsection: string | null,
+  isPreview = false,
+): BlockSubmenuItem[] {
+  const section = sections.find((item) => item.name === sectionName);
+  const siteParts = site ? [site] : [];
+
+  return subsectionsOf(section).flatMap((subsection): BlockSubmenuItem[] => {
+    const title = (subsection.title ?? '').trim();
+
+    if (title === '' || (subsection['@attributes']?.published ?? '1') !== '1') {
+      return [];
+    }
+
+    return [
+      {
+        title,
+        href: sitePath([...siteParts, sectionName, subsection.name], isPreview),
+        subsection: subsection.name,
+        current: subsection.name === currentSubsection,
+      },
+    ];
+  });
 }
 
 /**
@@ -123,7 +209,7 @@ function settingOf(
 
 /**
  * The sections a menu links to: the published ones with a title, the first of them only if the navigation settings
- * show it. The site's first section is its front page. A section that is an external link links to its address, if
+ * show it. The site's first section is at its front. A section that is an external link links to its address, if
  * that is safe, in a new window unless it says otherwise.
  */
 export function blockMenu(
@@ -196,7 +282,7 @@ function isInMenu(section: SiteSectionStateModel): boolean {
   );
 }
 
-/** A page's address on the site, ending in a slash, as Helpers::sitePath makes it */
+/** An address on the site, ending in a slash, as Helpers::sitePath makes it */
 function sitePath(parts: string[], isPreview = false): string {
   return (
     '/' +

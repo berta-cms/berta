@@ -82,7 +82,12 @@ import {
   placeBlockViews,
   toBlockViews,
 } from './block-view';
-import { BertaCredit, toBertaCredit, toBlockSite } from './block-site';
+import {
+  BertaCredit,
+  subsectionsOf,
+  toBertaCredit,
+  toBlockSite,
+} from './block-site';
 import { foldMenus } from './block-menu-fold';
 import {
   keepPreviewWidth,
@@ -105,7 +110,7 @@ import {
   normalizeHref,
 } from './block-text-editor';
 
-/** The documents of blocks a page shows: the site's header area, the section's own blocks and the footer area */
+/** The documents of blocks the canvas shows: the site's header area, the section's or subsection's blocks and the footer area */
 type DocName = 'header' | 'section' | 'footer';
 
 const DOC_NAMES: DocName[] = ['header', 'section', 'footer'];
@@ -124,8 +129,16 @@ interface CanvasDoc {
   listIds: string[];
 }
 
+/** What the canvas shows: a section, or one of its subsections */
+interface ShownSection {
+  section: string;
+  subsection: string | null;
+}
+
 interface CanvasView {
   site: string;
+  /** The section the canvas shows, or whose subsection it shows */
+  sectionName: string;
   canUndo: boolean;
   canRedo: boolean;
   styleUrls: SafeResourceUrl[];
@@ -218,8 +231,8 @@ const HANDLE_OFFSET_FADE = 80;
 
 /**
  * Shows the current section of a blocks template site, in place of the preview iframe, between the site's header
- * and footer areas, which every page shows. The canvas is a shadow root that loads the template's own styles, so the
- * page looks as on the site and the editor's styles don't reach it. Its markup is the markup of the site's Twig
+ * and footer areas, which the site shows with every section. The canvas is a shadow root that loads the template's own
+ * styles, so the section looks as on the site and the editor's styles don't reach it. Its markup is the markup of the site's Twig
  * templates.
  *
  * Each of the header, the section and the footer is a document of its own: its blocks are dragged within it, its
@@ -332,7 +345,7 @@ const HANDLE_OFFSET_FADE = 80;
         (mousemove)="onCanvasMouseMove($event)"
         (mouseleave)="onCanvasMouseLeave()"
       >
-        <!-- The header and the footer are areas every page of the site shows; their blocks are dragged within
+        <!-- The header and the footer are areas the site shows with every section; their blocks are dragged within
              them only. An empty area keeps room for its +, which the site leaves out. -->
         <div
           class="bb-site"
@@ -343,7 +356,7 @@ const HANDLE_OFFSET_FADE = 80;
           <header
             class="bb-header bb-area"
             data-bb-doc="header"
-            data-bb-label="Header, on every page"
+            data-bb-label="Header, with every section"
             [class.bb-list-empty]="!canvas.header.blocks.length"
             [class.bb-area-active]="selectedBlock()?.doc === 'header'"
             cdkDropList
@@ -406,7 +419,7 @@ const HANDLE_OFFSET_FADE = 80;
           <footer
             class="bb-footer bb-area"
             data-bb-doc="footer"
-            data-bb-label="Footer, on every page"
+            data-bb-label="Footer, with every section"
             [class.bb-list-empty]="!canvas.footer.blocks.length"
             [class.bb-area-active]="selectedBlock()?.doc === 'footer'"
             cdkDropList
@@ -443,8 +456,8 @@ const HANDLE_OFFSET_FADE = 80;
                 [innerHTML]="credit.html"
                 [attr.title]="
                   credit.hiddenBy
-                    ? 'On every page. ' + credit.hiddenBy + ' hides it.'
-                    : 'On every page'
+                    ? 'With every section. ' + credit.hiddenBy + ' hides it.'
+                    : 'With every section'
                 "
               ></p>
             }
@@ -806,6 +819,23 @@ const HANDLE_OFFSET_FADE = 80;
     <!-- Adds a block at the end of the section (parentId null), the only way to add one to an empty section, or into
          an empty area, column or group. A click on the + doesn't reach the site, where a click selects the block under
          it; a click around the + selects the empty column or group. -->
+    <!-- A menu's links to the current section's subsections -->
+    <ng-template #submenuLinks let-block>
+      @for (item of block.submenu; track item.subsection) {
+        <li>
+          <a
+            [attr.href]="item.href"
+            [attr.aria-current]="item.current ? 'page' : null"
+            [attr.data-bb-subsection]="item.subsection"
+            [attr.title]="
+              selectedId() === block.id ? 'Click to open this subsection' : null
+            "
+            >{{ item.title }}</a
+          >
+        </li>
+      }
+    </ng-template>
+
     <ng-template #appender let-doc="doc" let-parentId="parentId">
       <div class="bb-appender">
         <button
@@ -1113,7 +1143,13 @@ const HANDLE_OFFSET_FADE = 80;
                         [attr.rel]="
                           item.target === '_blank' ? 'noopener' : null
                         "
-                        [attr.aria-current]="item.current ? 'page' : null"
+                        [attr.aria-current]="
+                          item.current
+                            ? block.isSubsectionShown
+                              ? 'true'
+                              : 'page'
+                            : null
+                        "
                         [attr.data-bb-section]="item.section"
                         [attr.data-bb-external]="item.section ? null : ''"
                         [attr.title]="
@@ -1125,9 +1161,31 @@ const HANDLE_OFFSET_FADE = 80;
                         "
                         >{{ item.title }}</a
                       >
+                      @if (item.current && block.submenu.length) {
+                        <ul class="bb-submenu-in-panel">
+                          <ng-container
+                            *ngTemplateOutlet="
+                              submenuLinks;
+                              context: { $implicit: block }
+                            "
+                          />
+                        </ul>
+                      }
                     </li>
                   }
                 </ul>
+                <!-- The current section's subsections, a row under the links; the folded menu's panel shows them under
+                     their section's link instead -->
+                @if (block.submenu.length) {
+                  <ul class="bb-submenu">
+                    <ng-container
+                      *ngTemplateOutlet="
+                        submenuLinks;
+                        context: { $implicit: block }
+                      "
+                    />
+                  </ul>
+                }
               } @else {
                 <!-- The site leaves out a menu without sections -->
                 <p class="bb-menu-empty">
@@ -1326,7 +1384,7 @@ const HANDLE_OFFSET_FADE = 80;
         padding-bottom: 0;
       }
 
-      /* The header and the footer are on every page: pointing at one, or selecting a block in it, outlines it with
+      /* The header and the footer are shown with every section: pointing at one, or selecting a block in it, outlines it with
          its name */
       .bb-area {
         position: relative;
@@ -1646,7 +1704,7 @@ const HANDLE_OFFSET_FADE = 80;
         pointer-events: none;
       }
 
-      /* The site leaves out a site title or menu the navigation settings hide on this page */
+      /* The site leaves out a site title or menu the navigation settings hide on this section */
       .bb-hidden-here {
         opacity: 0.35;
       }
@@ -1845,11 +1903,10 @@ export class BlockCanvasComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   /** The place the blocks to add are offered for, if they are */
   readonly inserter = signal<InserterView | null>(null);
-  /** Why a site title or menu is faded: the site leaves it out of this page */
+  /** Why a site title or menu is faded: the site leaves it out of this section */
   readonly hiddenNotes = {
-    title:
-      "The Navigation settings hide the site title on the first section's page",
-    menu: "The Navigation settings hide the menu on the first section's page",
+    title: 'The Navigation settings hide the site title on the first section',
+    menu: 'The Navigation settings hide the menu on the first section',
   };
 
   private blockTypes = this.store.selectSignal(
@@ -2007,19 +2064,42 @@ export class BlockCanvasComponent implements OnInit {
       }),
     );
 
-    combineLatest([site$, section$])
+    // The subsection the address names, when the section has it, as the engine shows in edit mode; otherwise the
+    // section itself
+    const shown$ = combineLatest([
+      section$,
+      this.store.select(AppState.getSubsection),
+      this.store.select(SiteSectionsState.getCurrentSiteSections),
+    ]).pipe(
+      map(([section, subsection, sections]): ShownSection => {
+        const subsections = subsectionsOf(
+          sections.find((siteSection) => siteSection.name === section),
+        );
+
+        return {
+          section,
+          subsection: subsections.some((item) => item.name === subsection)
+            ? subsection
+            : null,
+        };
+      }),
+    );
+
+    combineLatest([site$, shown$])
       .pipe(
-        filter(([, section]) => !!section),
+        filter(([, shown]) => !!shown.section),
         distinctUntilChanged(
-          ([siteA, sectionA], [siteB, sectionB]) =>
-            siteA === siteB && sectionA === sectionB,
+          ([siteA, shownA], [siteB, shownB]) =>
+            siteA === siteB &&
+            shownA.section === shownB.section &&
+            shownA.subsection === shownB.subsection,
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(([site, section]) => {
+      .subscribe(([site, shown]) => {
         const isOtherSite = this.shownDocs?.section.site !== site;
 
-        this.shownDocs = shownDocRefs(site, section);
+        this.shownDocs = shownDocRefs(site, shown);
         this.select(null);
         this.store.dispatch(new LoadBlocksAction(this.shownDocs.section));
 
@@ -2057,7 +2137,7 @@ export class BlockCanvasComponent implements OnInit {
 
     this.canvas$ = combineLatest([
       site$,
-      section$,
+      shown$,
       this.store.select(SitesState.getCurrentSite),
       this.store.select((state: { blocks: BlocksStateModel }) => state.blocks),
       styleUrls$,
@@ -2077,7 +2157,7 @@ export class BlockCanvasComponent implements OnInit {
       map(
         ([
           site,
-          section,
+          shown,
           currentSite,
           blocksState,
           styleUrls,
@@ -2087,7 +2167,7 @@ export class BlockCanvasComponent implements OnInit {
           sections,
           settingsConfig,
         ]): CanvasView | null => {
-          const refs = section ? shownDocRefs(site, section) : null;
+          const refs = shown.section ? shownDocRefs(site, shown) : null;
           const loaded = refs && {
             header: loadedBlockDoc(blocksState, refs.header),
             section: loadedBlockDoc(blocksState, refs.section),
@@ -2110,7 +2190,9 @@ export class BlockCanvasComponent implements OnInit {
             site,
             settings,
             sections,
-            section,
+            shown.section,
+            false,
+            shown.subsection,
           );
           const docs = {} as Record<DocName, CanvasDoc>;
           const shownBlocks: Block[] = [];
@@ -2140,6 +2222,7 @@ export class BlockCanvasComponent implements OnInit {
 
           return {
             site,
+            sectionName: shown.section,
             styleUrls,
             canUndo: DOC_NAMES.some((name) => loaded[name]!.undo.length > 0),
             canRedo: DOC_NAMES.some((name) => loaded[name]!.redo.length > 0),
@@ -2152,7 +2235,7 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * Shows the design settings as soon as one changes. Google fonts load in the page, as fonts a shadow root loads
+   * Shows the design settings as soon as one changes. Google fonts load in the editor's document, as fonts a shadow root loads
    * don't show.
    */
   private showDesign(
@@ -2318,7 +2401,7 @@ export class BlockCanvasComponent implements OnInit {
   /**
    * A click selects the block under it, or the column, or nothing outside the blocks, and starts editing the text of a heading,
    * text or button block where it was clicked. Links in blocks don't leave the editor. A menu's link opens when the
-   * menu is already selected, or on a Cmd/Ctrl+click: a link to one of the site's pages opens its section in the
+   * menu is already selected, or on a Cmd/Ctrl+click: a link to a section or subsection of the site opens it in the
    * editor, an external link opens in a new tab.
    */
   onSiteClick(event: MouseEvent, canvas: CanvasView) {
@@ -2343,7 +2426,12 @@ export class BlockCanvasComponent implements OnInit {
     );
 
     if (menuLink && 'section' in menuLink) {
-      this.openSection(canvas.site, menuLink.section);
+      this.openSection(canvas.site, menuLink.section, null);
+      return;
+    }
+
+    if (menuLink && 'subsection' in menuLink) {
+      this.openSection(canvas.site, canvas.sectionName, menuLink.subsection);
       return;
     }
 
@@ -2430,10 +2518,14 @@ export class BlockCanvasComponent implements OnInit {
     }
   }
 
-  /** Shows the section in the editor, as choosing it in the sections list does */
-  private openSection(site: string, section: string) {
+  /** Shows the section, or one of its subsections, in the editor, as choosing it in the sections list does */
+  private openSection(
+    site: string,
+    section: string,
+    subsection: string | null,
+  ) {
     this.router.navigate([], {
-      queryParams: { site: site || null, section },
+      queryParams: { site: site || null, section, subsection },
       queryParamsHandling: 'merge',
     });
   }
@@ -3141,7 +3233,7 @@ export class BlockCanvasComponent implements OnInit {
 
     editing.editor.destroy();
 
-    // A site title's text is the site's heading, as the Settings page and the other templates have it
+    // A site title's text is the site's heading, as Settings and the other templates have it
     if (value !== editing.initialValue && editing.name === 'site-title') {
       this.store.dispatch(
         new UpdateSiteSettingsAction('siteTexts', { siteHeading: value }),
@@ -3317,14 +3409,16 @@ export class BlockCanvasComponent implements OnInit {
   }
 }
 
-/** The documents a section's page shows */
+/** The documents the canvas shows for a section or one of its subsections */
 function shownDocRefs(
   site: string,
-  section: string,
+  shown: ShownSection,
 ): Record<DocName, BlockDocRef> {
   return {
     header: { site, area: 'header' },
-    section: { site, section },
+    section: shown.subsection
+      ? { site, section: shown.section, subsection: shown.subsection }
+      : { site, section: shown.section },
     footer: { site, area: 'footer' },
   };
 }

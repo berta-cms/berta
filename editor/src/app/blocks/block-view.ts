@@ -1,5 +1,5 @@
 import { isSafeLink } from './block-link';
-import { BlockMenuItem, BlockSite } from './block-site';
+import { BlockMenuItem, BlockSite, BlockSubmenuItem } from './block-site';
 import { blockStyleClass, isRow } from './block-style';
 import { BlockVideo, toBlockVideo } from './block-video';
 import { Block } from './blocks-state/blocks-state.model';
@@ -46,7 +46,11 @@ export interface BlockView {
   caption: string;
   /** A menu's links */
   menu: BlockMenuItem[];
-  /** Whether the navigation settings hide a site title or menu on this page, so the site leaves it out */
+  /** A menu's links to the current section's subsections */
+  submenu: BlockSubmenuItem[];
+  /** Whether a subsection is shown, so a menu marks its section's link as part of the path to it */
+  isSubsectionShown: boolean;
+  /** Whether the navigation settings hide a site title or menu on this section, so the site leaves it out */
   hiddenHere: boolean;
   children: BlockView[];
 }
@@ -150,7 +154,7 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
       level <= 6
         ? level
         : 2,
-    // A site title shows the site's heading, linked to its front page
+    // A site title shows the site's heading, linked to the site's front
     text:
       name === 'site-title'
         ? site.title
@@ -170,6 +174,8 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
         : null,
     caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
     menu: name === 'menu' ? site.menu : [],
+    submenu: name === 'menu' ? site.submenu : [],
+    isSubsectionShown: site.currentSubsection !== null,
     hiddenHere:
       (name === 'site-title' && site.titleHidden) ||
       (name === 'menu' && site.menuHidden),

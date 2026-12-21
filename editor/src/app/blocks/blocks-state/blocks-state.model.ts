@@ -9,17 +9,19 @@ export interface Block {
   children?: Block[];
 }
 
-/** An area of blocks every page of a site shows */
+/** An area of blocks a site shows with every section */
 export type BlockAreaName = 'header' | 'footer';
 
 /**
- * Where blocks are kept: a section's page, or an area of blocks every page of the site shows
+ * Where blocks are kept: a section or one of its subsections, or an area of blocks the site shows with every section
  */
 export type BlockDocRef =
-  { site: string; section: string } | { site: string; area: BlockAreaName };
+  | { site: string; section: string; subsection?: string }
+  | { site: string; area: BlockAreaName };
 
 /**
- * The blocks of a section or an area, as `blocks.<section>.json` and `blocks-area.<area>.json` keep them
+ * The blocks of a section, a subsection or an area, as `blocks.<section>.json`, `blocks.<section>~<subsection>.json`
+ * and `blocks-area.<area>.json` keep them
  */
 export interface BlockDoc {
   version: number;
@@ -54,9 +56,15 @@ export interface BlocksStateModel {
   [site: string]: { [docKey: string]: LoadedBlockDoc };
 }
 
-/** Tells a site's documents apart, as section:works or area:header */
+/** Tells a site's documents apart, as section:works, section:works~prints or area:header */
 export function blockDocKey(ref: BlockDocRef): string {
-  return 'area' in ref ? `area:${ref.area}` : `section:${ref.section}`;
+  if ('area' in ref) {
+    return `area:${ref.area}`;
+  }
+
+  return ref.subsection
+    ? `section:${ref.section}~${ref.subsection}`
+    : `section:${ref.section}`;
 }
 
 export function loadedBlockDoc(

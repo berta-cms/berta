@@ -1,6 +1,11 @@
 import { SiteSectionStateModel } from '../sites/sections/sections-state/site-sections-state.model';
 import { SettingsGroupModel } from '../shared/interfaces';
-import { BlockMenuItem, toBertaCredit, toBlockSite } from './block-site';
+import {
+  BlockMenuItem,
+  BlockSubmenuItem,
+  toBertaCredit,
+  toBlockSite,
+} from './block-site';
 import fixtures from './block-menu.fixtures.json';
 
 interface MenuCase {
@@ -9,8 +14,10 @@ interface MenuCase {
   current: string;
   preview: boolean;
   navigation?: { [slug: string]: string };
+  subsection?: string;
   sections: SiteSectionStateModel[];
   menu: BlockMenuItem[];
+  submenu?: BlockSubmenuItem[];
   titleHidden?: boolean;
   menuHidden?: boolean;
 }
@@ -49,15 +56,17 @@ describe('toBlockSite', () => {
         menuCase.sections,
         menuCase.current,
         menuCase.preview,
+        menuCase.subsection ?? null,
       );
 
       expect(site.menu).toEqual(menuCase.menu);
+      expect(site.submenu).toEqual(menuCase.submenu ?? []);
       expect(site.titleHidden).toBe(menuCase.titleHidden ?? false);
       expect(site.menuHidden).toBe(menuCase.menuHidden ?? false);
     });
   }
 
-  it("has the site's heading as its title, and its front page", () => {
+  it("has the site's heading as its title, and the address of its front", () => {
     const site = toBlockSite(
       '/storage/-sites/portfolio/media',
       'portfolio',
