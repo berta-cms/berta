@@ -32,7 +32,7 @@ class Berta extends BertaBase
 
     public $content;
 
-    /** Whether the address names a subsection of a blocks template's section that has no page to show */
+    /** Whether the address names a subsection of a blocks template's section that is not there to show */
     private $isSubsectionMissing = false;
 
     public function __construct()
@@ -84,11 +84,11 @@ class Berta extends BertaBase
         $this->tags = BertaContent::getTags();
         $this->tagName = $tagName;
 
-        // A section of the blocks template has subsections of its own in place of tags, and keeps its own page
+        // A section of the blocks template has subsections of its own in place of tags, and is shown itself too
         if ($this->template->templateName == 'blocks') {
             $this->isSubsectionMissing = $tagName && ! $this->isSubsectionShown($tagName);
 
-            // The site answers an address of a subsection that is not there with its error page
+            // The site answers an address of a subsection that is not there with Not Found (404)
             if (! $this->isSubsectionMissing) {
                 $this->template->addContent($this->sectionName, $tagName);
             }
@@ -124,7 +124,7 @@ class Berta extends BertaBase
     }
 
     /**
-     * Whether the current section has the subsection with a page to show: a published one, or any in the editor
+     * Whether the current section has the subsection to show: a published one, or any in the editor
      */
     private function isSubsectionShown($name)
     {

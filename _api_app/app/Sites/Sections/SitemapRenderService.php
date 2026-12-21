@@ -24,7 +24,7 @@ class SitemapRenderService
     }
 
     /**
-     * The names of a section's published subsections with a title, which have pages of their own in the blocks
+     * The names of a section's published subsections with a title, which have addresses of their own in the blocks
      * template
      *
      * @param  array<string, mixed>  $section
@@ -82,7 +82,7 @@ class SitemapRenderService
             return $isPublished && ! $isEmptyTitle && ! $isCartSection;
         });
 
-        // A section of the blocks template has subsections in place of tags, and keeps a page of its own
+        // A section of the blocks template has subsections in place of tags, and keeps its own address
         $availableSections = array_map(function ($section) use ($tags, $isBlocksTemplate) {
             if ($isBlocksTemplate) {
                 $section['tags'] = $this->getSubsections($section);

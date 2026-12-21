@@ -3,7 +3,7 @@
 namespace App\Blocks;
 
 /**
- * The blocks of an area of the blocks template that every page of the site shows, as its header, kept in
+ * The blocks of an area of the blocks template that the site shows with every section, as its header, kept in
  * `blocks-area.<area>.json` next to the sections' blocks files. Section blocks files are named `blocks.<section>.json`,
  * so no section's file can be an area's.
  */

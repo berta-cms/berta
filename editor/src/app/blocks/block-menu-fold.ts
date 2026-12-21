@@ -1,5 +1,5 @@
 /**
- * Folds the menus of a site's page behind their buttons as the template's blocks.js does on the site. A menu set to
+ * Folds the menus of the site the canvas shows behind their buttons as the template's blocks.js does on the site. A menu set to
  * fold automatically folds when its links don't fit on one line, or when a row has pushed it under the row's first
  * block; a menu set to fold always or never does so whatever its width. A folded menu's panel starts at the site's
  * left edge.

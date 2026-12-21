@@ -9,9 +9,10 @@ use App\Blocks\BlockSite;
 use App\Sites\Sections\Blocks\SectionBlocksDataService;
 
 /**
- * Renders a page of the blocks template, a section or one of its subsections: the site's header, the page's blocks
- * and the site's footer, inside the same page head and footer as the other templates. Takes the same arguments as the
- * other templates' render services, so the engine can call any of them; the tag is the subsection.
+ * Renders a section of the blocks template, or one of its subsections: the site's header, the section's or
+ * subsection's blocks and the site's footer, inside the same page head and footer as the other templates. Takes the
+ * same arguments as the other templates' render services, so the engine can call any of them; the tag is the
+ * subsection.
  */
 class BlocksTemplateRenderService
 {
@@ -92,7 +93,8 @@ class BlocksTemplateRenderService
     }
 
     /**
-     * The name of the section's subsection the page is of. The engine shows only the published ones to visitors.
+     * The name of the section's subsection shown, none when the section itself is. The engine shows only the
+     * published ones to visitors.
      *
      * @param  array<string, mixed>|null  $currentSection
      */
@@ -123,9 +125,9 @@ class BlocksTemplateRenderService
     }
 
     /**
-     * The blocks of the page as HTML: the site's header and footer, which every page shows, and the blocks of the
-     * section or subsection, with one style sheet of their design options. Only a section or subsection of the site
-     * is read, so the address can't point at another file.
+     * The blocks as HTML: the site's header and footer, which the site shows with every section, and the blocks of
+     * the section or subsection, with one style sheet of their design options. Only a section or subsection of the
+     * site is read, so the address can't point at another file.
      *
      * @param  array<string, mixed>|null  $currentSection
      * @return array{header: string, blocks: string, footer: string, blockStyles: string}

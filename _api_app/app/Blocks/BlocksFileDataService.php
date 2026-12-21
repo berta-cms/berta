@@ -49,7 +49,7 @@ abstract class BlocksFileDataService extends Storage
     }
 
     /**
-     * Saves the blocks, one revision after the saved ones. The file is replaced at once, so a page shown meanwhile
+     * Saves the blocks, one revision after the saved ones. The file is replaced at once, so the site shown meanwhile
      * reads either the old blocks or the new ones. The blocks must be valid (BlockDocumentValidator).
      *
      * @param  list<array<string, mixed>>  $blocks

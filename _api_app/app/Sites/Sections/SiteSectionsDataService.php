@@ -62,7 +62,7 @@ class SiteSectionsDataService extends Storage
                 'seoTitle' => ['type' => 'string'],
                 'seoDescription' => ['type' => 'string'],
                 'subsections' => [
-                    '$comment' => 'The subsections of a section of the blocks template, each a page of its own (SectionSubsectionsDataService)',
+                    '$comment' => 'The subsections of a section of the blocks template, each with blocks of its own (SectionSubsectionsDataService)',
                     'type' => 'object',
                     'properties' => [
                         'subsection' => [

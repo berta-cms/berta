@@ -26,7 +26,7 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   </figure>
 {% endif %}
 `,
-  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. The current section's subsections are a second row under the links, and in the panel they are under their section's link. #}
+  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a section the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. The current section's subsections are a second row under the links, and in the panel they are under their section's link. #}
 {% if site.menu and not site.menuHidden %}
   <nav class="{{ classes }}" aria-label="Menu">
     <button class="bb-menu-button" type="button" aria-expanded="false" aria-controls="bb-menu-{{ block.id }}" aria-label="Menu">
@@ -56,7 +56,7 @@ export const TWIG_TEMPLATES: Record<string, string> = {
 `,
   'Blocks/Definitions/separator/block': `<hr class="{{ classes }}">
 `,
-  'Blocks/Definitions/site-title/block': `{# The site's heading setting, linked to the front page; nothing for a site without a heading, or on a page the navigation settings hide it on #}
+  'Blocks/Definitions/site-title/block': `{# The site's heading setting, linked to the site's front; nothing for a site without a heading, or on a section the navigation settings hide it on #}
 {% if site.title and not site.titleHidden %}
   <p class="{{ classes }}"><a href="{{ site.homeLink }}">{{ site.title }}</a></p>
 {% endif %}

@@ -16,7 +16,7 @@ beforeEach(function () {
     linkBertaEngine($this->bertaRoot);
     givePlanFeatures($this->bertaRoot, []);
     writeTemplate($this->bertaRoot, 'blocks-0.1.0');
-    // The pages show only their section's blocks, unless a test gives the site a header
+    // The sections show only their own blocks, unless a test gives the site a header
     writeBlockArea($this->bertaRoot, 'header', []);
 });
 
@@ -33,7 +33,7 @@ afterEach(function () {
 });
 
 /**
- * A page of the site's "works" or "about" section, or of a subsection of "works": "prints", or the unpublished "drafts"
+ * Renders the site's "works" or "about" section, or a subsection of "works": "prints", or the unpublished "drafts"
  *
  * @param  array<string, mixed>  $siteTexts  The site's texts, as its heading
  * @param  array<string, mixed>  $settings  The site's general settings. The site is on a paid plan (givePlanFeatures), so
@@ -73,7 +73,7 @@ function renderBlocksSection(string $sectionSlug, array $siteTexts = [], array $
     );
 }
 
-it('renders the section blocks inside the site wrapper of a responsive page', function () {
+it('renders the section blocks inside the site wrapper, responsive to the screen width', function () {
     file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
         'version' => 1,
         'rev' => 1,
@@ -127,7 +127,7 @@ it('renders no blocks for an address that is not a section of the site', functio
         ->not->toContain('Not a section');
 });
 
-it('renders the site title and menu of the site the page is of, the page\'s section marked', function () {
+it('renders the site title and menu of the section\'s site, the section marked', function () {
     file_put_contents($this->bertaRoot . '/storage/blocks.about.json', json_encode([
         'version' => 1,
         'rev' => 1,
@@ -158,7 +158,7 @@ it('renders a row of the site title and menu in the header of a site that never 
         ->not->toContain('<footer');
 });
 
-it('renders the saved header and footer around the section, with their design options in the page\'s style sheet', function () {
+it('renders the saved header and footer around the section, with their design options in the section\'s style sheet', function () {
     writeBlockArea($this->bertaRoot, 'header', [
         ['id' => 'logo', 'type' => 'core/site-title', 'style' => ['color' => ['text' => 'accent']]],
     ]);
@@ -180,7 +180,7 @@ it('renders the saved header and footer around the section, with their design op
         ->toContain('.bb-site .bb-s-h1 {');
 });
 
-it('renders the header and footer on a page that is not of a section', function () {
+it('renders the header and footer for an address that is not a section', function () {
     writeBlockArea($this->bertaRoot, 'footer', [
         ['id' => 'f1', 'type' => 'core/text', 'attrs' => ['text' => '<p>© Studio</p>']],
     ]);
@@ -229,7 +229,7 @@ it('renders a subsection\'s own blocks, its section and itself marked in the men
         ->not->toContain('Drafts');
 });
 
-it('renders the section\'s own page for a tag that is not one of its subsections', function () {
+it('renders the section itself for a tag that is not one of its subsections', function () {
     file_put_contents($this->bertaRoot . '/storage/blocks.works.json', json_encode([
         'blocks' => [['id' => 'h1', 'type' => 'core/heading', 'attrs' => ['text' => 'All works']]],
     ]));
@@ -243,7 +243,7 @@ it('renders the section\'s own page for a tag that is not one of its subsections
         ->not->toContain('Not a subsection');
 });
 
-it('titles a subsection\'s page with the site\'s page title, the section\'s and its own, or with its SEO title', function (array $prints, string $title, string $description) {
+it('titles a subsection with the site\'s title text, the section\'s title and its own, or with its SEO title', function (array $prints, string $title, string $description) {
     $html = renderBlocksSection('works', subsection: 'prints', prints: $prints);
 
     expect($html)->toContain("<title>{$title}</title>")

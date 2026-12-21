@@ -336,7 +336,7 @@ it('links a menu to the sections the editor shows it with, as the navigation set
         ->and($site->menuHidden)->toBe($case['menuHidden'] ?? false);
 })->with('block menu fixtures');
 
-it('renders the site title as the site heading, linked to the front page', function () {
+it('renders the site title as the site heading, linked to the site\'s front', function () {
     $site = BlockSite::of(new Storage('portfolio'), 'portfolio', ['siteTexts' => ['siteHeading' => ' Anna & Bo <b> ']], [], null, false);
 
     expect(trim(renderBlocks([['id' => 't', 'type' => 'core/site-title']], site: $site)))
@@ -408,7 +408,7 @@ it('renders no submenu for a section without subsections', function () {
     expect(renderBlocks([['id' => 'm', 'type' => 'core/menu']], site: $site))->not->toContain('submenu');
 });
 
-it('renders nothing for the site title and menu on a page the navigation settings hide them on', function () {
+it('renders nothing for the site title and menu on a section the navigation settings hide them on', function () {
     $sections = [['name' => 'works', 'title' => 'Works', '@attributes' => ['published' => '1']]];
     $site = BlockSite::of(new Storage, '', [
         'siteTexts' => ['siteHeading' => 'Studio'],

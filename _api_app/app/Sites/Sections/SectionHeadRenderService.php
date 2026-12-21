@@ -20,7 +20,7 @@ class SectionHeadRenderService
     }
 
     /**
-     * The subsection of the blocks template's section the page is of, named by the tag of its address
+     * The subsection of the blocks template's section shown, named by the tag of the address
      *
      * @param  array<string, mixed>|null  $currentSection
      * @return array<string, mixed>|null
@@ -41,7 +41,8 @@ class SectionHeadRenderService
     }
 
     /**
-     * The page title of a subsection: its SEO title, or the site's page title, the section's title and its own
+     * The title a subsection has in the browser: its SEO title, or the site's title text (texts/pageTitle), the
+     * section's title and its own
      *
      * @param  array<string, mixed>  $siteSettings
      * @param  array<string, mixed>  $currentSection

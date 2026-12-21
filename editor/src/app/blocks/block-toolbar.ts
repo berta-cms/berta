@@ -12,7 +12,7 @@ export function toolbarLeft(blockLeft: number): number {
 
 /**
  * Where the toolbar of the selected block goes, in the canvas's scrolled area: over the block, so it covers none of
- * it; under the block when there's no room above it, as for a block at the top of the page, unless that is out of
+ * it; under the block when there's no room above it, as for a block at the top of the site, unless that is out of
  * view; else inside the block's top.
  */
 export function toolbarTop(

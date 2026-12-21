@@ -14,11 +14,11 @@ describe('toolbarTop', () => {
     expect(toolbarTop({ top: 42, bottom: 80 }, 800)).toBe(0);
   });
 
-  it('puts it under a block at the top of the page, so it covers none of it', () => {
+  it('puts it under a block at the top of the site, so it covers none of it', () => {
     expect(toolbarTop({ top: 30, bottom: 70 }, 800)).toBe(70 + TOOLBAR_GAP);
   });
 
-  it('puts it inside the top of a block at the top of the page that reaches out of view', () => {
+  it('puts it inside the top of a block at the top of the site that reaches out of view', () => {
     expect(toolbarTop({ top: 30, bottom: 790 }, 800)).toBe(30 + TOOLBAR_GAP);
   });
 });

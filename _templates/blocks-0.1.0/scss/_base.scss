@@ -1,6 +1,6 @@
 @use 'breakpoints';
 
-// Every style of the template sits inside .bb-site, so the editor canvas can show the same page without
+// Every style of the template sits inside .bb-site, so the editor canvas can show the same section without
 // the editor's own styles reaching it. The custom properties come from style.css.php.
 
 html,
@@ -12,7 +12,7 @@ body {
   // Blocks adapt to the width of the site, not of the window, so the editor's device preview matches
   container-type: inline-size;
   box-sizing: border-box;
-  // The public page fills the window; the editor canvas sets its own height
+  // The site fills the window; the editor canvas sets its own height
   min-height: 100vh;
   color: var(--bb-color-text);
   background-color: var(--bb-color-background);

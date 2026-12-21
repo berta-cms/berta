@@ -16,7 +16,7 @@
     return !!first && first !== menu && menu.getBoundingClientRect().top >= first.getBoundingClientRect().bottom;
   }
 
-  // Unfolds the menu with its links on one line, in the same frame, so the page never shows it that way
+  // Unfolds the menu with its links on one line, in the same frame, so the site never shows it that way
   function linksFit(menu) {
     var list = menu.querySelector('.bb-menu-list');
 

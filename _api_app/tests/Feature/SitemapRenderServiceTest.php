@@ -45,7 +45,7 @@ it('lists the pages of a multisite site under the site', function () {
     ]);
 });
 
-it('lists the pages of the blocks template\'s sections and their published subsections, in place of tags', function () {
+it('lists the addresses of the blocks template\'s sections and their published subsections, in place of tags', function () {
     $sections = [
         ['name' => 'home', 'title' => 'Home', '@attributes' => ['published' => '1'], 'subsections' => ['subsection' => [
             ['name' => 'news', 'title' => 'News', '@attributes' => ['published' => '1']],

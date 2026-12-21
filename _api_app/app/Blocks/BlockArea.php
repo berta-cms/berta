@@ -3,7 +3,7 @@
 namespace App\Blocks;
 
 /**
- * An area of the blocks template that every page of a site shows around its section's blocks
+ * An area of the blocks template that a site shows around the blocks of every section
  */
 enum BlockArea: string
 {

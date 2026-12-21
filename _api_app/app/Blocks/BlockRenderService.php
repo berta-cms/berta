@@ -66,7 +66,7 @@ class BlockRenderService
     {
         $name = $this->getDefinitionName($block['type'] ?? '');
 
-        // A block of a type this site doesn't know is left out rather than breaking the page
+        // A block of a type this site doesn't know is left out rather than breaking the section
         if ($name === null || ! View::exists("Blocks/Definitions/{$name}/block")) {
             return '';
         }

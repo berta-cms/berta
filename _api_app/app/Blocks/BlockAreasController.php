@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 class BlockAreasController extends Controller
 {
     /**
-     * The blocks of an area every page of the site shows, as its header
+     * The blocks of an area the site shows with every section, as its header
      */
     public function show(ShowBlockAreaRequest $request): JsonResponse
     {

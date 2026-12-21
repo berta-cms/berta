@@ -81,7 +81,7 @@ export class UpdateBlockStyleAction {
 }
 
 /**
- * Of the given documents, as those a page shows, puts back the one changed last in this editor window as it was
+ * Of the given documents, as those the canvas shows, puts back the one changed last in this editor window as it was
  * before that change
  */
 export class UndoBlocksAction {

@@ -7,20 +7,20 @@ use App\Shared\Storage;
 use App\Sites\Sections\SiteSectionsDataService;
 
 /**
- * What blocks show of their site: the files of its blocks, its title, the address of its front page and the
+ * What blocks show of their site: the files of its blocks, its title, the address of its front and the
  * sections of its menu. The site title and menu blocks show the site's own settings and sections, so they change
  * where those are changed, and the other templates show the same. The site's navigation settings apply as in the
  * other templates: they can leave the first section out of the menu, and hide the menu or the site title on the
- * first section's page. A section's subsections are its submenu, shown on the section's pages.
+ * first section. A section's subsections are its submenu, shown on the section and its subsections.
  */
 final readonly class BlockSite
 {
     /**
      * @param  list<array{title: string, href: string, section: string|null, target: string|null, current: bool}>  $menu
-     * @param  bool  $titleHidden  Whether the navigation settings hide the site title on this page
-     * @param  bool  $menuHidden  Whether the navigation settings hide the menu on this page
+     * @param  bool  $titleHidden  Whether the navigation settings hide the site title here
+     * @param  bool  $menuHidden  Whether the navigation settings hide the menu here
      * @param  list<array{title: string, href: string, subsection: string, current: bool}>  $submenu  The current section's subsections, when the menu links to it
-     * @param  string|null  $currentSubsection  The subsection the page is of
+     * @param  string|null  $currentSubsection  The subsection shown, none when the section itself is
      */
     public function __construct(
         public Storage $storage,
@@ -34,7 +34,7 @@ final readonly class BlockSite
     ) {}
 
     /**
-     * The site as a page of a section shows it
+     * The site as a section or subsection shows it
      *
      * @param  array<string, mixed>  $siteSettings
      * @param  list<array<string, mixed>>  $sections
@@ -50,7 +50,7 @@ final readonly class BlockSite
     ): self {
         $title = $siteSettings['siteTexts']['siteHeading'] ?? '';
         $navigation = is_array($siteSettings['navigation'] ?? null) ? $siteSettings['navigation'] : [];
-        $isFirstSectionPage = $currentSection !== null && self::firstSection($sections) === $currentSection;
+        $isFirstSectionShown = $currentSection !== null && self::firstSection($sections) === $currentSection;
         $menu = self::menu($siteSlug, $sections, $currentSection, $isPreviewMode, ($navigation['landingSectionVisible'] ?? 'yes') !== 'no');
         $isCurrentSectionInMenu = $currentSection !== null && in_array($currentSection, array_column($menu, 'section'), true);
 
@@ -59,16 +59,16 @@ final readonly class BlockSite
             is_string($title) ? trim($title) : '',
             Helpers::sitePath($siteSlug !== '' ? [$siteSlug] : [], $isPreviewMode),
             $menu,
-            $isFirstSectionPage && ($navigation['landingSectionPageHeadingVisible'] ?? 'yes') === 'no',
-            $isFirstSectionPage && ($navigation['landingSectionMenuVisible'] ?? 'yes') === 'no',
+            $isFirstSectionShown && ($navigation['landingSectionPageHeadingVisible'] ?? 'yes') === 'no',
+            $isFirstSectionShown && ($navigation['landingSectionMenuVisible'] ?? 'yes') === 'no',
             $isCurrentSectionInMenu ? self::submenu($siteSlug, $sections, $currentSection, $currentSubsection, $isPreviewMode) : [],
             $currentSubsection,
         );
     }
 
     /**
-     * The subsections a section's submenu links to: the published ones with a title. Their pages are under the
-     * section's own address, also for the site's first section, whose own page is the front page.
+     * The subsections a section's submenu links to: the published ones with a title. Their addresses are under the
+     * section's, also for the site's first section, which is at the front of the site.
      *
      * @param  list<array<string, mixed>>  $sections
      * @return list<array{title: string, href: string, subsection: string, current: bool}>
@@ -100,8 +100,8 @@ final readonly class BlockSite
 
     /**
      * The sections a menu links to: the published ones with a title, the first of them only if the navigation
-     * settings show it. The site's first section is its front page. A section that is an external link links to its
-     * address, if that is safe, in a new window unless it says otherwise. Links to the site's own pages name their
+     * settings show it. The site's first section is at its front. A section that is an external link links to its
+     * address, if that is safe, in a new window unless it says otherwise. Links to the site's own sections name their
      * section, so the editor can open it.
      *
      * @param  list<array<string, mixed>>  $sections

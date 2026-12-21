@@ -1,4 +1,4 @@
-{# The site's published sections; nothing for a site without any, or on a page the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. The current section's subsections are a second row under the links, and in the panel they are under their section's link. #}
+{# The site's published sections; nothing for a site without any, or on a section the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. The current section's subsections are a second row under the links, and in the panel they are under their section's link. #}
 {% if site.menu and not site.menuHidden %}
   <nav class="{{ classes }}" aria-label="Menu">
     <button class="bb-menu-button" type="button" aria-expanded="false" aria-controls="bb-menu-{{ block.id }}" aria-label="Menu">
