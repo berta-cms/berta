@@ -107,12 +107,25 @@ it('adds a subsection to a section of a subsite', function () {
     expect(subsectionsOf('works', 'other'))->toBe([['name' => 'prints', 'title' => 'Prints', 'published' => '1']]);
 });
 
-it('refuses a subsection without a title, or of a site or section that is not there', function (array $body, int $status) {
+it('adds an untitled subsection, named untitled', function (array $title) {
+    postJson(route('section_subsections'), ['site' => '', 'section' => 'works', ...$title])
+        ->assertCreated()
+        ->assertJsonPath('subsection.name', 'untitled')
+        ->assertJsonPath('subsection.title', '');
+    postJson(route('section_subsections'), ['site' => '', 'section' => 'works', ...$title])
+        ->assertJsonPath('subsection.name', 'untitled-1');
+
+    expect(subsectionsOf('works')[2])->toBe(['name' => 'untitled', 'title' => '', 'published' => '1']);
+})->with([
+    'no title' => [[]],
+    'an empty title' => [['title' => ' ']],
+]);
+
+it('refuses a subsection of a site or section that is not there', function (array $body, int $status) {
     postJson(route('section_subsections'), ['site' => '', 'section' => 'works', 'title' => 'Prints', ...$body])->assertStatus($status);
 
     expect(subsectionsOf('works'))->toHaveCount(2);
 })->with([
-    'no title' => [['title' => ''], 422],
     'a site that is not there' => [['site' => '../other'], 422],
     'a section that is not there' => [['section' => 'missing'], 404],
 ]);
@@ -152,13 +165,24 @@ it('changes the SEO fields of a subsection and whether it is published', functio
         ->and($prints['@attributes']['published'])->toBe('1');
 });
 
-it('refuses a change to a field it does not have, a title left empty, or a subsection that is not there', function (array $body, int $status) {
+it('names a subsection untitled when its title is cleared', function () {
+    file_put_contents($this->storage . '/blocks.works~paintings.json', subsectionBlocks('Paintings'));
+
+    patchJson(route('section_subsections'), ['site' => '', 'section' => 'works', 'subsection' => 'paintings', 'field' => 'title', 'value' => ' '])
+        ->assertOk()
+        ->assertJsonPath('subsection.name', 'untitled')
+        ->assertJsonPath('oldName', 'paintings');
+
+    expect(subsectionsOf('works')[0])->toBe(['name' => 'untitled', 'title' => '', 'published' => '1'])
+        ->and(file_get_contents($this->storage . '/blocks.works~untitled.json'))->toBe(subsectionBlocks('Paintings'));
+});
+
+it('refuses a change to a field it does not have, or a subsection that is not there', function (array $body, int $status) {
     patchJson(route('section_subsections'), ['site' => '', 'section' => 'works', 'subsection' => 'paintings', ...$body])->assertStatus($status);
 
     expect(subsectionsOf('works')[0])->toBe(['name' => 'paintings', 'title' => 'Paintings', 'published' => '1']);
 })->with([
     'a field it does not have' => [['field' => 'name', 'value' => 'other'], 422],
-    'an empty title' => [['field' => 'title', 'value' => ' '], 422],
     'published that is not yes or no' => [['field' => 'published', 'value' => 'maybe'], 422],
     'a subsection that is not there' => [['subsection' => 'missing', 'field' => 'title', 'value' => 'Other'], 404],
 ]);

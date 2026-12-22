@@ -56,13 +56,13 @@ class SectionSubsectionsDataService
     }
 
     /**
-     * Adds a published subsection after the others, named after its title
+     * Adds a published subsection after the others, named after its title, or "untitled" without one
      *
      * @return array<string, mixed> The new subsection
      */
-    public function create(string $title): array
+    public function create(?string $title): array
     {
-        $title = trim($title);
+        $title = trim((string) $title);
         $subsection = [
             '@attributes' => ['published' => '1'],
             'name' => $this->uniqueName($title),
@@ -176,12 +176,13 @@ class SectionSubsectionsDataService
     }
 
     /**
-     * A name for the title that no other subsection of the section has, made as section names are. $currentName is
-     * the renamed subsection's own name, which it may keep, as when only the title's case changes.
+     * A name for the title that no other subsection of the section has, made as section names are, and "untitled" for
+     * an empty title. $currentName is the renamed subsection's own name, which it may keep, as when only the title's
+     * case changes.
      */
     private function uniqueName(string $title, ?string $currentName = null): string
     {
-        $name = Helpers::slugify($title, '-', '\._-', true) ?: '_';
+        $name = $title === '' ? 'untitled' : (Helpers::slugify($title, '-', '\._-', true) ?: '_');
         $names = array_diff(array_column($this->get(), 'name'), [$currentName]);
         $base = $name;
         $i = 1;

@@ -2,6 +2,9 @@
 
 namespace App\Sites\Sections\Subsections;
 
+/**
+ * Adds a subsection to a section, with a title or untitled
+ */
 class CreateSubsectionRequest extends SectionSubsectionsRequest
 {
     /**
@@ -11,7 +14,7 @@ class CreateSubsectionRequest extends SectionSubsectionsRequest
     {
         return [
             ...parent::rules(),
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

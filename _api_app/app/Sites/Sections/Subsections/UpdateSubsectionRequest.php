@@ -22,7 +22,7 @@ class UpdateSubsectionRequest extends SectionSubsectionsRequest
             'field' => ['required', Rule::in([...SectionSubsectionsDataService::TEXT_FIELDS, 'published'])],
             'value' => match ($field) {
                 'published' => ['required', 'boolean'],
-                'title' => ['required', 'string', 'max:255'],
+                'title' => ['present', 'nullable', 'string', 'max:255'],
                 default => ['present', 'nullable', 'string', 'max:1000'],
             },
         ];
