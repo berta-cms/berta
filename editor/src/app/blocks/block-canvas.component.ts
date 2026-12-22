@@ -35,7 +35,13 @@ import { Store } from '@ngxs/store';
 import * as WebFont from 'webfontloader';
 import { nanoid } from 'nanoid';
 import { Observable, combineLatest } from 'rxjs';
-import { distinctUntilChanged, filter, finalize, map } from 'rxjs/operators';
+import {
+  auditTime,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  map,
+} from 'rxjs/operators';
 
 import { AppState } from '../app-state/app.state';
 import { AppStateModel } from '../app-state/app-state.interface';
@@ -2071,6 +2077,8 @@ export class BlockCanvasComponent implements OnInit {
       this.store.select(AppState.getSubsection),
       this.store.select(SiteSectionsState.getCurrentSiteSections),
     ]).pipe(
+      // A rename changes the sections and the shown name one after the other; the canvas takes them together
+      auditTime(0),
       map(([section, subsection, sections]): ShownSection => {
         const subsections = subsectionsOf(
           sections.find((siteSection) => siteSection.name === section),

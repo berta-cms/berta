@@ -29,6 +29,179 @@ aside {
   }
 }
 
+// The title input and the buttons of a section's or subsection's row in the sidebar
+@mixin row-controls {
+  input {
+    background-color: transparent;
+    border: 0;
+    font-family: AvenirNext, Helvetica, Arial, sans-serif;
+    font-size: 1em;
+    outline: none;
+    padding: 0;
+    transition: color 0.2s;
+
+    &:focus {
+      color: variables.$berta-accent;
+    }
+  }
+
+  button {
+    background: none;
+    border: 0;
+    color: variables.$black;
+    cursor: pointer;
+    margin-left: 0.8rem;
+    padding: 0;
+    transition: color 0.2s;
+
+    svg {
+      path {
+        fill: variables.$black;
+        transition: fill 0.2s;
+      }
+    }
+
+    &:hover,
+    &.active {
+      color: variables.$berta-accent;
+
+      svg {
+        path {
+          fill: variables.$berta-accent;
+        }
+      }
+    }
+
+    &.delete {
+      &:hover,
+      &.active {
+        svg {
+          path {
+            fill: variables.$error-color;
+          }
+        }
+      }
+    }
+  }
+}
+
+// A section's subsections, listed under its row on a line from its fold arrow. A row's buttons show only while the
+// subsection is shown in the canvas, hovered, focused or has its settings open.
+berta-section-subsections {
+  display: block;
+
+  .subsections {
+    background-color: variables.$white;
+    border-bottom: 1px solid variables.$grey-10;
+    padding-bottom: 0.7em;
+    position: relative;
+
+    &::before {
+      border-left: 1px solid variables.$grey-20;
+      bottom: 0.7em;
+      content: "";
+      left: 1.8em;
+      position: absolute;
+      top: 0;
+    }
+  }
+
+  .subsection-list {
+    background-color: transparent;
+  }
+
+  .subsection,
+  .add-subsection {
+    margin-left: 1.8em;
+  }
+
+  .subsection {
+    &.is-open {
+      background-color: color-mix(
+        in srgb,
+        variables.$berta-accent 7%,
+        transparent
+      );
+
+      berta-inline-text-input {
+        color: variables.$berta-accent;
+      }
+    }
+
+    &.is-unpublished:not(.is-open) berta-inline-text-input {
+      color: variables.$grey-40;
+    }
+
+    &.is-expanded {
+      background-color: variables.$grey-1;
+    }
+
+    &.is-open,
+    &.is-expanded,
+    &:hover,
+    &:focus-within {
+      .subsection-buttons {
+        opacity: 1;
+      }
+    }
+  }
+
+  .subsection-head {
+    align-items: center;
+    display: flex;
+    font-size: variables.$input-font-size;
+    padding: 0.45em 1.3em;
+
+    @include row-controls;
+
+    berta-inline-text-input {
+      flex-grow: 1;
+      min-width: 0;
+    }
+
+    .edit-icon {
+      cursor: pointer;
+      margin-left: 0.5rem;
+      max-height: 0.8em;
+    }
+  }
+
+  .subsection-buttons {
+    display: flex;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .subsection-settings {
+    padding: 0.5em 1.3em 0.3em;
+
+    berta-long-text-input {
+      display: block;
+      margin-bottom: 1em;
+    }
+  }
+
+  .add-subsection {
+    background: none;
+    border: 0;
+    color: variables.$berta-accent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: variables.$input-font-size;
+    padding: 0.45em 1.3em;
+  }
+
+  // A subsection being dragged into place
+  .subsection.cdk-drag-preview {
+    background-color: variables.$white;
+    box-shadow: 0 0.25em 0.75em rgb(0 0 0 / 15%);
+  }
+
+  .subsection.cdk-drag-placeholder {
+    opacity: 0.3;
+  }
+}
+
 .setting-group {
   transition: background-color 0.2s;
 
@@ -63,58 +236,7 @@ aside {
       }
     }
 
-    input {
-      background-color: transparent;
-      border: 0;
-      font-family: AvenirNext, Helvetica, Arial, sans-serif;
-      font-size: 1em;
-      outline: none;
-      padding: 0;
-      transition: color 0.2s;
-
-      &:focus {
-        color: variables.$berta-accent;
-      }
-    }
-
-    button {
-      background: none;
-      border: 0;
-      color: variables.$black;
-      cursor: pointer;
-      margin-left: 0.8rem;
-      padding: 0;
-      transition: color 0.2s;
-
-      svg {
-        path {
-          fill: variables.$black;
-          transition: fill 0.2s;
-        }
-      }
-
-      &:hover,
-      &.active {
-        color: variables.$berta-accent;
-
-        svg {
-          path {
-            fill: variables.$berta-accent;
-          }
-        }
-      }
-
-      &.delete {
-        &:hover,
-        &.active {
-          svg {
-            path {
-              fill: variables.$error-color;
-            }
-          }
-        }
-      }
-    }
+    @include row-controls;
 
     .drop-icon {
       transition: transform 0.2s;
@@ -169,6 +291,39 @@ aside {
     h3 {
       border-top: 0;
     }
+  }
+
+  // A section's fold arrow for its subsections, or the space for one, so every title starts at the same place
+  h3 .fold {
+    flex: none;
+    margin: 0 0.6em 0 0;
+    text-align: left;
+    width: 1em;
+
+    // More specific than the row's button rules, which fill icons on hover
+    .fold-icon {
+      transform: rotate(-90deg);
+      transition: transform 0.2s;
+
+      path {
+        fill: none;
+        stroke: currentColor;
+      }
+
+      &.is-unfolded {
+        transform: none;
+      }
+    }
+  }
+
+  &.is-unpublished h3 berta-inline-text-input {
+    color: variables.$grey-40;
+  }
+
+  // The subsections follow the row without a line between
+  &.has-subsections-listed:not(.is-expanded) h3 {
+    border-bottom-color: transparent;
+    padding-bottom: 0.7em;
   }
 
   > .settings {
