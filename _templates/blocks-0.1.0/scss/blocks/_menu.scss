@@ -1,6 +1,6 @@
 // A menu is a row of links in the colour of its text, wrapping onto more rows when it doesn't fit. The current
-// section's subsections are a second row of links under it. The links of the current section and subsection, and a
-// link under the pointer, are underlined.
+// section's subsections are a second row of links under it, in the small text size. The links of the current section
+// and subsection, and a link under the pointer, are underlined.
 .bb-menu {
   // The open panel is placed from the menu
   position: relative;
@@ -29,6 +29,11 @@
 
 .bb-submenu {
   margin-top: var(--bb-space-s);
+}
+
+.bb-submenu,
+.bb-submenu-in-panel {
+  font-size: var(--bb-text-s);
 }
 
 // The panel of a folded menu shows the subsections under their section's link instead
