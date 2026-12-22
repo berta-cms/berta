@@ -16,13 +16,19 @@ import { assignByPath } from '../../../shared/helpers';
 import {
   SiteSectionBackgroundFile,
   SiteSectionStateModel,
+  SiteSubsectionModel,
 } from './site-sections-state.model';
+import { subsectionsOf } from '../../../blocks/block-site';
 import { AppStateService } from '../../../app-state/app-state.service';
 import { AppState } from '../../../app-state/app.state';
 import { UpdateAppStateAction } from '../../../app-state/app.actions';
 import {
   UpdateSiteSectionAction,
   UpdateSiteSectionFromSyncAction,
+  CreateSubsectionAction,
+  UpdateSubsectionAction,
+  OrderSubsectionsAction,
+  DeleteSubsectionAction,
   DeleteSiteSectionsAction,
   RenameSiteSectionsSitenameAction,
   DeleteSiteSectionAction,
@@ -56,6 +62,16 @@ import {
 import { UserLoginAction } from '../../../user/user.actions';
 import { FileUploadService } from '../../shared/file-upload.service';
 import { Injectable } from '@angular/core';
+
+/**
+ * The server's answer to a change of a section's subsections: their list as saved, and a changed subsection with its
+ * name before the change
+ */
+interface SubsectionsResponse {
+  subsections: SiteSubsectionModel[];
+  subsection?: SiteSubsectionModel;
+  oldName?: string | null;
+}
 
 @State<SiteSectionStateModel[]>({
   name: 'siteSections',
@@ -772,6 +788,142 @@ export class SiteSectionsState implements NgxsOnInit {
           dispatch(new DeleteSectionTagsAction(action.section));
           dispatch(new DeleteSectionEntriesAction(action.section));
         }
+      }),
+    );
+  }
+
+  @Action(CreateSubsectionAction)
+  createSubsection(
+    context: StateContext<SiteSectionStateModel[]>,
+    action: CreateSubsectionAction,
+  ) {
+    return this.syncSubsections(
+      context,
+      action,
+      { title: action.title },
+      'POST',
+    );
+  }
+
+  @Action(UpdateSubsectionAction)
+  updateSubsection(
+    context: StateContext<SiteSectionStateModel[]>,
+    action: UpdateSubsectionAction,
+  ) {
+    return this.syncSubsections(
+      context,
+      action,
+      {
+        subsection: action.subsection,
+        field: action.field,
+        value: action.value,
+      },
+      'PATCH',
+    ).pipe(
+      tap((response) => {
+        // The canvas goes on showing a renamed subsection under its new name, before the route catches up with it
+        if (
+          response.oldName &&
+          response.subsection &&
+          this.store.selectSnapshot(AppState.getSite) === action.site &&
+          this.store.selectSnapshot(AppState.getSection) === action.section &&
+          this.store.selectSnapshot(AppState.getSubsection) === response.oldName
+        ) {
+          context.dispatch(
+            new UpdateAppStateAction({ subsection: response.subsection.name }),
+          );
+        }
+      }),
+    );
+  }
+
+  @Action(OrderSubsectionsAction)
+  orderSubsections(
+    context: StateContext<SiteSectionStateModel[]>,
+    action: OrderSubsectionsAction,
+  ) {
+    // The new order shows at once, as when sections are dragged
+    this.setSubsections(
+      context,
+      action,
+      action.subsections.flatMap(
+        (name) =>
+          subsectionsOf(
+            context
+              .getState()
+              .find(
+                (section) =>
+                  section.site_name === action.site &&
+                  section.name === action.section,
+              ),
+          ).find((subsection) => subsection.name === name) ?? [],
+      ),
+    );
+
+    return this.syncSubsections(
+      context,
+      action,
+      { subsections: action.subsections },
+      'PUT',
+    );
+  }
+
+  @Action(DeleteSubsectionAction)
+  deleteSubsection(
+    context: StateContext<SiteSectionStateModel[]>,
+    action: DeleteSubsectionAction,
+  ) {
+    return this.syncSubsections(
+      context,
+      action,
+      { subsection: action.subsection },
+      'DELETE',
+    );
+  }
+
+  /**
+   * Sends a change of a section's subsections and keeps their list as the server answers it
+   */
+  private syncSubsections(
+    context: StateContext<SiteSectionStateModel[]>,
+    action: { site: string; section: string },
+    data: { [key: string]: unknown },
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  ) {
+    return this.appStateService
+      .sync(
+        'sectionSubsections',
+        { site: action.site, section: action.section, ...data },
+        method,
+      )
+      .pipe(
+        tap((response: SubsectionsResponse) =>
+          this.setSubsections(context, action, response.subsections),
+        ),
+      );
+  }
+
+  private setSubsections(
+    { getState, setState }: StateContext<SiteSectionStateModel[]>,
+    action: { site: string; section: string },
+    subsections: SiteSubsectionModel[],
+  ) {
+    setState(
+      getState().map((section) => {
+        if (
+          section.site_name !== action.site ||
+          section.name !== action.section
+        ) {
+          return section;
+        }
+
+        if (!subsections.length) {
+          const withoutSubsections = { ...section };
+          delete withoutSubsections.subsections;
+          return withoutSubsections;
+        }
+
+        return { ...section, subsections: { subsection: subsections } };
       }),
     );
   }

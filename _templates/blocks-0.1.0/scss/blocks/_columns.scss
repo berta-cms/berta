@@ -1,0 +1,20 @@
+@use '../breakpoints';
+@use '../layout';
+
+// Columns share the width equally and stack on narrow screens
+.bb-columns {
+  display: flex;
+  gap: var(--bb-space-l);
+
+  @include breakpoints.mobile {
+    flex-direction: column;
+  }
+}
+
+.bb-column {
+  @include layout.flow;
+
+  flex: 1 1 0;
+  // Lets wide content, such as a long word or an image, shrink with the column instead of widening it
+  min-width: 0;
+}

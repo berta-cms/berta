@@ -17,12 +17,15 @@ import {
   CloneSectionAction,
   CreateSectionAction,
 } from './sections-state/site-sections.actions';
+import { SiteSettingsState } from '../settings/site-settings.state';
 import { SiteSectionsState } from './sections-state/site-sections.state';
 import { SiteSectionsComponent } from './site-sections.component';
+import { SubsectionsSidebarService } from './subsections-sidebar.service';
 
 describe('SiteSectionsComponent', () => {
   let harness: RouterTestingHarness;
   let sections$: BehaviorSubject<SiteSectionStateModel[]>;
+  let template: string;
 
   const section = (name: string, order: number): SiteSectionStateModel =>
     ({
@@ -49,6 +52,7 @@ describe('SiteSectionsComponent', () => {
 
   beforeEach(async () => {
     sections$ = new BehaviorSubject([section('home', 0), section('work', 1)]);
+    template = 'messy-0.4.2';
 
     const addSection = (name: string) => {
       sections$.next([
@@ -68,6 +72,9 @@ describe('SiteSectionsComponent', () => {
         }
         if (selector === SiteTemplateSettingsState.getIsResponsive) {
           return of(false);
+        }
+        if (selector === SiteSettingsState.getCurrentSiteTemplate) {
+          return of(template);
         }
         return of({});
       },
@@ -150,5 +157,64 @@ describe('SiteSectionsComponent', () => {
     expect(input).toBeTruthy();
     expect(input.value).toBe('clone-of-home');
     expect(document.activeElement).toBe(input);
+  });
+
+  it("closes a subsection's settings when a section's settings open", async () => {
+    const sidebar = TestBed.inject(SubsectionsSidebarService);
+    sidebar.expanded.set({ site: '', section: 'work', subsection: 'prints' });
+
+    await harness.navigateByUrl('/sections?site=');
+    expect(sidebar.expanded()).not.toBeNull();
+
+    await harness.navigateByUrl('/sections/home?site=');
+    expect(sidebar.expanded()).toBeNull();
+  });
+
+  describe('in the blocks template', () => {
+    /** The sections are listed in their order: home, then work */
+    const foldButton = (name: 'home' | 'work') =>
+      harness
+        .routeNativeElement!.querySelectorAll('berta-section')
+        [name === 'home' ? 0 : 1].querySelector<HTMLButtonElement>(
+          'h3 button.fold',
+        )!;
+
+    beforeEach(() => {
+      template = 'blocks-0.1.0';
+    });
+
+    it('lets every section list its subsections, with none yet too', async () => {
+      await harness.navigateByUrl('/sections?site=');
+
+      expect(foldButton('home')).toBeTruthy();
+      expect(foldButton('work').getAttribute('aria-expanded')).toBe('false');
+
+      foldButton('work').click();
+      await settle();
+
+      expect(foldButton('work').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it("folds a section's subsections while its settings are open", async () => {
+      await harness.navigateByUrl('/sections?site=');
+      foldButton('work').click();
+      await settle();
+
+      await harness.navigateByUrl('/sections/work?site=');
+      await settle();
+
+      expect(foldButton('work').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it("closes a section's settings when its subsections are listed", async () => {
+      await harness.navigateByUrl('/sections/work?site=');
+      await settle();
+
+      foldButton('work').click();
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/sections?site=');
+      expect(foldButton('work').getAttribute('aria-expanded')).toBe('true');
+    });
   });
 });

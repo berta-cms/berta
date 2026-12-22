@@ -1,5 +1,7 @@
 <?php
 
+use App\Blocks\BlockAreasController;
+use App\Blocks\BlockMediaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StateController;
 use App\Http\Middleware\Authenticate;
@@ -7,8 +9,10 @@ use App\Http\Middleware\EditorSync;
 use App\Http\Middleware\RenewEditorToken;
 use App\Http\Middleware\SetupMiddleware;
 use App\Setup\ServerRequirementsController;
+use App\Sites\Sections\Blocks\SectionBlocksController;
 use App\Sites\Sections\Entries\SectionEntriesController;
 use App\Sites\Sections\SiteSectionsController;
+use App\Sites\Sections\Subsections\SectionSubsectionsController;
 use App\Sites\Sections\Tags\SectionTagsController;
 use App\Sites\Settings\SiteSettingsController;
 use App\Sites\SitesController;
@@ -48,6 +52,9 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::get('sites/render-social-media-links/{site?}', [SitesController::class, 'renderSocialMediaLinks']);
     Route::patch('sites/settings', [SiteSettingsController::class, 'update'])->name('site_settings');
     Route::post('sites/settings/upload', [SiteSettingsController::class, 'upload'])->name('site_settings_upload');
+    Route::post('sites/blocks/media', [BlockMediaController::class, 'upload'])->name('block_media_upload');
+    Route::get('sites/blocks/areas', [BlockAreasController::class, 'show'])->name('block_areas');
+    Route::put('sites/blocks/areas', [BlockAreasController::class, 'update']);
     Route::post('sites/settings', [SiteSettingsController::class, 'createChildren']);
     Route::delete('sites/settings', [SiteSettingsController::class, 'deleteChildren']);
     Route::patch('sites/template-settings', [
@@ -101,6 +108,12 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::delete('entries', [SectionEntriesController::class, 'delete']);
     Route::patch('entries/move', [SectionEntriesController::class, 'move'])->name('section_entries_move');
     Route::patch('entries/positions', [SectionEntriesController::class, 'positions'])->name('section_entries_positions');
+    Route::get('blocks', [SectionBlocksController::class, 'show'])->name('section_blocks');
+    Route::put('blocks', [SectionBlocksController::class, 'update']);
+    Route::post('subsections', [SectionSubsectionsController::class, 'create'])->name('section_subsections');
+    Route::patch('subsections', [SectionSubsectionsController::class, 'update']);
+    Route::put('subsections', [SectionSubsectionsController::class, 'order']);
+    Route::delete('subsections', [SectionSubsectionsController::class, 'delete']);
     Route::put('entries/galleries', [SectionEntriesController::class, 'galleryOrder'])->name('entry_gallery');
     Route::post('entries/galleries', [SectionEntriesController::class, 'galleryUpload'])->name('entry_gallery_upload');
     Route::patch('entries/galleries', [SectionEntriesController::class, 'galleryCrop']);

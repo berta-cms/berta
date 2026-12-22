@@ -1,0 +1,22 @@
+{
+  "name": "core/separator",
+  "title": "Separator",
+  "attributes": {
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "supports": {
+    "color": { "text": true }
+  }
+}

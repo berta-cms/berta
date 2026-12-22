@@ -1,0 +1,78 @@
+{
+  "name": "core/group",
+  "title": "Group",
+  "attributes": {
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    },
+    "layout": {
+      "type": "string",
+      "enum": ["row"],
+      "setting": {
+        "title": "Layout",
+        "format": "select",
+        "values": [
+          { "title": "Stack", "value": "" },
+          { "title": "Row", "value": "row" }
+        ]
+      }
+    },
+    "justify": {
+      "type": "string",
+      "enum": ["center", "right", "space-between"],
+      "setting": {
+        "title": "Justify",
+        "format": "select",
+        "values": [
+          { "title": "Left", "value": "" },
+          { "title": "Center", "value": "center" },
+          { "title": "Right", "value": "right" },
+          { "title": "Space between", "value": "space-between" }
+        ],
+        "when": { "layout": "row" }
+      }
+    },
+    "verticalAlignment": {
+      "type": "string",
+      "enum": ["top", "bottom"],
+      "setting": {
+        "title": "Vertical alignment",
+        "format": "select",
+        "values": [
+          { "title": "Top", "value": "top" },
+          { "title": "Center", "value": "" },
+          { "title": "Bottom", "value": "bottom" }
+        ],
+        "when": { "layout": "row" }
+      }
+    }
+  },
+  "allowedBlocks": [
+    "core/heading",
+    "core/text",
+    "core/image",
+    "core/button",
+    "core/video",
+    "core/separator",
+    "core/spacer",
+    "core/site-title",
+    "core/menu",
+    "core/group"
+  ],
+  "supports": {
+    "color": { "text": true, "background": true, "link": true },
+    "spacing": { "padding": true, "blockGap": true },
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "layout": "flow"
+}

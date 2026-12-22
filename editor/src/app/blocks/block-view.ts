@@ -1,0 +1,220 @@
+import { isSafeLink } from './block-link';
+import { BlockMenuItem, BlockSite, BlockSubmenuItem } from './block-site';
+import { blockStyleClass, isRow } from './block-style';
+import { BlockVideo, toBlockVideo } from './block-video';
+import { Block } from './blocks-state/blocks-state.model';
+
+/**
+ * The folder in the site's media folder that keeps the files of all its blocks, as BlockRenderService names it
+ */
+export const BLOCK_MEDIA_FOLDER = '~blocks';
+
+const ALIGNMENTS = ['wide', 'full'];
+/** A video's aspect ratios other than the 16:9 it has by default */
+const RATIOS = ['4-3', '1-1', '9-16', '21-9'];
+const SIZES = ['s', 'm', 'l', 'xl'];
+/** How a row lays out its blocks other than from the left */
+const JUSTIFICATIONS = ['center', 'right', 'space-between'];
+/** Where a row puts its blocks other than in the middle */
+const VERTICAL_ALIGNMENTS = ['top', 'bottom'];
+/** When a menu folds behind its button other than when its links don't fit */
+const MENU_FOLDS = ['always', 'never'];
+
+/**
+ * What the canvas shows for a block: the same classes and values the site's Twig templates render
+ */
+export interface BlockView {
+  id: string;
+  name: string;
+  classes: string;
+  /** Whether it lays out its blocks side by side, as a group set to a row */
+  isRow: boolean;
+  level: number;
+  text: string;
+  /** The url attribute as the block has it, as a video's address */
+  url: string;
+  /** A button's link, null for none or one that isn't safe */
+  link: string | null;
+  /** Whether a button's link opens in a new window */
+  newWindow: boolean;
+  /** A spacer's size, from the Spacing design settings */
+  size: string;
+  image: BlockViewImage | null;
+  /** A video block's video, null for none or an address of no YouTube or Vimeo video */
+  video: BlockVideo | null;
+  /** The caption of an image or video */
+  caption: string;
+  /** A menu's links */
+  menu: BlockMenuItem[];
+  /** A menu's links to the current section's subsections */
+  submenu: BlockSubmenuItem[];
+  /** Whether a subsection is shown, so a menu marks its section's link as part of the path to it */
+  isSubsectionShown: boolean;
+  /** Whether the navigation settings hide a site title or menu on this section, so the site leaves it out */
+  hiddenHere: boolean;
+  children: BlockView[];
+}
+
+export interface BlockViewImage {
+  src: string;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  caption: string;
+}
+
+/**
+ * The blocks as the canvas shows them. A block of an unknown type is left out, as on the site.
+ */
+export function toBlockViews(blocks: Block[], site: BlockSite): BlockView[] {
+  return blocks
+    .map((block) => toBlockView(block, site))
+    .filter((view): view is BlockView => view !== null);
+}
+
+/** A shown block and the block that holds it, null at the top of the section */
+export interface PlacedBlockView {
+  block: BlockView;
+  parentId: string | null;
+}
+
+/**
+ * Each shown block by its id, the blocks inside other blocks too
+ */
+export function placeBlockViews(
+  blocks: BlockView[],
+  parentId: string | null = null,
+  placed = new Map<string, PlacedBlockView>(),
+): Map<string, PlacedBlockView> {
+  for (const block of blocks) {
+    placed.set(block.id, { block, parentId });
+    placeBlockViews(block.children, block.id, placed);
+  }
+
+  return placed;
+}
+
+function toBlockView(block: Block, site: BlockSite): BlockView | null {
+  const match = /^core\/([a-z][a-z0-9-]*)$/.exec(block.type ?? '');
+
+  if (!match) {
+    return null;
+  }
+
+  const name = match[1];
+  const attrs = block.attrs ?? {};
+  const classes = ['bb', `bb-${name}`];
+
+  if (ALIGNMENTS.includes(attrs['align'] as string)) {
+    classes.push(`bb-align-${attrs['align']}`);
+  }
+
+  if (RATIOS.includes(attrs['ratio'] as string)) {
+    classes.push(`bb-ratio-${attrs['ratio']}`);
+  }
+
+  if (isRow(block)) {
+    classes.push('bb-row');
+
+    if (JUSTIFICATIONS.includes(attrs['justify'] as string)) {
+      classes.push(`bb-justify-${attrs['justify']}`);
+    }
+
+    if (VERTICAL_ALIGNMENTS.includes(attrs['verticalAlignment'] as string)) {
+      classes.push(`bb-valign-${attrs['verticalAlignment']}`);
+    }
+  }
+
+  // When a menu folds behind its button: when its links don't fit (the canvas measures them), always or never
+  if (name === 'menu') {
+    classes.push(
+      MENU_FOLDS.includes(attrs['fold'] as string)
+        ? `bb-menu-fold-${attrs['fold']}`
+        : 'bb-menu-auto',
+    );
+  }
+
+  const styleClass = blockStyleClass(block);
+
+  if (styleClass) {
+    classes.push(styleClass);
+  }
+
+  const level = attrs['level'];
+
+  return {
+    id: block.id,
+    name,
+    classes: classes.join(' '),
+    isRow: isRow(block),
+    level:
+      typeof level === 'number' &&
+      Number.isInteger(level) &&
+      level >= 1 &&
+      level <= 6
+        ? level
+        : 2,
+    // A site title shows the site's heading, linked to the site's front
+    text:
+      name === 'site-title'
+        ? site.title
+        : typeof attrs['text'] === 'string'
+          ? attrs['text']
+          : '',
+    url: typeof attrs['url'] === 'string' ? attrs['url'] : '',
+    link: name === 'site-title' ? site.homeLink : toLink(attrs['url']),
+    newWindow: attrs['newWindow'] === 'yes',
+    size: SIZES.includes(attrs['size'] as string)
+      ? (attrs['size'] as string)
+      : 'l',
+    image: name === 'image' ? toImage(attrs, site.mediaUrl) : null,
+    video:
+      name === 'video' && typeof attrs['url'] === 'string'
+        ? toBlockVideo(attrs['url'])
+        : null,
+    caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
+    menu: name === 'menu' ? site.menu : [],
+    submenu: name === 'menu' ? site.submenu : [],
+    isSubsectionShown: site.currentSubsection !== null,
+    hiddenHere:
+      (name === 'site-title' && site.titleHidden) ||
+      (name === 'menu' && site.menuHidden),
+    children: toBlockViews(block.children ?? [], site),
+  };
+}
+
+function toLink(url: unknown): string | null {
+  return typeof url === 'string' && url !== '' && isSafeLink(url) ? url : null;
+}
+
+/**
+ * The image of an image block, from the site's block media folder. A file name with a path shows nothing.
+ */
+function toImage(
+  attrs: { [key: string]: unknown },
+  mediaUrl: string,
+): BlockViewImage | null {
+  const fileName = attrs['src'];
+
+  if (
+    typeof fileName !== 'string' ||
+    fileName === '' ||
+    fileName.includes('/') ||
+    fileName.includes('\\') ||
+    fileName.startsWith('.')
+  ) {
+    return null;
+  }
+
+  const width = attrs['width'];
+  const height = attrs['height'];
+  const hasSize = Number.isInteger(width) && Number.isInteger(height);
+
+  return {
+    src: `${mediaUrl}/${BLOCK_MEDIA_FOLDER}/${encodeURIComponent(fileName)}`,
+    width: hasSize ? (width as number) : null,
+    height: hasSize ? (height as number) : null,
+    alt: typeof attrs['alt'] === 'string' ? attrs['alt'] : '',
+    caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
+  };
+}

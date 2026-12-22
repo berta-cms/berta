@@ -1,0 +1,18 @@
+// A button is a link in the accent color with small rounded corners. Its block takes the content width, the link only
+// the width of its text.
+.bb-button {
+  .bb-button-link {
+    display: inline-block;
+    padding: 0.6em 1.4em;
+    border-radius: var(--bb-radius-s);
+    background-color: var(--bb-color-accent);
+    color: var(--bb-color-background);
+    line-height: 1.2;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--bb-color-background);
+      opacity: 0.85;
+    }
+  }
+}

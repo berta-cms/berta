@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http';
 import { Injectable, Injector, inject } from '@angular/core';
 import { Actions, Store, ofActionDispatched } from '@ngxs/store';
+import { customAlphabet } from 'nanoid';
 import { filter, take, tap } from 'rxjs/operators';
 
 import { PopupState } from '../popup/popup.interface';
@@ -16,6 +17,9 @@ import {
   UserLogoutAction,
   UserTokenRenewedAction,
 } from '../user/user.actions';
+
+/** The API accepts only hex characters in a window id (EditorSync middleware) */
+const randomId = customAlphabet('0123456789abcdef', 32);
 
 /** How often coming back to the editor tab checks for changes made elsewhere, at most. */
 const FOCUS_CHECK_INTERVAL_MS = 10 * 1000;
@@ -197,10 +201,3 @@ export const editorSyncInterceptor: HttpInterceptorFn = (request, next) => {
     }),
   );
 };
-
-function randomId(): string {
-  // crypto.randomUUID() needs HTTPS; local Berta sites run on plain HTTP.
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
-}

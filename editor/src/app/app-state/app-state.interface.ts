@@ -12,6 +12,8 @@ export interface AppStateModel {
   site: string | null;
   section: string | null;
   tag: string | null;
+  /** The subsection of the section the blocks template shows */
+  subsection: string | null;
   urls: { [name: string]: string };
   forgotPasswordUrl: string;
   googleLoginUrl: string;

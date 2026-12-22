@@ -30,6 +30,10 @@ const templates = [
     dest: "_templates/mashup-0.3.5",
     files: ["_templates/mashup-0.3.5/scss/**/*.scss"],
   },
+  {
+    dest: "_templates/blocks-0.1.0",
+    files: ["_templates/blocks-0.1.0/scss/**/*.scss"],
+  },
 ];
 
 const vendorAssets = [

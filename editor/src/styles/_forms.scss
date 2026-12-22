@@ -381,6 +381,11 @@ color-picker {
   position: absolute;
 }
 
+// The picker of a block's colour shows under its colours, in the flow of the block inspector
+berta-block-color-field color-picker {
+  position: static;
+}
+
 .color-picker {
   button {
     margin-left: 0.5em;

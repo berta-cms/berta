@@ -1,0 +1,23 @@
+{
+  "name": "core/column",
+  "title": "Column",
+  "attributes": {},
+  "parent": ["core/columns"],
+  "allowedBlocks": [
+    "core/heading",
+    "core/text",
+    "core/image",
+    "core/button",
+    "core/video",
+    "core/separator",
+    "core/spacer",
+    "core/site-title",
+    "core/menu",
+    "core/group"
+  ],
+  "supports": {
+    "color": { "background": true },
+    "spacing": { "padding": true },
+    "layout": { "verticalAlignment": true }
+  }
+}

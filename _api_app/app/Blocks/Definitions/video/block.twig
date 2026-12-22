@@ -1,0 +1,9 @@
+{# A video of YouTube or Vimeo, in their own player; an address of any other video shows nothing #}
+{% if video %}
+  <figure class="{{ classes }}">
+    <iframe src="{{ video.src }}" title="{{ (attrs.caption ?? '') ?: 'Video' }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% if attrs.caption ?? '' %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}

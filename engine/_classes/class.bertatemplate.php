@@ -2,6 +2,7 @@
 
 use App\Configuration\SiteTemplatesConfigService;
 use App\Shared\Storage;
+use App\Sites\Sections\BlocksTemplateRenderService;
 use App\Sites\Sections\DefaultTemplateRenderService;
 use App\Sites\Sections\Entries\SectionEntriesDataService;
 use App\Sites\Sections\MashupTemplateRenderService;
@@ -125,7 +126,8 @@ class BertaTemplate extends BertaBase
                 $request,
                 $siteSlug,
                 $siteSections,
-                $tags
+                $tags,
+                $this->templateName == 'blocks'
             );
 
             return;
@@ -164,6 +166,10 @@ class BertaTemplate extends BertaBase
 
             case 'mashup':
                 $templateRenderService = new MashupTemplateRenderService;
+                break;
+
+            case 'blocks':
+                $templateRenderService = new BlocksTemplateRenderService;
                 break;
 
             default:

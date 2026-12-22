@@ -16,10 +16,15 @@ export class FileUploadService {
     private appStateService: AppStateService,
   ) {}
 
-  upload(urlName: string, data: { path: string; value: string | Blob }) {
+  /**
+   * Posts the fields as a form to the API URL of the given name, as a file with the path of the setting it is for
+   */
+  upload(urlName: string, fields: { [name: string]: string | Blob }) {
     const formData = new FormData();
-    formData.append('path', data.path);
-    formData.append('value', data.value);
+
+    Object.entries(fields).forEach(([name, value]) =>
+      formData.append(name, value),
+    );
 
     return combineLatest([
       this.store.select((state) => state.app),
