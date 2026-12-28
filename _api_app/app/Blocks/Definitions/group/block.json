@@ -61,6 +61,7 @@
     "core/heading",
     "core/text",
     "core/image",
+    "core/gallery",
     "core/button",
     "core/video",
     "core/separator",

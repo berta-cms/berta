@@ -1,0 +1,23 @@
+{# Images and videos as a slideshow or a grid. Without JavaScript a slideshow is a row of slides to scroll through, one
+   at a time; blocks.js turns it into a slideshow with buttons, and opens images in full screen when the block says so,
+   where the link to each image is the fallback. #}
+{% if gallery and gallery.items %}
+  <div class="{{ classes }}"{% if attrs.autoplay ?? null %} data-autoplay="{{ attrs.autoplay }}"{% endif %}>
+    <div class="bb-gallery-items">
+      {% for item in gallery.items %}
+        <figure class="bb-gallery-item">
+          {% if item.type == 'video' %}
+            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} data-autoplay{% endif %}></video>
+          {% else %}
+            {% if gallery.fullscreen %}<a class="bb-gallery-link" href="{{ item.src }}">{% endif -%}
+            <img class="bb-gallery-media" src="{{ item.src }}"{% if item.srcset %} srcset="{{ item.srcset }}" sizes="{{ gallery.sizes }}"{% endif %} alt="{{ item.alt }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}" style="--bb-gallery-image-width: {{ item.width }}px"{% endif %} loading="lazy">
+            {%- if gallery.fullscreen %}</a>{% endif %}
+          {% endif %}
+          {% if item.caption %}
+            <figcaption class="bb-gallery-caption">{{ item.caption|raw }}</figcaption>
+          {% endif %}
+        </figure>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

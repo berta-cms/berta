@@ -22,6 +22,31 @@ class BlockMediaDataService extends Storage
      */
     public function uploadImage(UploadedFile $file): array
     {
+        $path = $this->keep($file);
+        ImageHelpers::downscaleToMaxSize($path);
+        [$width, $height] = getimagesize($path);
+
+        return ['src' => basename($path), 'width' => $width, 'height' => $height];
+    }
+
+    /**
+     * Keeps an uploaded video of a gallery in the block media folder, named as an image is
+     *
+     * @return array{src: string, type: 'video'} The file name, as a gallery file's `src`, and its type
+     */
+    public function uploadVideo(UploadedFile $file): array
+    {
+        return ['src' => basename($this->keep($file)), 'type' => 'video'];
+    }
+
+    /**
+     * Moves an uploaded file into the block media folder, named after the uploaded file, made unique in the folder,
+     * with the extension of its content
+     *
+     * @return string The path the file is kept at
+     */
+    private function keep(UploadedFile $file): string
+    {
         $folder = $this->MEDIA_ROOT . '/' . BlockRenderService::MEDIA_FOLDER;
 
         if (! is_dir($folder) && ! mkdir($folder, 0777, true) && ! is_dir($folder)) {
@@ -32,10 +57,6 @@ class BlockMediaDataService extends Storage
         $fileName = $this->getUniqueFileName($folder, $name . '.' . $file->guessExtension());
         $file->move($folder, $fileName);
 
-        $path = $folder . '/' . $fileName;
-        ImageHelpers::downscaleToMaxSize($path);
-        [$width, $height] = getimagesize($path);
-
-        return ['src' => $fileName, 'width' => $width, 'height' => $height];
+        return $folder . '/' . $fileName;
     }
 }

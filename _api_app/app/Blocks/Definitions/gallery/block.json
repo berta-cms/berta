@@ -1,0 +1,126 @@
+{
+  "name": "core/gallery",
+  "title": "Gallery",
+  "attributes": {
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["src"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string", "enum": ["video"] },
+          "src": { "type": "string", "maxLength": 255 },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "poster": { "type": "string", "maxLength": 255 },
+          "autoplay": { "type": "boolean" },
+          "caption": { "type": "string", "format": "richtext", "maxLength": 10000 }
+        }
+      }
+    },
+    "layout": {
+      "type": "string",
+      "enum": ["grid"],
+      "setting": {
+        "title": "Layout",
+        "format": "select",
+        "values": [
+          { "title": "Slideshow", "value": "" },
+          { "title": "Grid", "value": "grid" }
+        ]
+      }
+    },
+    "autoplay": {
+      "type": "integer",
+      "minimum": 0,
+      "setting": {
+        "title": "Autoplay",
+        "format": "text",
+        "allow_blank": true,
+        "validation": "zero_or_positive_integer",
+        "placeholder": "0",
+        "description": "Seconds before the next slide shows by itself. Empty or 0 is off.",
+        "when": { "layout": "" }
+      }
+    },
+    "columns": {
+      "type": "integer",
+      "enum": [2, 3, 4, 5, 6],
+      "default": 3,
+      "setting": {
+        "title": "Columns",
+        "format": "select",
+        "values": [
+          { "title": "2", "value": 2 },
+          { "title": "3", "value": 3 },
+          { "title": "4", "value": 4 },
+          { "title": "5", "value": 5 },
+          { "title": "6", "value": 6 }
+        ],
+        "when": { "layout": "grid" }
+      }
+    },
+    "columnsMobile": {
+      "type": "integer",
+      "enum": [1, 2, 3],
+      "default": 1,
+      "setting": {
+        "title": "Columns on small screens",
+        "format": "select",
+        "values": [
+          { "title": "1", "value": 1 },
+          { "title": "2", "value": 2 },
+          { "title": "3", "value": 3 }
+        ],
+        "when": { "layout": "grid" }
+      }
+    },
+    "captions": {
+      "type": "string",
+      "enum": ["hidden"],
+      "setting": {
+        "title": "Captions",
+        "format": "select",
+        "values": [
+          { "title": "Shown", "value": "" },
+          { "title": "Hidden", "value": "hidden" }
+        ],
+        "description": "Hidden captions still show in full screen.",
+        "when": { "layout": "grid" }
+      }
+    },
+    "fullscreen": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Open images in full screen",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ]
+      }
+    },
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "supports": {
+    "spacing": { "blockGap": true },
+    "border": { "radius": true }
+  },
+  "selectors": { "blockGap": ".bb-gallery-items", "border": ".bb-gallery-media" }
+}

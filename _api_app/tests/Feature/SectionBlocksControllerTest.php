@@ -184,6 +184,31 @@ it('saves groups at the top of a section, in columns and in groups, stacks and r
     expect(savedBlocks('', 'works')['blocks'])->toBe($blocks);
 });
 
+it('saves galleries of images and videos at the top of a section, in groups and in columns, keeping only the HTML a caption can have', function () {
+    $items = [
+        ['src' => 'photo.jpg', 'width' => 800, 'height' => 600, 'caption' => '<p>A <em>red</em> door<script>alert(1)</script> <a href="javascript:alert(1)">bad</a></p>'],
+        ['type' => 'video', 'src' => 'film.mp4', 'poster' => 'still.jpg', 'autoplay' => true],
+    ];
+    $gallery = ['id' => 'g1', 'type' => 'core/gallery', 'attrs' => [
+        'items' => $items, 'layout' => 'grid', 'columns' => 4, 'columnsMobile' => 2, 'captions' => 'hidden', 'fullscreen' => 'yes', 'align' => 'wide',
+    ], 'style' => ['spacing' => ['blockGap' => 's'], 'border' => ['radius' => 'm']]];
+    actingAs(new User);
+
+    putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
+        $gallery,
+        ['id' => 'g2', 'type' => 'core/group', 'children' => [['id' => 'g3', 'type' => 'core/gallery', 'attrs' => ['autoplay' => 12]]]],
+        columnsBlock([['id' => 'g4', 'type' => 'core/gallery']]),
+    ]])->assertOk();
+
+    $saved = savedBlocks('', 'works')['blocks'];
+
+    expect($saved[0]['attrs']['items'][0]['caption'])->toBe('<p>A <em>red</em> door <a>bad</a></p>')
+        ->and($saved[0]['attrs']['items'][1])->toBe($items[1])
+        ->and($saved[0]['style'])->toBe($gallery['style'])
+        ->and($saved[1]['children'][0]['attrs'])->toBe(['autoplay' => 12])
+        ->and($saved[2]['children'][0]['children'][0]['type'])->toBe('core/gallery');
+});
+
 it('saves the design options a block type supports, without their empty parts', function () {
     actingAs(new User);
 
@@ -284,6 +309,26 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'm', 'type' => 'core/menu', 'attrs' => ['fold' => 'sometimes']]],
         'blocks.0.attrs',
         'The attributes are invalid: Enum failed, enum: ["always","never"], data: "sometimes" at #->properties:fold',
+    ],
+    'gallery autoplay below zero' => [
+        [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['autoplay' => -1]]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Value more than 0 expected, -1 received at #->properties:autoplay',
+    ],
+    'gallery file without a file name' => [
+        [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['items' => [['caption' => 'No file']]]]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Required property missing: src, data: {"caption":"No file"} at #->properties:items->items[0]:0',
+    ],
+    'gallery file of another type than a video' => [
+        [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['items' => [['type' => 'audio', 'src' => 'song.mp3']]]]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["video"], data: "audio" at #->properties:items->items[0]:0->properties:type',
+    ],
+    'gallery file with what a file does not have' => [
+        [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.jpg', 'href' => 'https://example.com']]]]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Additional properties not allowed: href at #->properties:items->items[0]:0',
     ],
     'columns in a group' => [
         [['id' => 'g', 'type' => 'core/group', 'children' => [['id' => 'cols', 'type' => 'core/columns', 'children' => []]]]],

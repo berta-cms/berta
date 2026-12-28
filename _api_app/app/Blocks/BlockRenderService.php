@@ -79,6 +79,7 @@ class BlockRenderService
             'classes' => $this->getClasses($name, $block, $attrs),
             'children' => $this->render(is_array($block['children'] ?? null) ? $block['children'] : [], $site),
             'image' => $name === 'image' ? $this->getImage($attrs, $site->storage) : null,
+            'gallery' => $name === 'gallery' ? BlockGallery::view($attrs, $site->storage) : null,
             'link' => $this->getLink($attrs['url'] ?? null),
             'video' => $name === 'video' && is_string($attrs['url'] ?? null) ? BlockVideo::fromUrl($attrs['url']) : null,
             'site' => $site,
@@ -128,6 +129,24 @@ class BlockRenderService
             $classes[] = in_array($attrs['fold'] ?? null, self::MENU_FOLDS, true) ? "bb-menu-fold-{$attrs['fold']}" : 'bb-menu-auto';
         }
 
+        // A gallery's layout: a grid of its columns, with or without captions, or a slideshow
+        if ($name === 'gallery') {
+            if (($attrs['layout'] ?? null) === 'grid') {
+                [$columns, $columnsMobile] = BlockGallery::columns($attrs);
+                array_push($classes, 'bb-gallery-grid', "bb-gallery-columns-{$columns}", "bb-gallery-columns-mobile-{$columnsMobile}");
+
+                if (($attrs['captions'] ?? null) === 'hidden') {
+                    $classes[] = 'bb-gallery-captions-hidden';
+                }
+            } else {
+                $classes[] = 'bb-gallery-slideshow';
+            }
+
+            if (($attrs['fullscreen'] ?? null) === 'yes') {
+                $classes[] = 'bb-gallery-fullscreen';
+            }
+        }
+
         $styleClass = BlockStyle::className($block);
 
         if ($styleClass !== null) {
@@ -156,20 +175,20 @@ class BlockRenderService
     {
         $fileName = $attrs['src'] ?? null;
 
-        if (! is_string($fileName) || $fileName === '' || $fileName !== basename($fileName) || str_starts_with($fileName, '.')) {
+        if (! BlockMediaFile::isName($fileName)) {
             return null;
         }
 
         $width = $attrs['width'] ?? null;
         $height = $attrs['height'] ?? null;
-        $path = $storage->MEDIA_ROOT . '/' . self::MEDIA_FOLDER . '/' . $fileName;
+        $path = BlockMediaFile::path($storage, $fileName);
 
         if ((! is_int($width) || ! is_int($height)) && is_file($path) && $size = getimagesize($path)) {
             [$width, $height] = $size;
         }
 
         return [
-            'src' => $storage->MEDIA_URL . '/' . self::MEDIA_FOLDER . '/' . rawurlencode($fileName),
+            'src' => BlockMediaFile::url($storage, $fileName),
             'width' => is_int($width) ? $width : null,
             'height' => is_int($height) ? $height : null,
         ];

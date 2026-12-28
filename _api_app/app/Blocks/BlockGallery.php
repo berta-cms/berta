@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Blocks;
+
+use App\Shared\ImageHelpers;
+use App\Shared\Storage;
+
+/**
+ * The images and videos of a gallery block, as its markup shows them. An image comes with smaller copies of itself for
+ * the browser to choose from by the width it shows the image at, made the first time the gallery is shown.
+ */
+class BlockGallery
+{
+    /** The widths of an image's smaller copies; an image is never enlarged */
+    private const IMAGE_WIDTHS = [480, 960, 1600];
+
+    /** The widest a small screen is, as the template's breakpoint */
+    private const MOBILE_MAX_WIDTH = 599;
+
+    /** A grid's columns, and on small screens */
+    private const COLUMNS = [2, 3, 4, 5, 6];
+
+    private const COLUMNS_MOBILE = [1, 2, 3];
+
+    /**
+     * What a gallery block's markup shows: its files, the width its images take on the screen, for browsers that
+     * can't tell it from the layout (`sizes="auto"`), and whether its images open in full screen
+     *
+     * @param  array<string, mixed>  $attrs
+     * @return array{items: list<array<string, mixed>>, sizes: string, fullscreen: bool}
+     */
+    public static function view(array $attrs, Storage $storage): array
+    {
+        return [
+            'items' => self::items($attrs, $storage),
+            'sizes' => self::sizes($attrs),
+            'fullscreen' => ($attrs['fullscreen'] ?? null) === 'yes',
+        ];
+    }
+
+    /**
+     * A grid's columns and its columns on small screens, three and one for none or ones it can't have
+     *
+     * @param  array<string, mixed>  $attrs
+     * @return array{int, int}
+     */
+    public static function columns(array $attrs): array
+    {
+        return [
+            in_array($attrs['columns'] ?? null, self::COLUMNS, true) ? $attrs['columns'] : 3,
+            in_array($attrs['columnsMobile'] ?? null, self::COLUMNS_MOBILE, true) ? $attrs['columnsMobile'] : 1,
+        ];
+    }
+
+    /**
+     * The gallery's files in order, without those whose file name points outside the block media folder, as in a
+     * blocks file changed by hand
+     *
+     * @param  array<string, mixed>  $attrs
+     * @return list<array{type: 'image'|'video', src: string, srcset: string|null, width: int|null, height: int|null, alt: string, caption: string, poster: string|null, autoplay: bool}>
+     */
+    public static function items(array $attrs, Storage $storage): array
+    {
+        $items = [];
+
+        foreach (is_array($attrs['items'] ?? null) ? $attrs['items'] : [] as $item) {
+            if (! is_array($item) || ! BlockMediaFile::isName($item['src'] ?? null)) {
+                continue;
+            }
+
+            $items[] = ($item['type'] ?? null) === 'video' ? self::video($item, $storage) : self::image($item, $storage);
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @return array{type: 'image', src: string, srcset: string|null, width: int|null, height: int|null, alt: string, caption: string, poster: null, autoplay: false}
+     */
+    private static function image(array $item, Storage $storage): array
+    {
+        $fileName = $item['src'];
+        $width = $item['width'] ?? null;
+        $height = $item['height'] ?? null;
+        $path = BlockMediaFile::path($storage, $fileName);
+
+        if ((! is_int($width) || ! is_int($height)) && is_file($path) && $size = getimagesize($path)) {
+            [$width, $height] = $size;
+        }
+
+        $hasSize = is_int($width) && is_int($height);
+        $caption = self::caption($item);
+
+        return [
+            'type' => 'image',
+            'src' => BlockMediaFile::url($storage, $fileName),
+            'srcset' => $hasSize ? self::srcset($storage, $fileName, $width, $height) : null,
+            'width' => $hasSize ? $width : null,
+            'height' => $hasSize ? $height : null,
+            'alt' => self::description($caption),
+            'caption' => $caption,
+            'poster' => null,
+            'autoplay' => false,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @return array{type: 'video', src: string, srcset: null, width: int|null, height: int|null, alt: string, caption: string, poster: string|null, autoplay: bool}
+     */
+    private static function video(array $item, Storage $storage): array
+    {
+        $width = $item['width'] ?? null;
+        $height = $item['height'] ?? null;
+        $hasSize = is_int($width) && is_int($height);
+
+        return [
+            'type' => 'video',
+            'src' => BlockMediaFile::url($storage, $item['src']),
+            'srcset' => null,
+            'width' => $hasSize ? $width : null,
+            'height' => $hasSize ? $height : null,
+            'alt' => '',
+            'caption' => self::caption($item),
+            'poster' => BlockMediaFile::isName($item['poster'] ?? null) ? BlockMediaFile::url($storage, $item['poster']) : null,
+            'autoplay' => ($item['autoplay'] ?? false) === true,
+        ];
+    }
+
+    /**
+     * The screen width an image takes: a grid's share of it by its columns, a slideshow's all of it
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    private static function sizes(array $attrs): string
+    {
+        if (($attrs['layout'] ?? null) !== 'grid') {
+            return 'auto, 100vw';
+        }
+
+        [$columns, $columnsMobile] = self::columns($attrs);
+
+        return sprintf('auto, (max-width: %dpx) %dvw, %dvw', self::MOBILE_MAX_WIDTH, ceil(100 / $columnsMobile), ceil(100 / $columns));
+    }
+
+    /**
+     * An image's description for people who can't see it, from its caption, as a gallery has no other: its text, with
+     * a space where a line or paragraph ends
+     */
+    private static function description(string $caption): string
+    {
+        $text = strip_tags((string) preg_replace('~<br\s*/?>|</(?:p|li|h2|h3|h4)>~i', ' ', $caption));
+
+        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     */
+    private static function caption(array $item): string
+    {
+        return is_string($item['caption'] ?? null) ? $item['caption'] : '';
+    }
+
+    /**
+     * The image and its smaller copies, by width, or null for an image with none, as one narrower than the smallest
+     * copy. A copy that can't be made, as of a file that isn't there, is left out.
+     */
+    private static function srcset(Storage $storage, string $fileName, int $width, int $height): ?string
+    {
+        $folder = dirname(BlockMediaFile::path($storage, $fileName));
+        $candidates = [];
+
+        foreach (self::IMAGE_WIDTHS as $copyWidth) {
+            if ($copyWidth >= $width) {
+                break;
+            }
+
+            $copyHeight = (int) max(1, round($height * $copyWidth / $width));
+            $copy = ImageHelpers::getResizedSrc($folder, $fileName, $copyWidth, $copyHeight);
+
+            if ($copy !== $fileName) {
+                $candidates[] = BlockMediaFile::url($storage, $copy) . " {$copyWidth}w";
+            }
+        }
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        $candidates[] = BlockMediaFile::url($storage, $fileName) . " {$width}w";
+
+        return implode(', ', $candidates);
+    }
+}

@@ -9,6 +9,12 @@
     "core/columns": {
       "layout": "flex"
     },
+    "core/gallery": {
+      "selectors": {
+        "blockGap": ".bb-gallery-items",
+        "border": ".bb-gallery-media"
+      }
+    },
     "core/group": {
       "layout": "flow"
     },

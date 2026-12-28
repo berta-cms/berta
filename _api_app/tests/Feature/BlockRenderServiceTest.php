@@ -258,6 +258,102 @@ it('renders a video in its aspect ratio, and in 16:9 for an unknown ratio', func
     'unknown, as in a file changed by hand' => ['16-10', 'bb bb-video'],
 ]);
 
+it('renders a gallery as a slideshow of its images and videos, with their captions', function () {
+    writeBlockImage($this->blockMedia . '/photo.png', 40, 30);
+
+    $html = renderBlocks([
+        ['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['autoplay' => 5, 'items' => [
+            ['src' => 'photo.png', 'caption' => '<p>A <em>red</em>&nbsp;door</p>'],
+            ['type' => 'video', 'src' => 'film.mp4', 'poster' => 'still.jpg', 'autoplay' => true, 'width' => 1280, 'height' => 720, 'caption' => '<p>Film</p>'],
+            ['type' => 'video', 'src' => 'clip.mp4'],
+        ]]],
+    ]);
+
+    expect($html)->toContain('<div class="bb bb-gallery bb-gallery-slideshow" data-autoplay="5">')
+        ->toContain('<img class="bb-gallery-media" src="/storage/media/~blocks/photo.png" alt="A red door" width="40" height="30" style="--bb-gallery-image-width: 40px" loading="lazy">')
+        ->toContain('<figcaption class="bb-gallery-caption"><p>A <em>red</em>&nbsp;door</p></figcaption>')
+        ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" width="1280" height="720" poster="/storage/media/~blocks/still.jpg" controls controlslist="nodownload" preload="metadata" playsinline data-autoplay></video>')
+        ->toContain('<figcaption class="bb-gallery-caption"><p>Film</p></figcaption>')
+        ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/clip.mp4" controls controlslist="nodownload" preload="metadata" playsinline></video>')
+        ->and(substr_count($html, '<figure class="bb-gallery-item">'))->toBe(3)
+        ->and(substr_count($html, '<figcaption'))->toBe(2);
+});
+
+it('renders a slideshow that stays on its slide with autoplay empty or 0', function (array $attrs) {
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']], ...$attrs]]]);
+
+    expect($html)->toContain('<div class="bb bb-gallery bb-gallery-slideshow">')
+        ->not->toContain('data-autoplay');
+})->with(['no autoplay' => [[]], 'autoplay 0' => [['autoplay' => 0]]]);
+
+it('renders a gallery as a grid of its columns, with or without captions', function (array $attrs, string $classes, string $sizes) {
+    writeBlockImage($this->blockMedia . '/photo.png', 1000, 500);
+
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']], ...$attrs]]]);
+
+    expect($html)->toContain("<div class=\"{$classes}\">")
+        ->toContain("sizes=\"{$sizes}\"");
+})->with([
+    'its columns' => [['layout' => 'grid', 'columns' => 4, 'columnsMobile' => 2], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-4 bb-gallery-columns-mobile-2', 'auto, (max-width: 599px) 50vw, 25vw'],
+    'three columns and one on small screens by default' => [['layout' => 'grid'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1', 'auto, (max-width: 599px) 100vw, 34vw'],
+    'unknown columns, as in a file changed by hand' => [['layout' => 'grid', 'columns' => 9, 'columnsMobile' => 0], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1', 'auto, (max-width: 599px) 100vw, 34vw'],
+    'captions hidden' => [['layout' => 'grid', 'captions' => 'hidden'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-captions-hidden', 'auto, (max-width: 599px) 100vw, 34vw'],
+    'a slideshow, the width of the screen' => [['columns' => 4], 'bb bb-gallery bb-gallery-slideshow', 'auto, 100vw'],
+]);
+
+it('gives a gallery image smaller copies of itself to choose from, never larger than it', function (int $width, array $copies) {
+    writeBlockImage($this->blockMedia . '/photo.png', $width, 1000);
+
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']]]]]);
+    $srcset = collect($copies)
+        ->map(fn (array $copy) => "/storage/media/~blocks/_{$copy[0]}x{$copy[1]}_photo.png {$copy[0]}w")
+        ->push("/storage/media/~blocks/photo.png {$width}w")
+        ->implode(', ');
+
+    expect($html)->toContain("srcset=\"{$srcset}\"");
+
+    foreach ($copies as [$copyWidth, $copyHeight]) {
+        expect(array_slice(getimagesize("{$this->blockMedia}/_{$copyWidth}x{$copyHeight}_photo.png"), 0, 2))->toBe([$copyWidth, $copyHeight]);
+    }
+})->with([
+    'a large image' => [2000, [[480, 240], [960, 480], [1600, 800]]],
+    'a small image' => [600, [[480, 800]]],
+]);
+
+it('gives a gallery image no copies when it is no wider than the smallest', function () {
+    writeBlockImage($this->blockMedia . '/photo.png', 480, 1000);
+
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']]]]]);
+
+    expect($html)->not->toContain('srcset')->not->toContain('sizes')
+        ->and(glob($this->blockMedia . '/_*'))->toBe([]);
+});
+
+it('links a gallery\'s images to themselves when they open in full screen', function () {
+    $html = renderBlocks([
+        ['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['fullscreen' => 'yes', 'items' => [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4']]]],
+    ]);
+
+    expect($html)->toContain('<div class="bb bb-gallery bb-gallery-slideshow bb-gallery-fullscreen">')
+        ->toContain('<a class="bb-gallery-link" href="/storage/media/~blocks/photo.png"><img class="bb-gallery-media" src="/storage/media/~blocks/photo.png"')
+        ->and(substr_count($html, '<a '))->toBe(1);
+});
+
+it('leaves out gallery files whose names point outside the block media folder, and a gallery without files', function () {
+    $html = renderBlocks([
+        ['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [
+            ['src' => '../settings.xml'], ['src' => '.htaccess'], ['type' => 'video', 'src' => 'film.mp4', 'poster' => '../still.jpg'], 'photo.png',
+        ]]],
+        ['id' => 'g2', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'sub/photo.png']]]],
+        ['id' => 'g3', 'type' => 'core/gallery'],
+    ]);
+
+    expect(substr_count($html, '<figure'))->toBe(1)
+        ->and($html)->toContain('src="/storage/media/~blocks/film.mp4"')
+        ->not->toContain('poster')
+        ->and(substr_count($html, 'bb-gallery-slideshow'))->toBe(1);
+});
+
 it('renders a separator as a line of its width', function (array $attrs, string $classes) {
     expect(trim(renderBlocks([['id' => 's1', 'type' => 'core/separator', 'attrs' => $attrs]])))->toBe("<hr class=\"{$classes}\">");
 })->with([

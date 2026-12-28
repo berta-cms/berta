@@ -40,6 +40,17 @@ function imageNamedAsScript(): UploadedFile
     return UploadedFile::fake()->createWithContent('shell.php', file_get_contents($image->getPathname()));
 }
 
+/**
+ * An uploaded file with the start of an MP4 video, as much as tells its type by its content
+ */
+function fakeVideo(string $folder, string $name): UploadedFile
+{
+    $path = $folder . '/' . uniqid('video_');
+    file_put_contents($path, "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free");
+
+    return new UploadedFile($path, $name, null, null, true);
+}
+
 // A real unauthenticated request can't run here: the guard's failure path
 // logs out through the legacy engine, which isn't present in the temp root.
 it('requires authentication', function () {
@@ -106,6 +117,26 @@ it('refuses an image over the size limit', function () {
     config(['app.image_max_file_size' => 1]);
 
     postJson(route('block_media_upload'), ['file' => UploadedFile::fake()->image('photo.jpg')->size(2)])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('file');
+});
+
+it('keeps a video for a gallery, named as an image is', function () {
+    actingAs(new User);
+
+    postJson(route('block_media_upload'), ['file' => fakeVideo($this->bertaRoot, 'My Film.mp4')])
+        ->assertOk()
+        ->assertExactJson(['src' => 'my-film.mp4', 'type' => 'video']);
+    postJson(route('block_media_upload'), ['file' => fakeVideo($this->bertaRoot, 'clip.mov')])->assertOk()->assertJsonPath('src', 'clip.mp4');
+
+    expect($this->storage . '/media/~blocks/my-film.mp4')->toBeFile();
+});
+
+it('refuses a video over the video size limit', function () {
+    actingAs(new User);
+    config(['app.video_max_file_size' => 0]);
+
+    postJson(route('block_media_upload'), ['file' => fakeVideo($this->bertaRoot, 'film.mp4')])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('file');
 });

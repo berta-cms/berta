@@ -224,7 +224,8 @@ class BlockDocumentValidator
         }
 
         try {
-            $this->attributeSchema($definition)->in((object) $attrs);
+            // Objects inside the attributes, as a gallery's files, are checked as objects too, not as arrays
+            $this->attributeSchema($definition)->in(json_decode(json_encode((object) $attrs)));
         } catch (InvalidValue $exception) {
             $this->errors[$path] = 'The attributes are invalid: ' . $exception->getMessage();
 
@@ -234,6 +235,17 @@ class BlockDocumentValidator
         foreach ($definition['attributes'] as $name => $attribute) {
             if (($attribute['format'] ?? null) === 'richtext' && isset($attrs[$name])) {
                 $attrs[$name] = $this->tidyRichText($this->richTextSanitizer->sanitizeFor('body', $attrs[$name]));
+            }
+
+            // A list of objects, as a gallery's files, with rich text in its objects' fields, as their captions
+            foreach ($attribute['items']['properties'] ?? [] as $field => $property) {
+                if (($property['format'] ?? null) === 'richtext' && is_array($attrs[$name] ?? null)) {
+                    foreach ($attrs[$name] as $index => $item) {
+                        if (isset($item[$field])) {
+                            $attrs[$name][$index][$field] = $this->tidyRichText($this->richTextSanitizer->sanitizeFor('body', $item[$field]));
+                        }
+                    }
+                }
             }
 
             if (($attribute['format'] ?? null) === 'link' && ($attrs[$name] ?? '') !== '' && ! BlockLink::isSafe($attrs[$name])) {

@@ -1,0 +1,93 @@
+@use '../breakpoints';
+
+// A gallery's images and videos, as a grid of its columns or as a slideshow. Each one keeps its own aspect ratio.
+.bb-gallery {
+  .bb-gallery-item {
+    margin: 0;
+    // Lets a wide image shrink with its grid cell or slide instead of widening it
+    min-width: 0;
+  }
+
+  .bb-gallery-media {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  // An image that opens in full screen; without JavaScript its link opens the image itself
+  .bb-gallery-link {
+    display: block;
+    cursor: zoom-in;
+  }
+
+  .bb-gallery-caption {
+    margin-block-start: var(--bb-space-s);
+    color: var(--bb-color-muted);
+    font-size: var(--bb-text-s);
+
+    > * {
+      margin: 0;
+    }
+
+    > * + * {
+      margin-block-start: var(--bb-space-s);
+    }
+  }
+}
+
+// A grid of the gallery's columns, fewer on small screens
+.bb-gallery-grid {
+  .bb-gallery-items {
+    display: grid;
+    grid-template-columns: repeat(var(--bb-gallery-columns, 3), minmax(0, 1fr));
+    align-items: start;
+    gap: var(--bb-space-m);
+  }
+
+  @for $columns from 2 through 6 {
+    &.bb-gallery-columns-#{$columns} {
+      --bb-gallery-columns: #{$columns};
+    }
+  }
+
+  @include breakpoints.mobile {
+    @for $columns from 1 through 3 {
+      &.bb-gallery-columns-mobile-#{$columns} {
+        --bb-gallery-columns: #{$columns};
+      }
+    }
+  }
+
+  &.bb-gallery-captions-hidden .bb-gallery-caption {
+    display: none;
+  }
+}
+
+// A slideshow shows one slide at a time, each image in its own aspect ratio, so the slideshow takes the height of the
+// slide it shows. Without JavaScript its slides are a row to scroll through, each stopping in place; blocks.js adds
+// the buttons and the slide changes.
+.bb-gallery-slideshow {
+  .bb-gallery-items {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--bb-space-m);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  .bb-gallery-item {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+
+  // An image narrower than the slide stays at its own width, in the middle
+  .bb-gallery-media {
+    max-width: min(100%, var(--bb-gallery-image-width, 100%));
+    margin-inline: auto;
+  }
+
+  .bb-gallery-caption {
+    text-align: center;
+  }
+}
