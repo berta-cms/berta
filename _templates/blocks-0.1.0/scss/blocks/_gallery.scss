@@ -91,3 +91,72 @@
     text-align: center;
   }
 }
+
+// The slideshow blocks.js makes with Swiper: one slide over the other, as tall as the slide it shows. Its stacking
+// context keeps the slides under what opens over the page, as the menu's panel.
+.bb-gallery-slideshow.swiper {
+  z-index: 0;
+
+  .bb-gallery-items {
+    gap: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+}
+
+// The buttons to the previous and the next slide, at its sides, shown while the slideshow is pointed at or one of
+// them has the focus, and always on touch screens
+.bb-gallery-button {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-top: -1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bb-color-background) 80%, transparent);
+  color: var(--bb-color-text);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  // A chevron of two sides of a square, turned to point at the slide it shows
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+  }
+
+  .swiper:hover > &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+.bb-gallery-previous {
+  left: var(--bb-space-s);
+
+  &::before {
+    transform: translate(-30%, -50%) rotate(-45deg);
+  }
+}
+
+.bb-gallery-next {
+  right: var(--bb-space-s);
+
+  &::before {
+    transform: translate(-70%, -50%) rotate(135deg);
+  }
+}
+

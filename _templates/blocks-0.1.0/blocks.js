@@ -1,5 +1,5 @@
 // Frontend behaviour of the blocks template. The page head includes this file for every section of the template;
-// the blocks that need a script (the mobile menu toggle, galleries) add their code here.
+// the blocks that need a script (the mobile menu toggle, gallery slideshows and full screen) add their code here.
 (function () {
   'use strict';
 
@@ -135,12 +135,150 @@
     }
   });
 
-  // This file runs in the page head, before the menus exist: they are checked as the page is read, before the
-  // browser paints them, and once more when the whole page is there
+  // A slideshow shows one slide at a time, fading to the next, as tall as the slide it shows, with buttons to the
+  // previous and next slide, and moves on by itself after its autoplay seconds. Its video plays, muted, when its
+  // slide shows if it is set to autoplay, and pauses when another slide shows. Swiper comes with the page's frontend
+  // script; without it the slides stay a row to scroll through.
+  var galleries = document.getElementsByClassName('bb-gallery-slideshow');
+
+  // Whether the page has been read past an element, so all its content is there
+  function isRead(element) {
+    if (document.readyState !== 'loading') {
+      return true;
+    }
+
+    for (var node = element; node && node !== document.body; node = node.parentNode) {
+      if (node.nextSibling) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function galleryButton(className, label) {
+    var button = document.createElement('button');
+
+    button.type = 'button';
+    button.className = 'bb-gallery-button ' + className;
+    button.setAttribute('aria-label', label);
+
+    return button;
+  }
+
+  function showSlideVideos(swiper) {
+    var active = swiper.slides[swiper.activeIndex];
+
+    swiper.el.querySelectorAll('video').forEach(function (video) {
+      if (active && active.contains(video)) {
+        if (video.hasAttribute('data-autoplay')) {
+          video.muted = true;
+          video.play().catch(function () {});
+        }
+      } else {
+        video.pause();
+      }
+    });
+  }
+
+  function startSlideshow(gallery) {
+    var items = gallery.querySelector('.bb-gallery-items');
+
+    if (gallery.classList.contains('swiper') || !items || items.children.length < 2 || !window.Swiper) {
+      return;
+    }
+
+    var previous = galleryButton('bb-gallery-previous', 'Previous');
+    var next = galleryButton('bb-gallery-next', 'Next');
+    var seconds = parseInt(gallery.getAttribute('data-autoplay'), 10);
+
+    gallery.classList.add('swiper');
+    items.classList.add('swiper-wrapper');
+
+    for (var i = 0; i < items.children.length; i++) {
+      items.children[i].classList.add('swiper-slide');
+    }
+
+    gallery.appendChild(previous);
+    gallery.appendChild(next);
+
+    var swiper = new window.Swiper(gallery, {
+      effect: 'fade',
+      fadeEffect: { crossFade: true },
+      autoHeight: true,
+      rewind: true,
+      navigation: { prevEl: previous, nextEl: next, addIcons: false },
+      autoplay: seconds > 0 ? { delay: seconds * 1000 } : false,
+      on: { init: showSlideVideos, slideChange: showSlideVideos },
+    });
+
+    // A video's height is known once its metadata is there, which is all it loads before it plays
+    gallery.querySelectorAll('video').forEach(function (video) {
+      video.addEventListener('loadedmetadata', function () {
+        swiper.updateAutoHeight();
+      });
+    });
+  }
+
+  function startSlideshows() {
+    for (var i = 0; i < galleries.length; i++) {
+      if (isRead(galleries[i])) {
+        startSlideshow(galleries[i]);
+      }
+    }
+  }
+
+  // An image of a gallery set to open in full screen opens over the page, with the gallery's other images to browse;
+  // without PhotoSwipe, which comes with the page's frontend script, its link opens the image itself
+  document.addEventListener('click', function (event) {
+    var link = event.target instanceof Element ? event.target.closest('.bb-gallery-fullscreen .bb-gallery-link') : null;
+    var element = document.querySelector('.pswp');
+
+    if (!link || !element || !window.PhotoSwipe || !window.PhotoSwipeUI_Default) {
+      return;
+    }
+
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    var links = Array.prototype.slice.call(link.closest('.bb-gallery').querySelectorAll('.bb-gallery-link'));
+    var images = links.map(function (imageLink) {
+      var image = imageLink.querySelector('img');
+      var caption = imageLink.parentNode.querySelector('.bb-gallery-caption');
+
+      return {
+        src: imageLink.href,
+        w: parseInt(image.getAttribute('width'), 10) || image.naturalWidth,
+        h: parseInt(image.getAttribute('height'), 10) || image.naturalHeight,
+        title: caption ? caption.innerHTML : '',
+      };
+    });
+
+    if (!images[links.indexOf(link)].w || !images[links.indexOf(link)].h) {
+      return;
+    }
+
+    event.preventDefault();
+
+    var options = window.bertaGlobalOptions || {};
+
+    new window.PhotoSwipe(element, window.PhotoSwipeUI_Default, images, {
+      index: links.indexOf(link),
+      history: false,
+      shareEl: false,
+      loop: true,
+      counterEl: options.galleryFullScreenImageNumbers === 'yes',
+    }).init();
+  });
+
+  // This file runs in the page head, before the menus and galleries exist: they are set up as the page is read,
+  // before the browser paints them, and once more when the whole page is there
   if (document.readyState === 'loading') {
     var reading = new MutationObserver(function () {
       watchSiteWidth();
       updateAll();
+      startSlideshows();
     });
 
     reading.observe(document.documentElement, { childList: true, subtree: true });
@@ -149,10 +287,12 @@
       reading.disconnect();
       watchSiteWidth();
       updateAll();
+      startSlideshows();
     });
   } else {
     watchSiteWidth();
     updateAll();
+    startSlideshows();
   }
 
   if (!window.ResizeObserver) {
