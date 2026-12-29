@@ -23,7 +23,7 @@
     },
     "layout": {
       "type": "string",
-      "enum": ["grid", "rows", "stack"],
+      "enum": ["grid", "rows", "strip", "stack"],
       "setting": {
         "title": "Layout",
         "format": "select",
@@ -31,6 +31,7 @@
           { "title": "Slideshow", "value": "" },
           { "title": "Grid", "value": "grid" },
           { "title": "Rows", "value": "rows" },
+          { "title": "Strip", "value": "strip" },
           { "title": "Stack", "value": "stack" }
         ]
       }
@@ -46,8 +47,8 @@
           { "title": "Medium", "value": "" },
           { "title": "Large", "value": "l" }
         ],
-        "description": "The height rows start from. Each row grows a little to fill the width; the last row keeps this height.",
-        "when": { "layout": "rows" }
+        "description": "Rows start at this height and grow a little to fill the width, except the last row. A strip keeps it.",
+        "when": { "layout": ["rows", "strip"] }
       }
     },
     "autoplay": {
@@ -175,6 +176,6 @@
   "gapProperty": "--bb-gallery-gap",
   "gapScale": "--bb-gallery-space",
   "design": {
-    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "rows", "stack"] } }
+    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "rows", "strip", "stack"] } }
   }
 }

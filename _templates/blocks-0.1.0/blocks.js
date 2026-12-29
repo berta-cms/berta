@@ -268,10 +268,57 @@
     }
   }
 
+  // A strip scrolls sideways by most of its width with its buttons, each shown while there is more to scroll to on
+  // its side; without this script it is a row to scroll through
+  var strips = document.getElementsByClassName('bb-gallery-strip');
+  var STRIP_SCROLL = 0.8;
+
+  function startStrip(gallery) {
+    var items = gallery.querySelector('.bb-gallery-items');
+
+    if (gallery.querySelector('.bb-gallery-button') || !items) {
+      return;
+    }
+
+    var previous = galleryButton('bb-gallery-previous', 'Previous');
+    var next = galleryButton('bb-gallery-next', 'Next');
+
+    function showButtons() {
+      previous.hidden = items.scrollLeft <= 1;
+      next.hidden = items.scrollLeft >= items.scrollWidth - items.clientWidth - 1;
+    }
+
+    function scrollBy(step) {
+      items.scrollBy({ left: step * items.clientWidth * STRIP_SCROLL, behavior: 'smooth' });
+    }
+
+    previous.addEventListener('click', function () {
+      scrollBy(-1);
+    });
+    next.addEventListener('click', function () {
+      scrollBy(1);
+    });
+    items.addEventListener('scroll', showButtons, { passive: true });
+
+    if (window.ResizeObserver) {
+      new ResizeObserver(showButtons).observe(items);
+    }
+
+    gallery.appendChild(previous);
+    gallery.appendChild(next);
+    showButtons();
+  }
+
   function startSlideshows() {
     for (var i = 0; i < galleries.length; i++) {
       if (isRead(galleries[i])) {
         startSlideshow(galleries[i]);
+      }
+    }
+
+    for (var j = 0; j < strips.length; j++) {
+      if (isRead(strips[j])) {
+        startStrip(strips[j]);
       }
     }
   }

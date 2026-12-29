@@ -69,12 +69,14 @@ export interface BlockViewGallery {
   /** A slideshow's seconds before the next slide shows by itself, null for off */
   autoplay: number | null;
   /**
-   * Whether its videos set to autoplay start by themselves: in a grid or a stack, and in a gallery of one file, which
+   * Whether its videos set to autoplay start by themselves: in every layout but a slideshow, and in a gallery of one file, which
    * shows it all the time. In a slideshow of more, a video plays when its slide shows.
    */
   playsVideos: boolean;
   /** Whether a slideshow of more files shows a number for each slide, as it's set to */
   numbers: boolean;
+  /** Whether it is a strip, which scrolls sideways with buttons */
+  strip: boolean;
 }
 
 export interface BlockViewGalleryItem {
@@ -292,6 +294,7 @@ function toGallery(block: Block, mediaUrl: string): BlockViewGallery {
       isSlideshow(block.attrs ?? {}) &&
       items.length > 1 &&
       block.attrs?.['numbers'] === 'yes',
+    strip: block.attrs?.['layout'] === 'strip',
     autoplay:
       typeof autoplay === 'number' && Number.isInteger(autoplay) && autoplay > 0
         ? autoplay

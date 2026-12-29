@@ -89,7 +89,9 @@
 // as a row whose files grow by less than 1 in all, a lone portrait file, would only take that share of its free space.
 // The last row keeps the height rows start from. A file without a known size, as a video uploaded before sizes were
 // kept, takes 16:9.
-.bb-gallery-rows {
+// The heights rows and a strip of files start from
+.bb-gallery-rows,
+.bb-gallery-strip {
   --bb-gallery-row-height: 15rem;
 
   &.bb-gallery-row-height-s {
@@ -99,7 +101,9 @@
   &.bb-gallery-row-height-l {
     --bb-gallery-row-height: 22.5rem;
   }
+}
 
+.bb-gallery-rows {
   .bb-gallery-items {
     display: flex;
     flex-wrap: wrap;
@@ -123,6 +127,41 @@
   .bb-gallery-media {
     aspect-ratio: var(--bb-gallery-ratio, 16 / 9);
     object-fit: cover;
+  }
+}
+
+// A strip shows its files side by side at its height, each as wide as its aspect ratio makes it, at most as wide as
+// the block, which crops it to the height. It scrolls sideways inside the block, each file stopping at its start;
+// blocks.js adds buttons that scroll by most of its width. Its stacking context keeps its buttons under what opens
+// over the page, as the menu's panel.
+.bb-gallery-strip {
+  position: relative;
+  z-index: 0;
+
+  .bb-gallery-items {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+
+  .bb-gallery-item {
+    flex: 0 0 auto;
+    width: min(100%, calc(var(--bb-gallery-row-height) * var(--bb-gallery-ratio, 16 / 9)));
+    scroll-snap-align: start;
+  }
+
+  .bb-gallery-media {
+    height: var(--bb-gallery-row-height);
+    object-fit: cover;
+  }
+
+  // The buttons sit at the middle of the files, not of the files with their captions
+  .bb-gallery-button {
+    top: calc(var(--bb-gallery-row-height) / 2);
   }
 }
 
@@ -238,9 +277,9 @@
   }
 }
 
-// The buttons to the previous and the next slide, at its sides, in the middle of the image or video it shows (the
-// script measures it), shown while the slideshow is pointed at or one of them has the focus, and always on touch
-// screens
+// The buttons of a slideshow or a strip, at its sides, in the middle of the image or video a slideshow shows (the
+// script measures it) or of a strip's files, shown while the gallery is pointed at or one of them has the focus, and
+// always on touch screens
 .bb-gallery-button {
   position: absolute;
   top: var(--bb-gallery-media-middle, 50%);
@@ -272,6 +311,7 @@
   }
 
   .swiper:hover > &,
+  .bb-gallery-strip:hover > &,
   &:focus-visible {
     opacity: 1;
   }

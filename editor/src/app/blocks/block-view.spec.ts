@@ -353,6 +353,7 @@ describe('toBlockViews', () => {
       autoplay: 3,
       playsVideos: true,
       numbers: false,
+      strip: false,
     });
   });
 
@@ -385,6 +386,17 @@ describe('toBlockViews', () => {
     expect(playsVideos({ layout: 'grid', items: two })).toBeTrue();
     expect(playsVideos({ layout: 'stack', items: two })).toBeTrue();
     expect(playsVideos({ layout: 'rows', items: two })).toBeTrue();
+    expect(playsVideos({ layout: 'strip', items: two })).toBeTrue();
+  });
+
+  it('marks a strip, which scrolls sideways with buttons', () => {
+    const strip = (attrs: { [key: string]: unknown }) =>
+      toBlockViews([{ id: 'g', type: 'core/gallery', attrs }], SITE)[0].gallery!
+        .strip;
+
+    expect(strip({ layout: 'strip' })).toBeTrue();
+    expect(strip({ layout: 'rows' })).toBeFalse();
+    expect(strip({})).toBeFalse();
   });
 
   it('gives a gallery no autoplay for none, zero or a value that is no whole number', () => {
@@ -403,6 +415,7 @@ describe('toBlockViews', () => {
         autoplay: null,
         playsVideos: false,
         numbers: false,
+        strip: false,
       }),
     );
   });

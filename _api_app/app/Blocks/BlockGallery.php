@@ -18,7 +18,7 @@ class BlockGallery
     private const MOBILE_MAX_WIDTH = 599;
 
     /** The layouts a gallery can have besides a slideshow, which it is without one */
-    public const LAYOUTS = ['grid', 'rows', 'stack'];
+    public const LAYOUTS = ['grid', 'rows', 'strip', 'stack'];
 
     /** A grid's columns, and on small screens */
     private const COLUMNS = [2, 3, 4, 5, 6];
@@ -28,7 +28,7 @@ class BlockGallery
     /** The aspect ratios a grid can crop its files to, by name: their width to their height */
     private const RATIOS = ['1-1' => 1, '4-3' => 4 / 3, '3-2' => 3 / 2, '16-9' => 16 / 9, '3-4' => 3 / 4];
 
-    /** The heights rows of files start from, by name, in pixels at the template's text size; Medium is the default */
+    /** The heights rows and strips of files start from, by name, in pixels at the template's text size; Medium is the default */
     private const ROW_HEIGHTS = ['s' => 160, 'm' => 240, 'l' => 360];
 
     /** How much wider than at the height it starts from a file in a row can show, as its row grows to fill the width */
@@ -159,7 +159,8 @@ class BlockGallery
     }
 
     /**
-     * The height a gallery's rows of files start from: Small, Medium or Large, Medium for none or one it can't have
+     * The height a gallery's rows or strip of files start from: Small, Medium or Large, Medium for none or one it can't
+     * have
      *
      * @param  array<string, mixed>  $attrs
      */
@@ -197,18 +198,21 @@ class BlockGallery
     }
 
     /**
-     * The screen width an image takes: a grid's share of it by its columns, a stack's or a slideshow's all of it, and
-     * in rows its width at the rows' height, as its row grows, but never more than the screen. An image cropped to a
-     * narrower aspect ratio than its own shows wider than its grid cell, which is the width `auto` takes, so its share
-     * is as many times wider.
+     * The screen width an image takes: a grid's share of it by its columns, a stack's or a slideshow's all of it, in
+     * rows its width at the rows' height as its row grows, and in a strip its width at the strip's height, but never
+     * more than the screen. An image cropped to a narrower aspect ratio than its own shows wider than its grid cell,
+     * which is the width `auto` takes, so its share is as many times wider.
      *
      * @param  array<string, mixed>  $attrs
      * @param  array{width: int|null, height: int|null}  $item
      */
     private static function sizes(array $attrs, array $item): string
     {
-        if (($attrs['layout'] ?? null) === 'rows' && $item['width'] !== null && $item['height'] !== null) {
-            $width = (int) ceil(self::ROW_HEIGHTS[self::rowHeight($attrs)] * $item['width'] / $item['height'] * self::ROW_GROWTH);
+        $layout = $attrs['layout'] ?? null;
+
+        if (($layout === 'rows' || $layout === 'strip') && $item['width'] !== null && $item['height'] !== null) {
+            $growth = $layout === 'rows' ? self::ROW_GROWTH : 1;
+            $width = (int) ceil(self::ROW_HEIGHTS[self::rowHeight($attrs)] * $item['width'] / $item['height'] * $growth);
 
             return sprintf('auto, (max-width: %dpx) 100vw, %dpx', $width, $width);
         }

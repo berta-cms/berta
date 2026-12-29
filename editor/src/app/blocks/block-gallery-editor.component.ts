@@ -5,7 +5,7 @@ import { Store } from '@ngxs/store';
 import { SiteSectionsState } from '../sites/sections/sections-state/site-sections.state';
 import { SitesSharedModule } from '../sites/shared/sites-shared.module';
 import {
-  GALLERY_ACCEPT,
+  GALLERY_ALLOWED_FILE_TYPES,
   GalleryItem,
   moveGalleryItem,
   removeGalleryItem,
@@ -82,7 +82,7 @@ import { SitesState } from '../sites/sites-state/sites.state';
             </div>
           }
           <berta-files-input
-            [accept]="acceptedFiles"
+            [accept]="allowedFileTypes"
             [label]="isUploading() ? 'uploading…' : 'add items'"
             [errors]="uploadErrors()"
             (update)="addFiles($event)"
@@ -99,7 +99,7 @@ export class BlockGalleryEditorComponent {
   private uploads = inject(BlockGalleryUploadService);
   readonly editor = inject(BlockGalleryEditorService);
 
-  readonly acceptedFiles = GALLERY_ACCEPT;
+  readonly allowedFileTypes = GALLERY_ALLOWED_FILE_TYPES;
 
   private readonly sections = this.store.selectSignal(
     SiteSectionsState.getCurrentSiteSections,

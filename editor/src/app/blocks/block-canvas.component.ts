@@ -64,7 +64,13 @@ import { addButtonX, addButtonY, gapAt, rowGapAt } from './block-gap';
 import { toolbarLeft, toolbarTop } from './block-toolbar';
 import { BlockGalleryEditorService } from './block-gallery-editor.service';
 import { BlockGalleryUploadService } from './block-gallery-upload.service';
-import { GALLERY_ACCEPT, placeSlideButtons, slideAfter } from './block-gallery';
+import {
+  GALLERY_ALLOWED_FILE_TYPES,
+  placeSlideButtons,
+  scrollStrip,
+  showStripButtons,
+  slideAfter,
+} from './block-gallery';
 import { canHold } from './block-rules';
 import { blockStylesCss } from './block-style';
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
@@ -1044,7 +1050,7 @@ const HANDLE_OFFSET_FADE = 80;
           @case ('gallery') {
             <!-- Files dropped on a gallery are added after its files -->
             @if (block.gallery!.items.length) {
-              <!-- A slideshow shows one slide at a time with buttons, as the site's script makes it -->
+              <!-- A slideshow shows one slide at a time with buttons, and a strip scrolls with buttons, as the site's script makes them -->
               <div
                 [class]="block.classes"
                 [class.swiper]="showsSlides(block.gallery!)"
@@ -1059,7 +1065,7 @@ const HANDLE_OFFSET_FADE = 80;
                 (dragleave)="onImageDragLeave($event, block.id)"
                 (drop)="onGalleryDrop($event, doc.name, block.id)"
               >
-                <div class="bb-gallery-items">
+                <div class="bb-gallery-items" (scroll)="showStripButtons()">
                   <!-- A video whose poster changes is made again: one that loses its poster otherwise shows nothing, not its first frame -->
                   @for (
                     item of block.gallery!.items;
@@ -1153,7 +1159,7 @@ const HANDLE_OFFSET_FADE = 80;
                     }
                   </ol>
                 }
-                @if (showsSlides(block.gallery!)) {
+                @if (showsSlides(block.gallery!) || block.gallery!.strip) {
                   <button
                     type="button"
                     class="bb-gallery-button bb-gallery-previous"
@@ -1200,7 +1206,7 @@ const HANDLE_OFFSET_FADE = 80;
                   <input
                     #galleryFiles
                     type="file"
-                    [accept]="galleryAccept"
+                    [accept]="galleryAllowedFileTypes"
                     multiple
                     hidden
                     (change)="onGalleryChosen($event, doc.name, block.id)"
@@ -2163,7 +2169,7 @@ export class BlockCanvasComponent implements OnInit {
     return gap ? [gap] : [];
   });
   /** The files a gallery takes */
-  readonly galleryAccept = GALLERY_ACCEPT;
+  readonly galleryAllowedFileTypes = GALLERY_ALLOWED_FILE_TYPES;
   /** The image blocks whose file is being uploaded */
   readonly uploadingIds = signal<string[]>([]);
   /** The image block a file is being dragged over */
@@ -2207,6 +2213,7 @@ export class BlockCanvasComponent implements OnInit {
       write: () => {
         this.foldMenus();
         this.placeSlideButtons();
+        this.showStripButtons();
       },
       read: () => this.updateSelection(),
     });
@@ -2223,6 +2230,7 @@ export class BlockCanvasComponent implements OnInit {
       const observer = new ResizeObserver(() => {
         this.foldMenus();
         this.placeSlideButtons();
+        this.showStripButtons();
         this.updateSelection();
       });
 
@@ -2756,13 +2764,22 @@ export class BlockCanvasComponent implements OnInit {
   /**
    * A click on a slideshow's button shows its previous or next slide, the first after the last and the last before
    * the first, and a click on one of its image numbers shows that number's slide. The video of the slide shown plays
-   * if it's set to autoplay.
+   * if it's set to autoplay. A strip's buttons scroll it back or on.
    */
   private changeSlide(target: Element) {
     const button = target.closest<HTMLElement>(
       '.bb-gallery-button, .bb-gallery-number',
     );
     const gallery = button?.closest<HTMLElement>('.bb-gallery');
+
+    if (button && gallery?.classList.contains('bb-gallery-strip')) {
+      scrollStrip(
+        gallery,
+        button.classList.contains('bb-gallery-next') ? 1 : -1,
+      );
+      return;
+    }
+
     const doc = gallery && docNameOf(gallery);
     const block = gallery && this.dragOf(gallery)?.data;
     const count = block?.gallery?.items.length ?? 0;
@@ -2784,6 +2801,15 @@ export class BlockCanvasComponent implements OnInit {
       [`${doc}/${block.id}`]: slide,
     }));
     playSlideVideos(gallery, slide);
+  }
+
+  /** Shows each strip's buttons while there is more to scroll to on their side, as the site does */
+  showStripButtons() {
+    const site = this.siteElement()?.nativeElement;
+
+    if (site) {
+      showStripButtons(site);
+    }
   }
 
   /** Puts each slideshow's buttons at the middle of the image or video it shows, as the site does */

@@ -7,7 +7,9 @@ import {
   moveGalleryItem,
   placeSlideButtons,
   removeGalleryItem,
+  showStripButtons,
   slideAfter,
+  stripEnds,
   updateGalleryItem,
 } from './block-gallery';
 
@@ -155,6 +157,17 @@ describe('galleryClasses', () => {
     ]);
   });
 
+  it('gives a strip the height of its files', () => {
+    expect(galleryClasses({ layout: 'strip', rowHeight: 'l' })).toEqual([
+      'bb-gallery-strip',
+      'bb-gallery-row-height-l',
+    ]);
+    expect(galleryClasses({ layout: 'strip' })).toEqual([
+      'bb-gallery-strip',
+      'bb-gallery-row-height-m',
+    ]);
+  });
+
   it('gives rows the height they start from, Medium for none or one they cannot have', () => {
     expect(galleryClasses({ layout: 'rows' })).toEqual([
       'bb-gallery-rows',
@@ -194,6 +207,45 @@ describe('galleryClasses', () => {
     expect(galleryClasses({ layout: 'grid', ratio: '21-9' })).not.toContain(
       'bb-gallery-ratio-21-9',
     );
+  });
+});
+
+describe('stripEnds', () => {
+  it('tells a strip scrolled to its start, between and to its end, a pixel either way', () => {
+    const at = (scrollLeft: number) =>
+      stripEnds({ scrollLeft, scrollWidth: 1000, clientWidth: 400 });
+
+    expect(at(0)).toEqual({ atStart: true, atEnd: false });
+    expect(at(1)).toEqual({ atStart: true, atEnd: false });
+    expect(at(300)).toEqual({ atStart: false, atEnd: false });
+    expect(at(599.5)).toEqual({ atStart: false, atEnd: true });
+  });
+
+  it('tells a strip whose files all fit that it is at both ends', () => {
+    expect(
+      stripEnds({ scrollLeft: 0, scrollWidth: 400, clientWidth: 400 }),
+    ).toEqual({ atStart: true, atEnd: true });
+  });
+});
+
+describe('showStripButtons', () => {
+  it("hides a strip's button to the side it is scrolled to the end of", () => {
+    const root = document.createElement('div');
+    root.innerHTML =
+      '<div class="bb-gallery bb-gallery-strip"><div class="bb-gallery-items" style="width: 100px; overflow-x: auto; display: flex"><div style="flex: 0 0 300px; height: 10px"></div></div><button class="bb-gallery-button bb-gallery-previous"></button><button class="bb-gallery-button bb-gallery-next"></button></div>';
+    document.body.append(root);
+    const items = root.querySelector<HTMLElement>('.bb-gallery-items')!;
+    const previous = root.querySelector<HTMLElement>('.bb-gallery-previous')!;
+    const next = root.querySelector<HTMLElement>('.bb-gallery-next')!;
+
+    showStripButtons(root);
+    expect([previous.hidden, next.hidden]).toEqual([true, false]);
+
+    items.scrollLeft = 200;
+    showStripButtons(root);
+    expect([previous.hidden, next.hidden]).toEqual([false, true]);
+
+    root.remove();
   });
 });
 

@@ -21,8 +21,9 @@ export type UploadedGalleryFile =
   | { src: string; width: number; height: number }
   | { src: string; type: 'video'; width?: number; height?: number };
 
-/** The files a gallery takes, as the block media upload does */
-export const GALLERY_ACCEPT = 'image/png,image/jpeg,image/gif,video/mp4';
+/** The file types a gallery takes, as the block media upload checks them, as a file input's `accept` list */
+export const GALLERY_ALLOWED_FILE_TYPES =
+  'image/png,image/jpeg,image/gif,video/mp4';
 
 /**
  * The slide a slideshow of `count` slides shows after one of its buttons moves it a `step` on from `slide`: the
@@ -53,6 +54,47 @@ export function placeSlideButtons(root: ParentNode) {
     });
 }
 
+/** How much of its width a strip's buttons scroll it by, as blocks.js does on the site */
+const STRIP_SCROLL = 0.8;
+
+/** Whether a strip's files are scrolled to its start or to its end, which hide the button to that side */
+export function stripEnds(items: {
+  scrollLeft: number;
+  scrollWidth: number;
+  clientWidth: number;
+}): { atStart: boolean; atEnd: boolean } {
+  return {
+    atStart: items.scrollLeft <= 1,
+    atEnd: items.scrollLeft >= items.scrollWidth - items.clientWidth - 1,
+  };
+}
+
+/** Shows each strip's buttons in the element while there is more to scroll to on their side, as blocks.js does */
+export function showStripButtons(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.bb-gallery-strip').forEach((gallery) => {
+    const items = gallery.querySelector<HTMLElement>('.bb-gallery-items');
+    const previous = gallery.querySelector<HTMLElement>('.bb-gallery-previous');
+    const next = gallery.querySelector<HTMLElement>('.bb-gallery-next');
+
+    if (items && previous && next) {
+      const { atStart, atEnd } = stripEnds(items);
+
+      previous.hidden = atStart;
+      next.hidden = atEnd;
+    }
+  });
+}
+
+/** Scrolls a strip's files by most of its width, back or on, as its buttons do on the site */
+export function scrollStrip(gallery: Element, step: 1 | -1) {
+  const items = gallery.querySelector('.bb-gallery-items');
+
+  items?.scrollBy({
+    left: step * items.clientWidth * STRIP_SCROLL,
+    behavior: 'smooth',
+  });
+}
+
 /** How far the middle of a slide's image or video is from the top of its slideshow */
 function mediaMiddle(gallery: HTMLElement, media: HTMLElement): number {
   return (
@@ -73,7 +115,7 @@ function hasCaptions(attrs: { [key: string]: unknown }): boolean {
 }
 
 /** The layouts a gallery can have besides a slideshow, which it is without one */
-const LAYOUTS = ['grid', 'rows', 'stack'];
+const LAYOUTS = ['grid', 'rows', 'strip', 'stack'];
 
 /** Whether the gallery is a slideshow, as it is without another layout */
 export function isSlideshow(attrs: { [key: string]: unknown }): boolean {
@@ -85,7 +127,7 @@ const COLUMNS = [2, 3, 4, 5, 6];
 const COLUMNS_MOBILE = [1, 2, 3];
 /** The aspect ratios a grid can crop its files to */
 const RATIOS = ['1-1', '4-3', '3-2', '16-9', '3-4'];
-/** The heights rows of files can start from besides Medium */
+/** The heights rows or a strip of files can start from besides Medium */
 const ROW_HEIGHTS = ['s', 'l'];
 
 /**
@@ -179,17 +221,17 @@ export function galleryColumns(attrs: {
 
 /**
  * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns and the aspect ratio it crops
- * files to, rows of their height, a stack or a slideshow, with or without captions, and whether its images open in
- * full screen
+ * files to, rows or a strip of their height, a stack or a slideshow, with or without captions, and whether its images
+ * open in full screen
  */
 export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
   const classes: string[] = [];
 
   if (attrs['layout'] === 'stack') {
     classes.push('bb-gallery-stack');
-  } else if (attrs['layout'] === 'rows') {
+  } else if (attrs['layout'] === 'rows' || attrs['layout'] === 'strip') {
     classes.push(
-      'bb-gallery-rows',
+      `bb-gallery-${attrs['layout']}`,
       `bb-gallery-row-height-${ROW_HEIGHTS.includes(attrs['rowHeight'] as string) ? attrs['rowHeight'] : 'm'}`,
     );
   } else if (attrs['layout'] === 'grid') {

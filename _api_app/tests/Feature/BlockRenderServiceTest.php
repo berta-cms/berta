@@ -304,14 +304,16 @@ it('gives a gallery no image numbers unless it is a slideshow of more files set 
     'a grid' => [['layout' => 'grid', 'numbers' => 'yes'], [['src' => 'photo.png'], ['src' => 'door.png']]],
     'a stack' => [['layout' => 'stack', 'numbers' => 'yes'], [['src' => 'photo.png'], ['src' => 'door.png']]],
     'rows' => [['layout' => 'rows', 'numbers' => 'yes'], [['src' => 'photo.png'], ['src' => 'door.png']]],
+    'a strip' => [['layout' => 'strip', 'numbers' => 'yes'], [['src' => 'photo.png'], ['src' => 'door.png']]],
 ]);
 
-it('starts a video set to autoplay by itself, muted, in a grid, rows, a stack and a gallery of one file', function (array $attrs, array $items, string $video) {
+it('starts a video set to autoplay by itself, muted, in a grid, rows, a strip, a stack and a gallery of one file', function (array $attrs, array $items, string $video) {
     $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => $items, ...$attrs]]]);
 
     expect($html)->toContain($video);
 })->with([
     'a grid' => [['layout' => 'grid'], [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
+    'a strip' => [['layout' => 'strip'], [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
     'rows' => [['layout' => 'rows'], [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
     'a stack' => [['layout' => 'stack'], [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
     'a slideshow of one video' => [[], [['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
@@ -326,7 +328,7 @@ it('renders a slideshow that stays on its slide with autoplay empty or 0', funct
         ->not->toContain('data-autoplay');
 })->with(['no autoplay' => [[]], 'autoplay 0' => [['autoplay' => 0]]]);
 
-it('renders a gallery as a grid of its columns, rows, a stack or a slideshow, with or without captions', function (array $attrs, string $classes, string $sizes) {
+it('renders a gallery as a grid of its columns, rows, a strip, a stack or a slideshow, with or without captions', function (array $attrs, string $classes, string $sizes) {
     writeBlockImage($this->blockMedia . '/photo.png', 1000, 500);
 
     $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']], ...$attrs]]]);
@@ -343,6 +345,8 @@ it('renders a gallery as a grid of its columns, rows, a stack or a slideshow, wi
     'small rows' => [['layout' => 'rows', 'rowHeight' => 's'], 'bb bb-gallery bb-gallery-rows bb-gallery-row-height-s', 'auto, (max-width: 640px) 100vw, 640px'],
     'large rows with a caption' => [['layout' => 'rows', 'rowHeight' => 'l', 'items' => [['src' => 'photo.png', 'caption' => '<p>Door</p>']]], 'bb bb-gallery bb-gallery-rows bb-gallery-row-height-l bb-gallery-captioned', 'auto, (max-width: 1440px) 100vw, 1440px'],
     'rows of a height they cannot have, as in a file changed by hand' => [['layout' => 'rows', 'rowHeight' => 'xl'], 'bb bb-gallery bb-gallery-rows bb-gallery-row-height-m', 'auto, (max-width: 960px) 100vw, 960px'],
+    'a strip, an image as wide as at its height' => [['layout' => 'strip'], 'bb bb-gallery bb-gallery-strip bb-gallery-row-height-m', 'auto, (max-width: 480px) 100vw, 480px'],
+    'a large strip' => [['layout' => 'strip', 'rowHeight' => 'l'], 'bb bb-gallery bb-gallery-strip bb-gallery-row-height-l', 'auto, (max-width: 720px) 100vw, 720px'],
     'a stack, the width of the screen' => [['layout' => 'stack', 'columns' => 4], 'bb bb-gallery bb-gallery-stack', 'auto, 100vw'],
     'a grid with a caption' => [['layout' => 'grid', 'items' => [['src' => 'photo.png', 'caption' => '<p>Door</p>']]], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-captioned', 'auto, (max-width: 599px) 100vw, 34vw'],
     'a stack with a caption' => [['layout' => 'stack', 'items' => [['src' => 'photo.png', 'caption' => '<p>Door</p>']]], 'bb bb-gallery bb-gallery-stack bb-gallery-captioned', 'auto, 100vw'],
