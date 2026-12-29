@@ -191,7 +191,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
     ];
     $gallery = ['id' => 'g1', 'type' => 'core/gallery', 'attrs' => [
         'items' => $items, 'layout' => 'grid', 'columns' => 4, 'columnsMobile' => 2, 'captions' => 'hidden', 'fullscreen' => 'yes', 'align' => 'wide',
-    ], 'style' => ['spacing' => ['blockGap' => 's'], 'border' => ['radius' => 'm']]];
+    ], 'style' => ['spacing' => ['blockGap' => 's'], 'typography' => ['textAlign' => 'center'], 'border' => ['radius' => 'm']]];
     actingAs(new User);
 
     putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [

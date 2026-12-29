@@ -15,11 +15,14 @@ export interface BlockAttributeType {
 
 /**
  * How the block inspector shows an attribute: a setting of the editor's settings. It shows only while the block's
- * other attributes have the values its `when` names, an empty string for an attribute the block hasn't set.
+ * other attributes have the values its `when` names, an empty string for an attribute the block hasn't set, or one of
+ * the values a list names.
  */
 export interface BlockSettingConfig extends SettingConfigModel {
-  when?: { [attribute: string]: string };
+  when?: BlockWhen;
 }
+
+export type BlockWhen = { [attribute: string]: string | string[] };
 
 /**
  * A block type, from its `block.json`
@@ -36,6 +39,10 @@ export interface BlockType {
   selectors?: { [part: string]: string };
   /** How a block that holds blocks lays them out: one under the other or side by side */
   layout?: 'flow' | 'flex';
+  /** The custom property its space between blocks is written to, for a type whose styles use it, as a gallery's */
+  gapProperty?: string;
+  /** The scale the steps of its space between blocks come from, when not the site's spacing scale, as a gallery's */
+  gapScale?: string;
   /**
    * How the Design tab shows a design option of the type, by its field, as `blockGap`: under another title, or only
    * while the block's attributes have the values `when` names, as a setting's `when` does
@@ -45,7 +52,7 @@ export interface BlockType {
 
 export interface BlockDesignFieldConfig {
   title?: string;
-  when?: { [attribute: string]: string };
+  when?: BlockWhen;
 }
 
 /**

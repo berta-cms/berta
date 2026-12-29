@@ -23,13 +23,14 @@
     },
     "layout": {
       "type": "string",
-      "enum": ["grid"],
+      "enum": ["grid", "stack"],
       "setting": {
         "title": "Layout",
         "format": "select",
         "values": [
           { "title": "Slideshow", "value": "" },
-          { "title": "Grid", "value": "grid" }
+          { "title": "Grid", "value": "grid" },
+          { "title": "Stack", "value": "stack" }
         ]
       }
     },
@@ -133,10 +134,13 @@
   },
   "supports": {
     "spacing": { "blockGap": true },
+    "typography": { "textAlign": true },
     "border": { "radius": true }
   },
   "selectors": { "blockGap": ".bb-gallery-items", "border": ".bb-gallery-media" },
+  "gapProperty": "--bb-gallery-gap",
+  "gapScale": "--bb-gallery-space",
   "design": {
-    "blockGap": { "title": "Space between images", "when": { "layout": "grid" } }
+    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "stack"] } }
   }
 }

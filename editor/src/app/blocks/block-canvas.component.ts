@@ -1082,6 +1082,11 @@ const HANDLE_OFFSET_FADE = 80;
                           ? 'Click to edit in the gallery editor'
                           : null
                       "
+                      [style.--bb-gallery-image-width]="
+                        item.type !== 'video' && item.width && item.height
+                          ? item.width + 'px'
+                          : null
+                      "
                     >
                       @if (item.type === 'video') {
                         <video
@@ -1115,9 +1120,6 @@ const HANDLE_OFFSET_FADE = 80;
                           [alt]="item.alt"
                           [attr.width]="item.width"
                           [attr.height]="item.height"
-                          [style.--bb-gallery-image-width]="
-                            item.width ? item.width + 'px' : null
-                          "
                           loading="lazy"
                           draggable="false"
                         />

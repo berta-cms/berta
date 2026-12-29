@@ -474,8 +474,10 @@ function isSettingShown(
   setting: Pick<BlockSettingConfig, 'when'>,
   attrs: { [name: string]: unknown } | undefined,
 ): boolean {
-  return Object.entries(setting.when ?? {}).every(
-    ([name, value]) => (attrs?.[name] ?? '') === value,
+  return Object.entries(setting.when ?? {}).every(([name, value]) =>
+    (Array.isArray(value) ? value : [value]).includes(
+      (attrs?.[name] ?? '') as string,
+    ),
   );
 }
 

@@ -323,7 +323,7 @@ describe('toBlockViews', () => {
     );
 
     expect(block.classes).toBe(
-      'bb bb-gallery bb-gallery-grid bb-gallery-columns-4 bb-gallery-columns-mobile-1',
+      'bb bb-gallery bb-gallery-grid bb-gallery-columns-4 bb-gallery-columns-mobile-1 bb-gallery-captioned',
     );
     expect(block.gallery).toEqual({
       items: [
@@ -367,9 +367,12 @@ describe('toBlockViews', () => {
     expect(numbers({ items: two, numbers: 'yes' })).toBeTrue();
     expect(numbers({ items: one, numbers: 'yes' })).toBeFalse();
     expect(numbers({ layout: 'grid', items: two, numbers: 'yes' })).toBeFalse();
+    expect(
+      numbers({ layout: 'stack', items: two, numbers: 'yes' }),
+    ).toBeFalse();
   });
 
-  it("lets a gallery's videos start by themselves in a grid and in a gallery of one file, not in a slideshow of more", () => {
+  it("lets a gallery's videos start by themselves in a grid, a stack and a gallery of one file, not in a slideshow of more", () => {
     const playsVideos = (attrs: { [key: string]: unknown }) =>
       toBlockViews([{ id: 'g', type: 'core/gallery', attrs }], SITE)[0].gallery!
         .playsVideos;
@@ -379,6 +382,7 @@ describe('toBlockViews', () => {
     expect(playsVideos({ items: one })).toBeTrue();
     expect(playsVideos({ items: two })).toBeFalse();
     expect(playsVideos({ layout: 'grid', items: two })).toBeTrue();
+    expect(playsVideos({ layout: 'stack', items: two })).toBeTrue();
   });
 
   it('gives a gallery no autoplay for none, zero or a value that is no whole number', () => {

@@ -62,6 +62,24 @@ function mediaMiddle(gallery: HTMLElement, media: HTMLElement): number {
   );
 }
 
+/** Whether one of the gallery's files has a caption, which its styles keep closer to the file than to the next */
+function hasCaptions(attrs: { [key: string]: unknown }): boolean {
+  return (
+    Array.isArray(attrs['items']) &&
+    attrs['items'].some(
+      (item) => typeof item?.caption === 'string' && item.caption !== '',
+    )
+  );
+}
+
+/** The layouts a gallery can have besides a slideshow, which it is without one */
+const LAYOUTS = ['grid', 'stack'];
+
+/** Whether the gallery is a slideshow, as it is without another layout */
+export function isSlideshow(attrs: { [key: string]: unknown }): boolean {
+  return !LAYOUTS.includes(attrs['layout'] as string);
+}
+
 /** A grid's columns, and on small screens */
 const COLUMNS = [2, 3, 4, 5, 6];
 const COLUMNS_MOBILE = [1, 2, 3];
@@ -156,13 +174,15 @@ export function galleryColumns(attrs: {
 }
 
 /**
- * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns or a slideshow, with
+ * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns, a stack or a slideshow, with
  * or without captions, and whether its images open in full screen
  */
 export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
   const classes: string[] = [];
 
-  if (attrs['layout'] === 'grid') {
+  if (attrs['layout'] === 'stack') {
+    classes.push('bb-gallery-stack');
+  } else if (attrs['layout'] === 'grid') {
     const [columns, columnsMobile] = galleryColumns(attrs);
 
     classes.push(
@@ -176,6 +196,8 @@ export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
 
   if (attrs['captions'] === 'hidden') {
     classes.push('bb-gallery-captions-hidden');
+  } else if (!isSlideshow(attrs) && hasCaptions(attrs)) {
+    classes.push('bb-gallery-captioned');
   }
 
   if (attrs['fullscreen'] === 'yes') {

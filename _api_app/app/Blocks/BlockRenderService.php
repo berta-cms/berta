@@ -129,17 +129,21 @@ class BlockRenderService
             $classes[] = in_array($attrs['fold'] ?? null, self::MENU_FOLDS, true) ? "bb-menu-fold-{$attrs['fold']}" : 'bb-menu-auto';
         }
 
-        // A gallery's layout: a grid of its columns or a slideshow, with or without captions
+        // A gallery's layout: a grid of its columns, a stack or a slideshow, with or without captions
         if ($name === 'gallery') {
             if (($attrs['layout'] ?? null) === 'grid') {
                 [$columns, $columnsMobile] = BlockGallery::columns($attrs);
                 array_push($classes, 'bb-gallery-grid', "bb-gallery-columns-{$columns}", "bb-gallery-columns-mobile-{$columnsMobile}");
+            } elseif (($attrs['layout'] ?? null) === 'stack') {
+                $classes[] = 'bb-gallery-stack';
             } else {
                 $classes[] = 'bb-gallery-slideshow';
             }
 
             if (($attrs['captions'] ?? null) === 'hidden') {
                 $classes[] = 'bb-gallery-captions-hidden';
+            } elseif (! BlockGallery::isSlideshow($attrs) && BlockGallery::hasCaptions($attrs)) {
+                $classes[] = 'bb-gallery-captioned';
             }
 
             if (($attrs['fullscreen'] ?? null) === 'yes') {

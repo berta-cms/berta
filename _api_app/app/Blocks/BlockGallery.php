@@ -17,6 +17,9 @@ class BlockGallery
     /** The widest a small screen is, as the template's breakpoint */
     private const MOBILE_MAX_WIDTH = 599;
 
+    /** The layouts a gallery can have besides a slideshow, which it is without one */
+    public const LAYOUTS = ['grid', 'stack'];
+
     /** A grid's columns, and on small screens */
     private const COLUMNS = [2, 3, 4, 5, 6];
 
@@ -25,8 +28,8 @@ class BlockGallery
     /**
      * What a gallery block's markup shows: its files, the width its images take on the screen, for browsers that
      * can't tell it from the layout (`sizes="auto"`), whether its images open in full screen, and whether its videos
-     * set to autoplay start by themselves. They do in a grid, and in a gallery of one file, which shows it all the
-     * time; in a slideshow of more, blocks.js plays a video when its slide shows. A slideshow of more files set to
+     * set to autoplay start by themselves. They do in a grid or a stack, and in a gallery of one file, which shows it
+     * all the time; in a slideshow of more, blocks.js plays a video when its slide shows. A slideshow of more files set to
      * show image numbers has a number for each slide.
      *
      * @param  array<string, mixed>  $attrs
@@ -40,8 +43,8 @@ class BlockGallery
             'items' => $items,
             'sizes' => self::sizes($attrs),
             'fullscreen' => ($attrs['fullscreen'] ?? null) === 'yes',
-            'playsVideos' => ($attrs['layout'] ?? null) === 'grid' || count($items) === 1,
-            'numbers' => ($attrs['layout'] ?? null) !== 'grid' && count($items) > 1 && ($attrs['numbers'] ?? null) === 'yes',
+            'playsVideos' => ! self::isSlideshow($attrs) || count($items) === 1,
+            'numbers' => self::isSlideshow($attrs) && count($items) > 1 && ($attrs['numbers'] ?? null) === 'yes',
         ];
     }
 
@@ -140,6 +143,32 @@ class BlockGallery
      *
      * @param  array<string, mixed>  $attrs
      */
+    /**
+     * Whether the gallery is a slideshow, as it is without another layout
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public static function isSlideshow(array $attrs): bool
+    {
+        return ! in_array($attrs['layout'] ?? null, self::LAYOUTS, true);
+    }
+
+    /**
+     * Whether one of the gallery's files has a caption, which its styles keep closer to the file than to the next
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public static function hasCaptions(array $attrs): bool
+    {
+        foreach (is_array($attrs['items'] ?? null) ? $attrs['items'] : [] as $item) {
+            if (is_array($item) && is_string($item['caption'] ?? null) && $item['caption'] !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function sizes(array $attrs): string
     {
         if (($attrs['layout'] ?? null) !== 'grid') {

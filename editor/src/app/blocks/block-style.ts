@@ -91,11 +91,15 @@ const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /**
  * The CSS declarations of a style, by the part of the block they apply to: color, spacing, blockGap (the blocks
  * inside it), typography, border and layout. The space between the blocks inside is a margin for a block that lays
- * them out one under the other ('flow'), else a gap. Values that aren't valid are left out.
+ * them out one under the other ('flow'), else a gap, or the custom property its type names, as a gallery's
+ * `--bb-gallery-gap`, which its styles use. The space is a step of the site's spacing scale, or of the scale its
+ * type names, as a gallery's smaller `--bb-gallery-space-*`. Values that aren't valid are left out.
  */
 export function blockStyleDeclarations(
   style: unknown,
   layout?: 'flow' | 'flex',
+  gapProperty?: string,
+  gapScale?: string,
 ): {
   [part: string]: string[];
 } {
@@ -147,11 +151,17 @@ export function blockStyleDeclarations(
   const gap = named('spacing', 'blockGap');
 
   if (gap !== null) {
-    const space = gap === 'none' ? '0' : `var(--bb-space-${gap})`;
+    // A custom property is used in calculations, where none needs a unit
+    const space =
+      gap === 'none'
+        ? gapProperty
+          ? '0px'
+          : '0'
+        : `var(${gapScale ?? '--bb-space'}-${gap})`;
 
     add(
       'blockGap',
-      `${layout === 'flow' ? 'margin-block-start' : 'gap'}: ${space}`,
+      `${gapProperty ?? (layout === 'flow' ? 'margin-block-start' : 'gap')}: ${space}`,
     );
   }
 
@@ -208,7 +218,12 @@ export function blockStylesCss(
       const layout = isRow(block) ? 'flex' : types[block.type]?.layout;
 
       for (const [part, declarations] of Object.entries(
-        blockStyleDeclarations(block.style, layout),
+        blockStyleDeclarations(
+          block.style,
+          layout,
+          types[block.type]?.gapProperty,
+          types[block.type]?.gapScale,
+        ),
       )) {
         const element =
           part === 'blockGap' && layout === 'flow'

@@ -111,12 +111,14 @@ class BlockStyle
     /**
      * The CSS declarations of a style, by the part of the block they apply to: `color`, `spacing`, `blockGap` (the
      * blocks inside it), `typography`, `border` and `layout`. The space between the blocks inside is a margin for
-     * a block that lays them out one under the other (`flow`), else a gap. Values that aren't valid are left out, as
-     * in a blocks file changed by hand.
+     * a block that lays them out one under the other (`flow`), else a gap, or the custom property its type names,
+     * as a gallery's `--bb-gallery-gap`, which its styles use. The space is a step of the site's spacing scale, or of
+     * the scale its type names, as a gallery's smaller `--bb-gallery-space-*`. Values that aren't valid are left out,
+     * as in a blocks file changed by hand.
      *
      * @return array<string, list<string>>
      */
-    public static function declarations(mixed $style, ?string $layout = null): array
+    public static function declarations(mixed $style, ?string $layout = null, ?string $gapProperty = null, ?string $gapScale = null): array
     {
         $value = fn (string $group, string $option): mixed => is_array($style) && is_array($style[$group] ?? null)
             ? $style[$group][$option] ?? null
@@ -156,8 +158,9 @@ class BlockStyle
         }
 
         if (($gap = $named('spacing', 'blockGap')) !== null) {
-            $space = $gap === 'none' ? '0' : "var(--bb-space-{$gap})";
-            $declarations['blockGap'][] = ($layout === 'flow' ? 'margin-block-start' : 'gap') . ": {$space}";
+            // A custom property is used in calculations, where none needs a unit
+            $space = $gap === 'none' ? ($gapProperty === null ? '0' : '0px') : 'var(' . ($gapScale ?? '--bb-space') . "-{$gap})";
+            $declarations['blockGap'][] = ($gapProperty ?? ($layout === 'flow' ? 'margin-block-start' : 'gap')) . ": {$space}";
         }
 
         if (($fontSize = $named('typography', 'fontSize')) !== null) {
@@ -207,7 +210,7 @@ class BlockStyle
             if (is_string($id) && preg_match(self::ID_PATTERN, $id)) {
                 $layout = self::isRow($block) ? 'flex' : $definition['layout'] ?? null;
 
-                foreach (self::declarations($block['style'] ?? null, $layout) as $part => $declarations) {
+                foreach (self::declarations($block['style'] ?? null, $layout, $definition['gapProperty'] ?? null, $definition['gapScale'] ?? null) as $part => $declarations) {
                     $element = $part === 'blockGap' && $layout === 'flow' ? '> * + *' : $definition['selectors'][$part] ?? null;
                     $selector = ".bb-site .bb-s-{$id}" . (is_string($element) ? " {$element}" : '');
                     $rules[] = "{$selector} { " . implode('; ', $declarations) . '; }';

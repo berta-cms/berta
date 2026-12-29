@@ -91,12 +91,12 @@ describe('BlockInspectorComponent', () => {
       'core/gallery': {
         name: 'core/gallery',
         title: 'Gallery',
-        attributes: { layout: { type: 'string', enum: ['grid'] } },
+        attributes: { layout: { type: 'string', enum: ['grid', 'stack'] } },
         supports: { spacing: { blockGap: true }, border: { radius: true } },
         design: {
           blockGap: {
             title: 'Space between images',
-            when: { layout: 'grid' },
+            when: { layout: ['grid', 'stack'] },
           },
         },
       },
@@ -144,6 +144,7 @@ describe('BlockInspectorComponent', () => {
             },
             { id: 'slideshow', type: 'core/gallery' },
             { id: 'grid', type: 'core/gallery', attrs: { layout: 'grid' } },
+            { id: 'stack', type: 'core/gallery', attrs: { layout: 'stack' } },
           ],
         },
       },
@@ -379,8 +380,12 @@ describe('BlockInspectorComponent', () => {
     ]);
   });
 
-  it("shows a design option under the title its block type gives it, only while the block's attributes have the values it names", () => {
+  it("shows a design option under the title its block type gives it, only while the block's attributes have one of the values it names", () => {
     expect(designOf('grid')).toEqual([
+      ['Spacing', [['Space between images', '']]],
+      ['Border', [['Corner radius', '']]],
+    ]);
+    expect(designOf('stack')).toEqual([
       ['Spacing', [['Space between images', '']]],
       ['Border', [['Corner radius', '']]],
     ]);

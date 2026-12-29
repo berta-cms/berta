@@ -13,7 +13,9 @@
       "selectors": {
         "blockGap": ".bb-gallery-items",
         "border": ".bb-gallery-media"
-      }
+      },
+      "gapProperty": "--bb-gallery-gap",
+      "gapScale": "--bb-gallery-space"
     },
     "core/group": {
       "layout": "flow"
@@ -297,6 +299,30 @@
         }
       ],
       "css": ".bb-site .bb-s-row { gap: var(--bb-space-l); }\n.bb-site .bb-s-stack > * + * { margin-block-start: var(--bb-space-s); }"
+    },
+    {
+      "title": "the space between a gallery's files, from its own scale, as the custom property its styles use",
+      "blocks": [
+        {
+          "id": "g1",
+          "type": "core/gallery",
+          "style": {
+            "spacing": {
+              "blockGap": "s"
+            }
+          }
+        },
+        {
+          "id": "g2",
+          "type": "core/gallery",
+          "style": {
+            "spacing": {
+              "blockGap": "none"
+            }
+          }
+        }
+      ],
+      "css": ".bb-site .bb-s-g1 .bb-gallery-items { --bb-gallery-gap: var(--bb-gallery-space-s); }\n.bb-site .bb-s-g2 .bb-gallery-items { --bb-gallery-gap: 0px; }"
     }
   ]
 }

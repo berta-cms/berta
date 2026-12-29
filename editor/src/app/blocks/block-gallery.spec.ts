@@ -101,8 +101,30 @@ describe('gallery file changes', () => {
 });
 
 describe('galleryClasses', () => {
-  it('gives a slideshow for no layout, hiding captions and opening images in full screen when it says so', () => {
+  it('gives a slideshow for no layout, or a stack, hiding captions and opening images in full screen when it says so', () => {
     expect(galleryClasses({})).toEqual(['bb-gallery-slideshow']);
+    expect(galleryClasses({ layout: 'stack', columns: 4 })).toEqual([
+      'bb-gallery-stack',
+    ]);
+  });
+
+  it('marks a grid or a stack with a caption shown, which keeps its files further apart', () => {
+    const items = [{ src: 'a.jpg' }, { src: 'b.jpg', caption: '<p>Oak</p>' }];
+
+    expect(galleryClasses({ layout: 'stack', items })).toEqual([
+      'bb-gallery-stack',
+      'bb-gallery-captioned',
+    ]);
+    expect(galleryClasses({ layout: 'grid', items })).toContain(
+      'bb-gallery-captioned',
+    );
+    expect(galleryClasses({ items })).toEqual(['bb-gallery-slideshow']);
+    expect(
+      galleryClasses({ layout: 'stack', captions: 'hidden', items }),
+    ).toEqual(['bb-gallery-stack', 'bb-gallery-captions-hidden']);
+    expect(
+      galleryClasses({ layout: 'stack', items: [{ src: 'a.jpg' }] }),
+    ).toEqual(['bb-gallery-stack']);
     expect(galleryClasses({ fullscreen: 'yes', captions: 'hidden' })).toEqual([
       'bb-gallery-slideshow',
       'bb-gallery-captions-hidden',

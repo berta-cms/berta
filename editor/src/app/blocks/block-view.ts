@@ -3,6 +3,7 @@ import {
   galleryImageDescription,
   galleryItems,
   isBlockMediaFileName,
+  isSlideshow,
 } from './block-gallery';
 import { isSafeLink } from './block-link';
 import { BlockMenuItem, BlockSite, BlockSubmenuItem } from './block-site';
@@ -68,8 +69,8 @@ export interface BlockViewGallery {
   /** A slideshow's seconds before the next slide shows by itself, null for off */
   autoplay: number | null;
   /**
-   * Whether its videos set to autoplay start by themselves: in a grid, and in a gallery of one file, which shows it
-   * all the time. In a slideshow of more, a video plays when its slide shows.
+   * Whether its videos set to autoplay start by themselves: in a grid or a stack, and in a gallery of one file, which
+   * shows it all the time. In a slideshow of more, a video plays when its slide shows.
    */
   playsVideos: boolean;
   /** Whether a slideshow of more files shows a number for each slide, as it's set to */
@@ -286,9 +287,9 @@ function toGallery(block: Block, mediaUrl: string): BlockViewGallery {
 
   return {
     items,
-    playsVideos: block.attrs?.['layout'] === 'grid' || items.length === 1,
+    playsVideos: !isSlideshow(block.attrs ?? {}) || items.length === 1,
     numbers:
-      block.attrs?.['layout'] !== 'grid' &&
+      isSlideshow(block.attrs ?? {}) &&
       items.length > 1 &&
       block.attrs?.['numbers'] === 'yes',
     autoplay:

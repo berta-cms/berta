@@ -2,6 +2,13 @@
 
 // A gallery's images and videos, as a grid of its columns or as a slideshow. Each one keeps its own aspect ratio.
 .bb-gallery {
+  // The space between files has its own scale, with smaller large steps than the site's spacing scale: Large is
+  // halfway between the site's Medium and Large, Extra large is the site's Large
+  --bb-gallery-space-s: var(--bb-space-s);
+  --bb-gallery-space-m: var(--bb-space-m);
+  --bb-gallery-space-l: calc((var(--bb-space-m) + var(--bb-space-l)) / 2);
+  --bb-gallery-space-xl: var(--bb-space-l);
+
   .bb-gallery-item {
     margin: 0;
     // Lets a wide image shrink with its grid cell or slide instead of widening it
@@ -46,7 +53,7 @@
     display: grid;
     grid-template-columns: repeat(var(--bb-gallery-columns, 3), minmax(0, 1fr));
     align-items: start;
-    gap: var(--bb-space-m);
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
   }
 
   @for $columns from 2 through 6 {
@@ -64,10 +71,58 @@
   }
 }
 
+// A stack shows its files one under the other, each at most its own width, from the start of the content
+.bb-gallery-stack {
+  .bb-gallery-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-l));
+  }
+
+}
+
+// In a stack or a slideshow a file narrower than its place keeps its own width and lines up as the gallery's
+// alignment says, the same as its caption: left in a stack, in the middle of a slideshow, unless the block sets it.
+// The link around an image is as wide as the image, so only the image opens full screen.
+.bb-gallery-stack,
+.bb-gallery-slideshow {
+  .bb-gallery-item > .bb-gallery-link,
+  .bb-gallery-item > .bb-gallery-media {
+    display: inline-block;
+    vertical-align: top;
+    width: min(100%, var(--bb-gallery-image-width, 100%));
+  }
+}
+
+@mixin captioned-space($gap) {
+  .bb-gallery-items {
+    row-gap: min(calc(#{$gap} * 1000), calc(#{$gap} + var(--bb-space-s)));
+  }
+
+  .bb-gallery-caption {
+    margin-block-end: max(0px, calc(var(--bb-space-m) - #{$gap} * 1000));
+  }
+}
+
+// A caption stays closer to its own file than to the next one. While a grid or a stack shows captions, the space above
+// a caption is added to the space between its files, so each choice of space still looks different and every file
+// has the same space after it, with a caption or without. With no space, files touch and only a caption keeps space
+// under it, twice the space above it. A space multiplied by a large number tells the two apart in CSS: it is 0 only
+// when there's no space.
+.bb-gallery-grid.bb-gallery-captioned {
+  @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-m)));
+}
+
+.bb-gallery-stack.bb-gallery-captioned {
+  @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-l)));
+}
+
 // A slideshow shows one slide at a time, each image in its own aspect ratio, so the slideshow takes the height of the
 // slide it shows. Without JavaScript its slides are a row to scroll through, each stopping in place; blocks.js adds
 // the buttons and the slide changes.
 .bb-gallery-slideshow {
+  text-align: center;
+
   .bb-gallery-items {
     display: flex;
     align-items: flex-start;
@@ -80,16 +135,6 @@
   .bb-gallery-item {
     flex: 0 0 100%;
     scroll-snap-align: center;
-  }
-
-  // An image narrower than the slide stays at its own width, in the middle
-  .bb-gallery-media {
-    max-width: min(100%, var(--bb-gallery-image-width, 100%));
-    margin-inline: auto;
-  }
-
-  .bb-gallery-caption {
-    text-align: center;
   }
 }
 
