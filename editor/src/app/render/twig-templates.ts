@@ -52,9 +52,12 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}
 <h{{ level }} class="{{ classes }}">{{ attrs.text }}</h{{ level }}>
 `,
-  'Blocks/Definitions/image/block': `{% if image %}
+  'Blocks/Definitions/image/block': `{# An image with a link that isn't safe, as in a blocks file changed by hand, links nowhere #}
+{% if image %}
   <figure class="{{ classes }}">
+    {% if link %}<a class="bb-image-link" href="{{ link }}"{% if (attrs.newWindow ?? '') == 'yes' %} target="_blank" rel="noopener"{% endif %}>{% endif %}
     <img src="{{ image.src }}" alt="{{ attrs.alt ?? '' }}"{% if image.width and image.height %} width="{{ image.width }}" height="{{ image.height }}"{% endif %} loading="lazy">
+    {% if link %}</a>{% endif %}
     {% if attrs.caption %}
       <figcaption>{{ attrs.caption }}</figcaption>
     {% endif %}

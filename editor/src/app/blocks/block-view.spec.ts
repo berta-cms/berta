@@ -175,7 +175,7 @@ describe('toBlockViews', () => {
     expect(levels).toEqual([1, 6, 2, 2, 2, 2]);
   });
 
-  it('shows the safe link of a button, and whether it opens in a new window', () => {
+  it('shows the safe link of a button or an image, and whether it opens in a new window', () => {
     const views = toBlockViews(
       [
         {
@@ -185,6 +185,16 @@ describe('toBlockViews', () => {
         },
         { id: 'b', type: 'core/button', attrs: { url: 'javascript:alert(1)' } },
         { id: 'c', type: 'core/button', attrs: { newWindow: 'no' } },
+        {
+          id: 'd',
+          type: 'core/image',
+          attrs: { src: 'a.jpg', url: 'https://example.com', newWindow: 'yes' },
+        },
+        {
+          id: 'e',
+          type: 'core/image',
+          attrs: { src: 'a.jpg', url: '/works/' },
+        },
       ],
       SITE,
     );
@@ -194,6 +204,8 @@ describe('toBlockViews', () => {
         ['Go', '/contact/', true],
         ['', null, false],
         ['', null, false],
+        ['', 'https://example.com', true],
+        ['', '/works/', false],
       ],
     );
   });

@@ -40,9 +40,9 @@ export interface BlockView {
   text: string;
   /** The url attribute as the block has it, as a video's address */
   url: string;
-  /** A button's link, null for none or one that isn't safe */
+  /** A button's or image's link, null for none or one that isn't safe */
   link: string | null;
-  /** Whether a button's link opens in a new window */
+  /** Whether a button's or image's link opens in a new window */
   newWindow: boolean;
   /** A spacer's size, from the Spacing design settings */
   size: string;

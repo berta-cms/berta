@@ -139,9 +139,10 @@ it('keeps only the HTML a text block can have', function () {
     );
 });
 
-it('saves buttons with a web, email, phone or site link, spacers, videos, separators, site titles and menus, also in columns', function () {
+it('saves buttons and images with a web, email, phone or site link, spacers, videos, separators, site titles and menus, also in columns', function () {
     $blocks = [
         ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Web', 'url' => 'HTTPS://example.com', 'newWindow' => 'yes']],
+        ['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => 'photo.jpg', 'alt' => 'Works', 'url' => '/works/', 'newWindow' => 'yes']],
         ['id' => 'b2', 'type' => 'core/button', 'attrs' => ['text' => 'Mail', 'url' => 'mailto:me@example.com']],
         ['id' => 'b3', 'type' => 'core/button', 'attrs' => ['text' => 'Call', 'url' => 'tel:+371 2000 0000']],
         ['id' => 'b4', 'type' => 'core/button', 'attrs' => ['text' => 'Up', 'url' => '#top']],
@@ -365,6 +366,16 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'b', 'type' => 'core/button', 'attrs' => ['text' => 'Go', 'url' => 'javascript:alert(1)']]],
         'blocks.0.attrs',
         'A link must be a web, email or phone address, or start with / or #.',
+    ],
+    'image link that is not safe' => [
+        [['id' => 'i', 'type' => 'core/image', 'attrs' => ['src' => 'photo.jpg', 'url' => 'javascript:alert(1)']]],
+        'blocks.0.attrs',
+        'A link must be a web, email or phone address, or start with / or #.',
+    ],
+    'image link opening in a new window other than yes' => [
+        [['id' => 'i', 'type' => 'core/image', 'attrs' => ['src' => 'photo.jpg', 'url' => '/works/', 'newWindow' => 'no']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["yes"], data: "no" at #->properties:newWindow',
     ],
     'link with a control character' => [
         [['id' => 'b', 'type' => 'core/button', 'attrs' => ['text' => 'Go', 'url' => "/a\nb"]]],

@@ -995,13 +995,28 @@ const HANDLE_OFFSET_FADE = 80;
                 [cdkDragData]="block"
                 [cdkDragPreviewContainer]="site"
               >
-                <img
-                  [src]="image.src"
-                  [alt]="image.alt"
-                  [attr.width]="image.width"
-                  [attr.height]="image.height"
-                  loading="lazy"
-                />
+                @if (block.link) {
+                  <a
+                    class="bb-image-link"
+                    [attr.href]="block.link"
+                    [attr.target]="block.newWindow ? '_blank' : null"
+                    [attr.rel]="block.newWindow ? 'noopener' : null"
+                    ><img
+                      [src]="image.src"
+                      [alt]="image.alt"
+                      [attr.width]="image.width"
+                      [attr.height]="image.height"
+                      loading="lazy"
+                  /></a>
+                } @else {
+                  <img
+                    [src]="image.src"
+                    [alt]="image.alt"
+                    [attr.width]="image.width"
+                    [attr.height]="image.height"
+                    loading="lazy"
+                  />
+                }
                 @if (image.caption) {
                   <figcaption>{{ image.caption }}</figcaption>
                 }

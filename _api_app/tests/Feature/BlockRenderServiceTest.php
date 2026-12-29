@@ -98,6 +98,19 @@ it('renders an image from the block media folder with its size, alt text and cap
         ->toContain('<figcaption>Taken &lt;today&gt;</figcaption>');
 });
 
+it('renders an image with its link', function (array $attrs, string $html) {
+    writeBlockImage($this->blockMedia . '/photo.png', 40, 30);
+
+    $rendered = renderBlocks([['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => 'photo.png', 'alt' => 'Works', ...$attrs]]]);
+
+    expect(preg_replace('/>\s+</', '><', trim($rendered)))->toBe($html);
+})->with([
+    'a link' => [['url' => '/works/'], '<figure class="bb bb-image"><a class="bb-image-link" href="/works/"><img src="/storage/media/~blocks/photo.png" alt="Works" width="40" height="30" loading="lazy"></a></figure>'],
+    'in a new window' => [['url' => 'https://example.com/?a=1&b="2"', 'newWindow' => 'yes'], '<figure class="bb bb-image"><a class="bb-image-link" href="https://example.com/?a=1&amp;b=&quot;2&quot;" target="_blank" rel="noopener"><img src="/storage/media/~blocks/photo.png" alt="Works" width="40" height="30" loading="lazy"></a></figure>'],
+    'no link' => [['newWindow' => 'yes'], '<figure class="bb bb-image"><img src="/storage/media/~blocks/photo.png" alt="Works" width="40" height="30" loading="lazy"></figure>'],
+    'a link that is not safe' => [['url' => 'javascript:alert(1)'], '<figure class="bb bb-image"><img src="/storage/media/~blocks/photo.png" alt="Works" width="40" height="30" loading="lazy"></figure>'],
+]);
+
 it('takes the image size from the block when it has one', function () {
     writeBlockImage($this->blockMedia . '/photo.png', 40, 30);
 
