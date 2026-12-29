@@ -7,6 +7,7 @@ export type InsertableBlockName =
   | 'text'
   | 'image'
   | 'video'
+  | 'gallery'
   | 'button'
   | 'separator'
   | 'spacer'
@@ -69,6 +70,13 @@ export const INSERTABLE_BLOCKS: InsertableBlock[] = [
     category: 'media',
     keywords: ['youtube', 'vimeo', 'movie', 'film'],
     icon: 'M3 6h18v12H3zM10 9.5v5l4.5-2.5z',
+  },
+  {
+    name: 'gallery',
+    title: 'Gallery',
+    category: 'media',
+    keywords: ['images', 'photos', 'slideshow', 'grid', 'videos'],
+    icon: 'M7 4h13v11H7zM4 7v13h13M7 12l4-4 3 3 2-2 4 4',
   },
   {
     name: 'button',
@@ -171,8 +179,9 @@ export function insertableBlocks(
 
 /**
  * A new, empty block, with a random id so blocks made in different editor windows don't get the same id. A heading
- * starts as a second-level heading, an image without a file, a video without an address, a button without a link, a
- * spacer of the default size, a group without blocks, a row as a group set to a row, and columns as two empty columns.
+ * starts as a second-level heading, an image without a file, a video without an address, a gallery without files, a
+ * button without a link, a spacer of the default size, a group without blocks, a row as a group set to a row, and
+ * columns as two empty columns.
  */
 export function newBlock(name: InsertableBlockName): Block {
   switch (name) {
@@ -188,6 +197,8 @@ export function newBlock(name: InsertableBlockName): Block {
       return { id: nanoid(), type: 'core/image' };
     case 'video':
       return { id: nanoid(), type: 'core/video' };
+    case 'gallery':
+      return { id: nanoid(), type: 'core/gallery' };
     case 'separator':
       return { id: nanoid(), type: 'core/separator' };
     case 'button':

@@ -137,8 +137,9 @@
 
   // A slideshow shows one slide at a time, fading to the next, as tall as the slide it shows, with buttons to the
   // previous and next slide, and moves on by itself after its autoplay seconds. Its video plays, muted, when its
-  // slide shows if it is set to autoplay, and pauses when another slide shows. Swiper comes with the page's frontend
-  // script; without it the slides stay a row to scroll through.
+  // slide shows if it is set to autoplay, and pauses when another slide shows. Its image numbers show their slide,
+  // the current one marked. Swiper comes with the page's frontend script; without it the slides stay a row to scroll
+  // through, and the numbers link to their slides.
   var galleries = document.getElementsByClassName('bb-gallery-slideshow');
 
   // Whether the page has been read past an element, so all its content is there
@@ -181,6 +182,34 @@
     });
   }
 
+  function showSlideNumber(swiper) {
+    swiper.el.querySelectorAll('.bb-gallery-number').forEach(function (number, index) {
+      if (index === swiper.activeIndex) {
+        number.setAttribute('aria-current', 'true');
+      } else {
+        number.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  // The buttons sit at the middle of the slide's image or video, not of the slide with its caption
+  function placeSlideButtons(swiper) {
+    var slide = swiper.slides[swiper.activeIndex];
+    var media = slide && slide.querySelector('.bb-gallery-media');
+
+    if (media) {
+      var middle = media.getBoundingClientRect().top - swiper.el.getBoundingClientRect().top + media.offsetHeight / 2;
+
+      swiper.el.style.setProperty('--bb-gallery-media-middle', middle + 'px');
+    }
+  }
+
+  function showSlide(swiper) {
+    showSlideVideos(swiper);
+    showSlideNumber(swiper);
+    placeSlideButtons(swiper);
+  }
+
   function startSlideshow(gallery) {
     var items = gallery.querySelector('.bb-gallery-items');
 
@@ -209,15 +238,34 @@
       rewind: true,
       navigation: { prevEl: previous, nextEl: next, addIcons: false },
       autoplay: seconds > 0 ? { delay: seconds * 1000 } : false,
-      on: { init: showSlideVideos, slideChange: showSlideVideos },
+      on: { init: showSlide, slideChange: showSlide },
     });
 
-    // A video's height is known once its metadata is there, which is all it loads before it plays
-    gallery.querySelectorAll('video').forEach(function (video) {
-      video.addEventListener('loadedmetadata', function () {
-        swiper.updateAutoHeight();
+    gallery.querySelectorAll('.bb-gallery-number').forEach(function (number, index) {
+      number.addEventListener('click', function (event) {
+        event.preventDefault();
+        swiper.slideTo(index);
       });
     });
+
+    // A slide changes height as its image loads, or as its video's own size replaces its poster's, and the
+    // slideshow and its buttons follow
+    function followSize() {
+      swiper.updateAutoHeight();
+      placeSlideButtons(swiper);
+    }
+
+    if (window.ResizeObserver) {
+      var observer = new ResizeObserver(followSize);
+
+      gallery.querySelectorAll('.bb-gallery-media').forEach(function (media) {
+        observer.observe(media);
+      });
+    } else {
+      gallery.querySelectorAll('video').forEach(function (video) {
+        video.addEventListener('loadedmetadata', followSize);
+      });
+    }
   }
 
   function startSlideshows() {

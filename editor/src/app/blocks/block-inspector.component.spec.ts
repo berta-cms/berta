@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngxs/store';
 
+import { BlockGalleryEditorService } from './block-gallery-editor.service';
 import { BlockInspectorComponent } from './block-inspector.component';
 import { BlockSelectionService } from './block-selection.service';
 import {
@@ -72,6 +73,31 @@ describe('BlockInspectorComponent', () => {
             enum: ['wide', 'full'],
             setting: { title: 'Width', format: 'select' },
           },
+          // A switch that is on while the attribute is absent
+          captions: {
+            type: 'string',
+            enum: ['hidden'],
+            setting: {
+              title: 'Show captions',
+              format: 'toggle',
+              values: [
+                { title: 'Yes', value: '' },
+                { title: 'No', value: 'hidden' },
+              ],
+            },
+          },
+        },
+      },
+      'core/gallery': {
+        name: 'core/gallery',
+        title: 'Gallery',
+        attributes: { layout: { type: 'string', enum: ['grid'] } },
+        supports: { spacing: { blockGap: true }, border: { radius: true } },
+        design: {
+          blockGap: {
+            title: 'Space between images',
+            when: { layout: 'grid' },
+          },
         },
       },
     },
@@ -116,6 +142,8 @@ describe('BlockInspectorComponent', () => {
                 },
               ],
             },
+            { id: 'slideshow', type: 'core/gallery' },
+            { id: 'grid', type: 'core/gallery', attrs: { layout: 'grid' } },
           ],
         },
       },
@@ -124,11 +152,24 @@ describe('BlockInspectorComponent', () => {
   let dispatch: jasmine.Spy;
   let inspector: BlockInspectorComponent;
   let selection: BlockSelectionService;
+  /** The block whose gallery files show over the canvas */
+  let galleryShown: ReturnType<typeof signal<string | null>>;
+  let gallerySelectedSrc: ReturnType<typeof signal<string | null>>;
 
   beforeEach(() => {
     dispatch = jasmine.createSpy('dispatch');
+    galleryShown = signal<string | null>(null);
+    gallerySelectedSrc = signal<string | null>(null, { equal: () => false });
     TestBed.configureTestingModule({
       providers: [
+        {
+          provide: BlockGalleryEditorService,
+          useValue: {
+            isEdited: (_doc: BlockDocRef, blockId: string) =>
+              galleryShown() === blockId,
+            selectedSrc: gallerySelectedSrc,
+          },
+        },
         {
           provide: Store,
           useValue: {
@@ -145,6 +186,24 @@ describe('BlockInspectorComponent', () => {
     );
   });
 
+  it("shows the clicked file's settings on the Settings tab while the gallery's files show over the canvas", () => {
+    selection.selected.set({ doc: WORKS, blockId: 'img' });
+    TestBed.tick();
+    expect(inspector.showsGalleryFiles()).toBeFalse();
+
+    inspector.tab.set('design');
+    gallerySelectedSrc.set('a.jpg');
+    TestBed.tick();
+    expect(inspector.tab()).toBe('design');
+
+    galleryShown.set('img');
+    expect(inspector.showsGalleryFiles()).toBeTrue();
+
+    gallerySelectedSrc.set('a.jpg');
+    TestBed.tick();
+    expect(inspector.tab()).toBe('settings');
+  });
+
   it('inspects nothing while no block is selected', () => {
     expect(inspector.inspected()).toBeNull();
   });
@@ -158,6 +217,7 @@ describe('BlockInspectorComponent', () => {
     expect(inspected.fields.map((field) => field.setting)).toEqual([
       { slug: 'alt', value: '' },
       { slug: 'align', value: 'wide' },
+      { slug: 'captions', value: '1' },
     ]);
   });
 
@@ -200,6 +260,68 @@ describe('BlockInspectorComponent', () => {
     expect(dispatch).toHaveBeenCalledWith(
       new UpdateBlockAttrsAction(WORKS, 'img', { align: null }),
     );
+  });
+
+  it('saves a number typed for a whole number as one, and removes it when the field is emptied', () => {
+    const setting = { title: 'Autoplay', format: 'text' as const };
+    const autoplay = {
+      block: { doc: WORKS, blockId: 'img' },
+      attribute: { type: 'integer', setting },
+      config: setting,
+      setting: { slug: 'autoplay', value: '' },
+    };
+
+    inspector.update(autoplay, '5');
+    expect(dispatch).toHaveBeenCalledWith(
+      new UpdateBlockAttrsAction(WORKS, 'img', { autoplay: 5 }),
+    );
+
+    inspector.update(autoplay, '0');
+    expect(dispatch).toHaveBeenCalledWith(
+      new UpdateBlockAttrsAction(WORKS, 'img', { autoplay: 0 }),
+    );
+
+    inspector.update(autoplay, ' ');
+    expect(dispatch).toHaveBeenCalledWith(
+      new UpdateBlockAttrsAction(WORKS, 'img', { autoplay: null }),
+    );
+  });
+
+  it("shows a switch as on for its setting's first value, and sets the first or the second value", () => {
+    selection.selected.set({ doc: WORKS, blockId: 'img' });
+    const [, , captions] = inspector.inspected()!.fields;
+
+    expect(captions.config.values).toEqual([
+      { title: '', value: '1' },
+      { title: '', value: '0' },
+    ]);
+
+    inspector.update(captions, '0');
+    expect(dispatch).toHaveBeenCalledWith(
+      new UpdateBlockAttrsAction(WORKS, 'img', { captions: 'hidden' }),
+    );
+
+    inspector.update(captions, '1');
+    expect(dispatch).toHaveBeenCalledWith(
+      new UpdateBlockAttrsAction(WORKS, 'img', { captions: null }),
+    );
+
+    const before = state();
+    const hidden = structuredClone(before) as {
+      blocks: {
+        '': {
+          'section:works': {
+            blocks: { children: { children: { attrs: object }[] }[] }[];
+          };
+        };
+      };
+    };
+
+    hidden.blocks['']['section:works'].blocks[2].children[0].children[0].attrs =
+      { src: 'a.jpg', captions: 'hidden' };
+    state.set(hidden);
+    expect(inspector.inspected()!.fields[2].setting.value).toBe('0');
+    state.set(before);
   });
 
   /** The design tab's sections, each with its fields' labels and values */
@@ -254,6 +376,16 @@ describe('BlockInspectorComponent', () => {
     expect(designOf('h')).toEqual([
       ['Color', [['Color', null]]],
       ['Typography', [['Alignment', '']]],
+    ]);
+  });
+
+  it("shows a design option under the title its block type gives it, only while the block's attributes have the values it names", () => {
+    expect(designOf('grid')).toEqual([
+      ['Spacing', [['Space between images', '']]],
+      ['Border', [['Corner radius', '']]],
+    ]);
+    expect(designOf('slideshow')).toEqual([
+      ['Border', [['Corner radius', '']]],
     ]);
   });
 

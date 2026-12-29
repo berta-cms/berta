@@ -12,6 +12,39 @@ export const TWIG_TEMPLATES: Record<string, string> = {
 `,
   'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
 `,
+  'Blocks/Definitions/gallery/block': `{# Images and videos as a slideshow or a grid. Without JavaScript a slideshow is a row of slides to scroll through, one
+   at a time; blocks.js turns it into a slideshow with buttons, and opens images in full screen when the block says so,
+   where the link to each image is the fallback. A video set to autoplay is muted, as browsers only play those by
+   themselves, and one with a known size keeps its shape while it shows its poster, which fits inside. A slideshow's
+   image numbers link to their slides, which blocks.js shows in place. #}
+{% if gallery and gallery.items %}
+  <div class="{{ classes }}"{% if attrs.autoplay ?? null %} data-autoplay="{{ attrs.autoplay }}"{% endif %}>
+    <div class="bb-gallery-items">
+      {% for item in gallery.items %}
+        <figure class="bb-gallery-item"{% if gallery.numbers %} id="bb-gallery-{{ block.id }}-{{ loop.index }}"{% endif %}>
+          {% if item.type == 'video' %}
+            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}" style="aspect-ratio: {{ item.width }} / {{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} muted data-autoplay{% if gallery.playsVideos %} autoplay{% endif %}{% endif %}></video>
+          {% else %}
+            {% if gallery.fullscreen %}<a class="bb-gallery-link" href="{{ item.src }}">{% endif -%}
+            <img class="bb-gallery-media" src="{{ item.src }}"{% if item.srcset %} srcset="{{ item.srcset }}" sizes="{{ gallery.sizes }}"{% endif %} alt="{{ item.alt }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}" style="--bb-gallery-image-width: {{ item.width }}px"{% endif %} loading="lazy">
+            {%- if gallery.fullscreen %}</a>{% endif %}
+          {% endif %}
+          {% if item.caption %}
+            <figcaption class="bb-gallery-caption">{{ item.caption|raw }}</figcaption>
+          {% endif %}
+        </figure>
+      {% endfor %}
+    </div>
+    {% if gallery.numbers %}
+      <ol class="bb-gallery-numbers">
+        {% for item in gallery.items %}
+          <li><a class="bb-gallery-number" href="#bb-gallery-{{ block.id }}-{{ loop.index }}">{{ loop.index }}</a></li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </div>
+{% endif %}
+`,
   'Blocks/Definitions/group/block': `<div class="{{ classes }}">{{ children|raw }}</div>
 `,
   'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}

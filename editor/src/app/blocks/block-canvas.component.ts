@@ -62,6 +62,9 @@ import { BlockSelectionService } from './block-selection.service';
 import { BlockPlace, findBlock, updateBlockStyle } from './block-tree';
 import { addButtonX, addButtonY, gapAt, rowGapAt } from './block-gap';
 import { toolbarLeft, toolbarTop } from './block-toolbar';
+import { BlockGalleryEditorService } from './block-gallery-editor.service';
+import { BlockGalleryUploadService } from './block-gallery-upload.service';
+import { GALLERY_ACCEPT, placeSlideButtons, slideAfter } from './block-gallery';
 import { canHold } from './block-rules';
 import { blockStylesCss } from './block-style';
 import { BlockTypesStateModel } from './block-types-state/block-types-state.model';
@@ -84,6 +87,7 @@ import {
 } from './blocks-state/blocks.actions';
 import {
   BlockView,
+  BlockViewGallery,
   PlacedBlockView,
   placeBlockViews,
   toBlockViews,
@@ -555,6 +559,15 @@ const HANDLE_OFFSET_FADE = 80;
           </svg>
         </button>
         <span class="bb-toolbar-label">{{ selected.label }}</span>
+        @if (selected.name === 'gallery') {
+          <button
+            type="button"
+            class="bb-toolbar-text"
+            (click)="editGallery(selected)"
+          >
+            Edit gallery
+          </button>
+        }
         @if (editingRichText()) {
           @if (linkInput() === null) {
             <select
@@ -1026,6 +1039,172 @@ const HANDLE_OFFSET_FADE = 80;
                   }
                 }
               </figure>
+            }
+          }
+          @case ('gallery') {
+            <!-- Files dropped on a gallery are added after its files -->
+            @if (block.gallery!.items.length) {
+              <!-- A slideshow shows one slide at a time with buttons, as the site's script makes it -->
+              <div
+                [class]="block.classes"
+                [class.swiper]="showsSlides(block.gallery!)"
+                cdkDrag
+                [attr.data-bb-id]="block.id"
+                [cdkDragData]="block"
+                [cdkDragPreviewContainer]="site"
+                [attr.data-autoplay]="block.gallery!.autoplay"
+                [class.bb-drop-target]="dropTargetId() === block.id"
+                (dragenter)="onImageDragOver($event, block.id)"
+                (dragover)="onImageDragOver($event, block.id)"
+                (dragleave)="onImageDragLeave($event, block.id)"
+                (drop)="onGalleryDrop($event, doc.name, block.id)"
+              >
+                <div class="bb-gallery-items">
+                  <!-- A video whose poster changes is made again: one that loses its poster otherwise shows nothing, not its first frame -->
+                  @for (
+                    item of block.gallery!.items;
+                    track item.fileName + ' ' + item.poster;
+                    let index = $index
+                  ) {
+                    <figure
+                      class="bb-gallery-item"
+                      [attr.id]="
+                        block.gallery!.numbers
+                          ? 'bb-gallery-' + block.id + '-' + (index + 1)
+                          : null
+                      "
+                      [hidden]="
+                        showsSlides(block.gallery!) &&
+                        index !== slideOf(doc.name, block)
+                      "
+                      [attr.title]="
+                        selectedId() === block.id
+                          ? 'Click to edit in the gallery editor'
+                          : null
+                      "
+                    >
+                      @if (item.type === 'video') {
+                        <video
+                          class="bb-gallery-media"
+                          [src]="item.src"
+                          [attr.width]="item.width"
+                          [attr.height]="item.height"
+                          [style.aspect-ratio]="
+                            item.width && item.height
+                              ? item.width + ' / ' + item.height
+                              : null
+                          "
+                          [attr.poster]="item.poster"
+                          preload="metadata"
+                          playsinline
+                          muted
+                          [muted]="true"
+                          [attr.data-autoplay]="item.autoplay ? '' : null"
+                          [attr.autoplay]="
+                            item.autoplay &&
+                            (block.gallery!.playsVideos ||
+                              index === slideOf(doc.name, block))
+                              ? ''
+                              : null
+                          "
+                        ></video>
+                      } @else {
+                        <img
+                          class="bb-gallery-media"
+                          [src]="item.src"
+                          [alt]="item.alt"
+                          [attr.width]="item.width"
+                          [attr.height]="item.height"
+                          [style.--bb-gallery-image-width]="
+                            item.width ? item.width + 'px' : null
+                          "
+                          loading="lazy"
+                          draggable="false"
+                        />
+                      }
+                      @if (item.caption) {
+                        <figcaption
+                          class="bb-gallery-caption"
+                          [innerHTML]="item.caption"
+                        ></figcaption>
+                      }
+                    </figure>
+                  }
+                </div>
+                @if (block.gallery!.numbers) {
+                  <ol class="bb-gallery-numbers">
+                    @for (
+                      item of block.gallery!.items;
+                      track item.fileName;
+                      let index = $index
+                    ) {
+                      <li>
+                        <a
+                          class="bb-gallery-number"
+                          [href]="'#bb-gallery-' + block.id + '-' + (index + 1)"
+                          [attr.aria-current]="
+                            index === slideOf(doc.name, block) ? 'true' : null
+                          "
+                          >{{ index + 1 }}</a
+                        >
+                      </li>
+                    }
+                  </ol>
+                }
+                @if (showsSlides(block.gallery!)) {
+                  <button
+                    type="button"
+                    class="bb-gallery-button bb-gallery-previous"
+                    aria-label="Previous"
+                  ></button>
+                  <button
+                    type="button"
+                    class="bb-gallery-button bb-gallery-next"
+                    aria-label="Next"
+                  ></button>
+                }
+                @if (galleryNote(doc.name, block.id); as note) {
+                  <p class="bb-gallery-note" [attr.role]="note.role">
+                    {{ note.text }}
+                  </p>
+                }
+              </div>
+            } @else {
+              <!-- A gallery without files, which the site leaves out, takes files dropped on it or chosen -->
+              <div
+                [class]="block.classes + ' bb-image-empty'"
+                cdkDrag
+                [attr.data-bb-id]="block.id"
+                [cdkDragData]="block"
+                [cdkDragPreviewContainer]="site"
+                [class.bb-drop-target]="dropTargetId() === block.id"
+                (dragenter)="onImageDragOver($event, block.id)"
+                (dragover)="onImageDragOver($event, block.id)"
+                (dragleave)="onImageDragLeave($event, block.id)"
+                (drop)="onGalleryDrop($event, doc.name, block.id)"
+              >
+                @if (galleryNote(doc.name, block.id); as note) {
+                  <span [attr.role]="note.role">{{ note.text }}</span>
+                }
+                @if (!galleryUploading(doc.name, block.id)) {
+                  <span>Drop images or videos here or</span>
+                  <button
+                    type="button"
+                    class="bb-image-choose"
+                    (click)="galleryFiles.click()"
+                  >
+                    choose files
+                  </button>
+                  <input
+                    #galleryFiles
+                    type="file"
+                    [accept]="galleryAccept"
+                    multiple
+                    hidden
+                    (change)="onGalleryChosen($event, doc.name, block.id)"
+                  />
+                }
+              </div>
             }
           }
           @case ('video') {
@@ -1656,6 +1835,12 @@ const HANDLE_OFFSET_FADE = 80;
         fill: currentColor;
       }
 
+      .bb-toolbar button.bb-toolbar-text {
+        width: auto;
+        padding: 0 6px;
+        font: inherit;
+      }
+
       .bb-toolbar-label {
         padding: 0 6px;
       }
@@ -1806,6 +1991,25 @@ const HANDLE_OFFSET_FADE = 80;
         inset: -8px 0;
       }
 
+      .bb-gallery.bb-drop-target:not(.bb-image-empty) {
+        outline: 2px solid #0c4dff;
+        outline-offset: 2px;
+      }
+
+      /* Uploads to a gallery with files, and why one was refused */
+      .bb-gallery-note {
+        margin: 0.5rem 0 0;
+        font-size: 0.875rem;
+      }
+
+      .bb-gallery-note[role='alert'],
+      .bb-image-empty span[role='alert'] {
+        flex-basis: 100%;
+        color: #c00;
+        text-align: center;
+        white-space: pre-line;
+      }
+
       .bb-image-empty.bb-drop-target {
         border: 2px solid #0c4dff;
         background-color: color-mix(in srgb, #0c4dff 8%, transparent);
@@ -1861,6 +2065,8 @@ export class BlockCanvasComponent implements OnInit {
   private host = inject(ElementRef<HTMLElement>);
   private changeDetector = inject(ChangeDetectorRef);
   private fileUploadService = inject(FileUploadService);
+  private galleryUploads = inject(BlockGalleryUploadService);
+  private galleryEditor = inject(BlockGalleryEditorService);
   private blockSelection = inject(BlockSelectionService);
   /** The documents the canvas shows */
   private shownDocs: Record<DocName, BlockDocRef> | null = null;
@@ -1906,6 +2112,8 @@ export class BlockCanvasComponent implements OnInit {
   readonly siteWidthPx = computed(() => previewWidthPx(this.previewWidth()));
   /** The folded menu whose links are open as a panel under its button */
   readonly openMenu = signal<BlockKey | null>(null, { equal: isSameBlock });
+  /** The slide each slideshow shows, by document and block, while it isn't the first */
+  readonly slides = signal<{ [docAndBlock: string]: number }>({});
   readonly editingId = signal<string | null>(null);
   /** The place the blocks to add are offered for, if they are */
   readonly inserter = signal<InserterView | null>(null);
@@ -1952,6 +2160,8 @@ export class BlockCanvasComponent implements OnInit {
 
     return gap ? [gap] : [];
   });
+  /** The files a gallery takes */
+  readonly galleryAccept = GALLERY_ACCEPT;
   /** The image blocks whose file is being uploaded */
   readonly uploadingIds = signal<string[]>([]);
   /** The image block a file is being dragged over */
@@ -1992,7 +2202,10 @@ export class BlockCanvasComponent implements OnInit {
     // Menus fold when their links stop fitting, and the frame and toolbar follow the selected block, when the blocks
     // change or move…
     afterEveryRender({
-      write: () => this.foldMenus(),
+      write: () => {
+        this.foldMenus();
+        this.placeSlideButtons();
+      },
       read: () => this.updateSelection(),
     });
 
@@ -2007,6 +2220,7 @@ export class BlockCanvasComponent implements OnInit {
 
       const observer = new ResizeObserver(() => {
         this.foldMenus();
+        this.placeSlideButtons();
         this.updateSelection();
       });
 
@@ -2426,6 +2640,7 @@ export class BlockCanvasComponent implements OnInit {
     }
 
     this.toggleMenu(target);
+    this.changeSlide(target);
 
     const menuLink = menuLinkToOpen(
       target,
@@ -2450,6 +2665,27 @@ export class BlockCanvasComponent implements OnInit {
 
     const blockElement = target.closest<HTMLElement>('[data-bb-id]');
     const doc = blockElement && docNameOf(blockElement);
+
+    // A click on a file of the selected gallery opens the gallery editor with that file selected
+    const galleryItem = target.closest('.bb-gallery-item');
+
+    if (
+      galleryItem &&
+      blockElement &&
+      doc &&
+      isSameBlock(this.selectedBlock(), {
+        doc,
+        id: blockElement.dataset['bbId'] ?? '',
+      })
+    ) {
+      const index = [...(galleryItem.parentElement?.children ?? [])].indexOf(
+        galleryItem,
+      );
+      const item = this.dragOf(blockElement)?.data.gallery?.items[index];
+
+      this.editGallery(this.selectedBlock()!, item?.fileName);
+      return;
+    }
 
     // A click in the block being edited moves the caret
     if (
@@ -2499,6 +2735,62 @@ export class BlockCanvasComponent implements OnInit {
     this.openMenu.set(
       clicked && !isSameBlock(this.openMenu(), clicked) ? clicked : null,
     );
+  }
+
+  /** Whether the gallery shows one slide at a time with buttons: a slideshow of more than one file */
+  showsSlides(gallery: BlockViewGallery): boolean {
+    return !gallery.playsVideos && gallery.items.length > 1;
+  }
+
+  /** The slide the slideshow shows, the first until its buttons show another */
+  slideOf(doc: DocName, block: BlockView): number {
+    return clamp(
+      this.slides()[`${doc}/${block.id}`] ?? 0,
+      0,
+      (block.gallery?.items.length ?? 1) - 1,
+    );
+  }
+
+  /**
+   * A click on a slideshow's button shows its previous or next slide, the first after the last and the last before
+   * the first, and a click on one of its image numbers shows that number's slide. The video of the slide shown plays
+   * if it's set to autoplay.
+   */
+  private changeSlide(target: Element) {
+    const button = target.closest<HTMLElement>(
+      '.bb-gallery-button, .bb-gallery-number',
+    );
+    const gallery = button?.closest<HTMLElement>('.bb-gallery');
+    const doc = gallery && docNameOf(gallery);
+    const block = gallery && this.dragOf(gallery)?.data;
+    const count = block?.gallery?.items.length ?? 0;
+
+    if (!button || !gallery || !doc || !block || count < 2) {
+      return;
+    }
+
+    const slide = button.classList.contains('bb-gallery-number')
+      ? [...gallery.querySelectorAll('.bb-gallery-number')].indexOf(button)
+      : slideAfter(
+          this.slideOf(doc, block),
+          button.classList.contains('bb-gallery-next') ? 1 : -1,
+          count,
+        );
+
+    this.slides.update((slides) => ({
+      ...slides,
+      [`${doc}/${block.id}`]: slide,
+    }));
+    playSlideVideos(gallery, slide);
+  }
+
+  /** Puts each slideshow's buttons at the middle of the image or video it shows, as the site does */
+  private placeSlideButtons() {
+    const site = this.siteElement()?.nativeElement;
+
+    if (site) {
+      placeSlideButtons(site);
+    }
   }
 
   /** Folds the menus whose links don't fit, closing the links of one that unfolds */
@@ -2892,6 +3184,78 @@ export class BlockCanvasComponent implements OnInit {
     }
   }
 
+  /** Images and videos dropped on a gallery are added after its files, in the order they were picked */
+  onGalleryDrop(event: DragEvent, doc: DocName, blockId: string) {
+    const files = [...(event.dataTransfer?.files ?? [])];
+
+    this.dropTargetId.set(null);
+
+    if (files.length) {
+      event.preventDefault();
+      this.addGalleryFiles(doc, blockId, files);
+    }
+  }
+
+  onGalleryChosen(event: Event, doc: DocName, blockId: string) {
+    const input = event.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+
+    input.value = '';
+    this.addGalleryFiles(doc, blockId, files);
+  }
+
+  /** Whether files are being uploaded to the gallery */
+  galleryUploading(doc: DocName, blockId: string): boolean {
+    const ref = this.shownDocs?.[doc];
+
+    return (
+      !!ref &&
+      this.galleryUploads
+        .uploading()
+        .includes(this.galleryUploads.galleryKey(ref, blockId))
+    );
+  }
+
+  /** What the gallery shows while files are uploaded to it, or why some were refused */
+  galleryNote(
+    doc: DocName,
+    blockId: string,
+  ): { text: string; role: 'status' | 'alert' } | null {
+    const ref = this.shownDocs?.[doc];
+
+    if (!ref) {
+      return null;
+    }
+
+    if (this.galleryUploading(doc, blockId)) {
+      return { text: 'Uploading…', role: 'status' };
+    }
+
+    const errors =
+      this.galleryUploads.errors()[
+        this.galleryUploads.galleryKey(ref, blockId)
+      ];
+
+    return errors?.length ? { text: errors.join('\n'), role: 'alert' } : null;
+  }
+
+  /** Opens the gallery's files in the gallery editor, over the canvas, with the given file selected */
+  editGallery(block: BlockKey, selectedSrc?: string) {
+    const ref = this.shownDocs?.[block.doc];
+
+    if (ref) {
+      this.galleryEditor.open(ref, block.id, selectedSrc);
+    }
+  }
+
+  private addGalleryFiles(doc: DocName, blockId: string, files: File[]) {
+    const ref = this.shownDocs?.[doc];
+
+    if (ref) {
+      this.galleryUploads.addFiles(ref, blockId, files);
+    }
+  }
+
   /**
    * Uploads an image file to the site's block media and gives it to the image block, as a change that can be undone.
    * The API checks the file, and says why it refused one.
@@ -3024,7 +3388,8 @@ export class BlockCanvasComponent implements OnInit {
    * The canvas's keys, while no text is being edited and nothing outside the canvas has the focus, as a field of the
    * editor's settings: Backspace and Delete remove the selected block, Shift+Cmd/Ctrl+D duplicates it, Cmd/Ctrl+Z
    * undoes, Shift+Cmd/Ctrl+Z and Ctrl+Y redo. Undo and redo also work from the block inspector's controls that take
-   * no text.
+   * no text. While a gallery's files show over the canvas, only undo and redo work, so a key doesn't remove the
+   * gallery under them.
    */
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
@@ -3038,6 +3403,7 @@ export class BlockCanvasComponent implements OnInit {
       event.altKey ||
       this.textEditing ||
       this.inserter() !== null ||
+      (this.galleryEditor.edited() && !undoOrRedo) ||
       !(
         this.isCanvasKey(event) ||
         (undoOrRedo && this.isInspectorControlKey(event))
@@ -3072,12 +3438,27 @@ export class BlockCanvasComponent implements OnInit {
   }
 
   /**
-   * Escape closes a menu's open links first, then leaves the text being edited, keeping its block selected, then
-   * clears the selection
+   * Escape closes the gallery's files over the canvas first, also from their buttons, keeping the gallery selected.
+   * Else it closes a menu's open links, then leaves the text being edited, keeping its block selected, then clears
+   * the selection.
    */
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event) {
-    if (event.defaultPrevented || !this.isCanvasKey(event)) {
+    if (event.defaultPrevented) {
+      return;
+    }
+
+    if (
+      this.galleryEditor.edited() &&
+      (this.isCanvasKey(event) ||
+        (event.target instanceof Element &&
+          !!event.target.closest('berta-block-gallery-editor')))
+    ) {
+      this.galleryEditor.close();
+      return;
+    }
+
+    if (!this.isCanvasKey(event)) {
       return;
     }
 
@@ -3473,6 +3854,22 @@ function isSameSelection(a: Selection | null, b: Selection | null): boolean {
       !!b &&
       (Object.keys(a) as (keyof Selection)[]).every((key) => a[key] === b[key]))
   );
+}
+
+/** Plays the slide's video set to autoplay, muted, as browsers only play those by themselves, and pauses the others */
+function playSlideVideos(gallery: HTMLElement, slide: number) {
+  gallery
+    .querySelectorAll('.bb-gallery-items > .bb-gallery-item')
+    .forEach((item, index) =>
+      item.querySelectorAll('video').forEach((video) => {
+        if (index === slide && video.hasAttribute('data-autoplay')) {
+          video.muted = true;
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      }),
+    );
 }
 
 function clamp(value: number, min: number, max: number): number {

@@ -1,3 +1,9 @@
+import {
+  galleryClasses,
+  galleryImageDescription,
+  galleryItems,
+  isBlockMediaFileName,
+} from './block-gallery';
 import { isSafeLink } from './block-link';
 import { BlockMenuItem, BlockSite, BlockSubmenuItem } from './block-site';
 import { blockStyleClass, isRow } from './block-style';
@@ -40,6 +46,8 @@ export interface BlockView {
   /** A spacer's size, from the Spacing design settings */
   size: string;
   image: BlockViewImage | null;
+  /** A gallery block's files and how it moves on by itself */
+  gallery: BlockViewGallery | null;
   /** A video block's video, null for none or an address of no YouTube or Vimeo video */
   video: BlockVideo | null;
   /** The caption of an image or video */
@@ -53,6 +61,35 @@ export interface BlockView {
   /** Whether the navigation settings hide a site title or menu on this section, so the site leaves it out */
   hiddenHere: boolean;
   children: BlockView[];
+}
+
+export interface BlockViewGallery {
+  items: BlockViewGalleryItem[];
+  /** A slideshow's seconds before the next slide shows by itself, null for off */
+  autoplay: number | null;
+  /**
+   * Whether its videos set to autoplay start by themselves: in a grid, and in a gallery of one file, which shows it
+   * all the time. In a slideshow of more, a video plays when its slide shows.
+   */
+  playsVideos: boolean;
+  /** Whether a slideshow of more files shows a number for each slide, as it's set to */
+  numbers: boolean;
+}
+
+export interface BlockViewGalleryItem {
+  type: 'image' | 'video';
+  /** The file name, as the gallery's `items` keep it */
+  fileName: string;
+  src: string;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  /** Rich text */
+  caption: string;
+  /** A video's poster image */
+  poster: string | null;
+  /** Whether a video plays, muted, when its slide shows */
+  autoplay: boolean;
 }
 
 export interface BlockViewImage {
@@ -125,6 +162,10 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     }
   }
 
+  if (name === 'gallery') {
+    classes.push(...galleryClasses(attrs));
+  }
+
   // When a menu folds behind its button: when its links don't fit (the canvas measures them), always or never
   if (name === 'menu') {
     classes.push(
@@ -168,6 +209,7 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
       ? (attrs['size'] as string)
       : 'l',
     image: name === 'image' ? toImage(attrs, site.mediaUrl) : null,
+    gallery: name === 'gallery' ? toGallery(block, site.mediaUrl) : null,
     video:
       name === 'video' && typeof attrs['url'] === 'string'
         ? toBlockVideo(attrs['url'])
@@ -196,13 +238,7 @@ function toImage(
 ): BlockViewImage | null {
   const fileName = attrs['src'];
 
-  if (
-    typeof fileName !== 'string' ||
-    fileName === '' ||
-    fileName.includes('/') ||
-    fileName.includes('\\') ||
-    fileName.startsWith('.')
-  ) {
+  if (!isBlockMediaFileName(fileName)) {
     return null;
   }
 
@@ -211,10 +247,58 @@ function toImage(
   const hasSize = Number.isInteger(width) && Number.isInteger(height);
 
   return {
-    src: `${mediaUrl}/${BLOCK_MEDIA_FOLDER}/${encodeURIComponent(fileName)}`,
+    src: blockMediaUrl(mediaUrl, fileName),
     width: hasSize ? (width as number) : null,
     height: hasSize ? (height as number) : null,
     alt: typeof attrs['alt'] === 'string' ? attrs['alt'] : '',
     caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
   };
+}
+
+/**
+ * The files of a gallery block, without those whose names point outside the block media folder, as on the site
+ */
+function toGallery(block: Block, mediaUrl: string): BlockViewGallery {
+  const autoplay = block.attrs?.['autoplay'];
+  const items: BlockViewGalleryItem[] = galleryItems(block)
+    .filter((item) => isBlockMediaFileName(item.src))
+    .map((item) => {
+      const hasSize =
+        Number.isInteger(item.width) && Number.isInteger(item.height);
+      const caption = typeof item.caption === 'string' ? item.caption : '';
+      const isVideo = item.type === 'video';
+
+      return {
+        type: isVideo ? 'video' : 'image',
+        fileName: item.src,
+        src: blockMediaUrl(mediaUrl, item.src),
+        width: hasSize ? (item.width as number) : null,
+        height: hasSize ? (item.height as number) : null,
+        alt: isVideo ? '' : galleryImageDescription(caption),
+        caption,
+        poster:
+          isVideo && isBlockMediaFileName(item.poster)
+            ? blockMediaUrl(mediaUrl, item.poster)
+            : null,
+        autoplay: isVideo && item.autoplay === true,
+      };
+    });
+
+  return {
+    items,
+    playsVideos: block.attrs?.['layout'] === 'grid' || items.length === 1,
+    numbers:
+      block.attrs?.['layout'] !== 'grid' &&
+      items.length > 1 &&
+      block.attrs?.['numbers'] === 'yes',
+    autoplay:
+      typeof autoplay === 'number' && Number.isInteger(autoplay) && autoplay > 0
+        ? autoplay
+        : null,
+  };
+}
+
+/** The address of a file of the site's block media folder */
+export function blockMediaUrl(mediaUrl: string, fileName: string): string {
+  return `${mediaUrl}/${BLOCK_MEDIA_FOLDER}/${encodeURIComponent(fileName)}`;
 }

@@ -36,6 +36,16 @@ export interface BlockType {
   selectors?: { [part: string]: string };
   /** How a block that holds blocks lays them out: one under the other or side by side */
   layout?: 'flow' | 'flex';
+  /**
+   * How the Design tab shows a design option of the type, by its field, as `blockGap`: under another title, or only
+   * while the block's attributes have the values `when` names, as a setting's `when` does
+   */
+  design?: { [field: string]: BlockDesignFieldConfig };
+}
+
+export interface BlockDesignFieldConfig {
+  title?: string;
+  when?: { [attribute: string]: string };
 }
 
 /**

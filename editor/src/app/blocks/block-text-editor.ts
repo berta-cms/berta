@@ -4,9 +4,9 @@ import { tidyRichText } from './rich-text';
 
 /**
  * Rich text is a text block's: paragraphs, headings and lists with bold, italic and links. Plain text is a heading
- * block's.
+ * block's. A caption is a gallery file's: paragraphs and line breaks with bold, italic and links.
  */
-export type BlockTextKind = 'rich' | 'plain';
+export type BlockTextKind = 'rich' | 'plain' | 'caption';
 
 export type BlockTextMark = 'strong' | 'em';
 
@@ -35,6 +35,8 @@ export interface BlockTextEditorOptions {
   /** Escape, or Enter in plain text: the editing is done */
   onDone: () => void;
   onFormatChange?: (format: BlockTextFormat) => void;
+  /** Whether the caret goes into the text right away; it does unless told not to */
+  focus?: boolean;
 }
 
 export interface BlockTextEditor {
@@ -108,7 +110,8 @@ export async function createBlockTextEditor(
       import('@tiptap/extensions'),
     ]);
 
-  const rich = options.kind === 'rich';
+  const rich = options.kind !== 'plain';
+  const caption = options.kind === 'caption';
   const done = () => {
     options.onDone();
 
@@ -123,7 +126,11 @@ export async function createBlockTextEditor(
   const extensions = rich
     ? [
         StarterKit.configure({
-          heading: { levels: [...HEADING_LEVELS] },
+          heading: caption ? false : { levels: [...HEADING_LEVELS] },
+          bulletList: caption ? false : undefined,
+          orderedList: caption ? false : undefined,
+          listItem: caption ? false : undefined,
+          listKeymap: caption ? false : undefined,
           link: {
             openOnClick: false,
             autolink: false,
@@ -184,7 +191,10 @@ export async function createBlockTextEditor(
     editor.commands.setTextSelection(position.pos);
   }
 
-  editor.commands.focus();
+  if (options.focus !== false) {
+    editor.commands.focus();
+  }
+
   options.onFormatChange?.(formatOf(editor, rich));
 
   // Empty rich text is nothing rather than the editor's empty paragraph, so the block shows as empty. It is tidied as

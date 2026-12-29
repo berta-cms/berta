@@ -1,4 +1,11 @@
-import { Component, OnInit, OnDestroy, NgZone, isDevMode } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  NgZone,
+  inject,
+  isDevMode,
+} from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 
 import { Subscription, Observable } from 'rxjs';
@@ -15,6 +22,7 @@ import { Store, Actions, ofActionSuccessful } from '@ngxs/store';
 
 import { AppHideOverlay, AppShowOverlay } from './app-state/app.actions';
 import { AppState } from './app-state/app.state';
+import { BlockGalleryEditorService } from './blocks/block-gallery-editor.service';
 import {
   UserLoginAction,
   UserLogoutAction,
@@ -57,7 +65,13 @@ import { SiteSettingsState } from './sites/settings/site-settings.state';
       <section>
         @if (isBlocksTemplate$ | async) {
           <div class="blocks-editor">
-            <berta-block-canvas></berta-block-canvas>
+            <!-- A gallery's files show over the canvas, which stays under them as it was -->
+            <div class="blocks-editor-canvas">
+              <berta-block-canvas></berta-block-canvas>
+              @if (galleryEditor.edited()) {
+                <berta-block-gallery-editor></berta-block-gallery-editor>
+              }
+            </div>
             <berta-block-inspector></berta-block-inspector>
           </div>
         } @else {
@@ -137,6 +151,13 @@ import { SiteSettingsState } from './sites/settings/site-settings.state';
         min-height: 0;
       }
 
+      .blocks-editor-canvas {
+        position: relative;
+        flex-grow: 1;
+        display: flex;
+        min-width: 0;
+      }
+
       iframe {
         flex-grow: 1;
         width: 100%;
@@ -185,6 +206,7 @@ export class AppComponent implements OnInit, OnDestroy {
   isLoggedIn$: Observable<boolean>;
   isSetup$: Observable<boolean>;
   isBlocksTemplate$: Observable<boolean>;
+  readonly galleryEditor = inject(BlockGalleryEditorService);
 
   private loginSub!: Subscription;
   private logoutSub!: Subscription;

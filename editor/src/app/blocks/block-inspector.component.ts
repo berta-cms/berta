@@ -1,10 +1,18 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Store } from '@ngxs/store';
 
 import { SettingConfigModel, SettingModel } from '../shared/interfaces';
 import { SiteTemplateSettingsState } from '../sites/template-settings/site-template-settings.state';
 import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
 import { BlockPaletteColor } from './block-color-field.component';
+import { BlockGalleryEditorService } from './block-gallery-editor.service';
 import {
   BLOCK_PALETTE,
   BLOCK_STYLE_COLORS,
@@ -169,23 +177,26 @@ const SPACING_SIZES = [
               </div>
             }
           </div>
+        } @else if (showsGalleryFiles()) {
+          <!-- The file clicked among the gallery's files over the canvas, then the gallery's own settings -->
+          <div class="settings">
+            <div class="block-inspector-section">
+              <h4>File</h4>
+              <berta-block-gallery-file-settings></berta-block-gallery-file-settings>
+            </div>
+            <div class="block-inspector-section">
+              <h4>Gallery</h4>
+              <ng-container
+                *ngTemplateOutlet="fields; context: { $implicit: inspected }"
+              ></ng-container>
+            </div>
+          </div>
         } @else {
           <div class="settings">
             <div>
-              @for (
-                field of inspected.fields;
-                track field.block.blockId + '/' + field.setting.slug
-              ) {
-                <berta-setting
-                  [setting]="field.setting"
-                  [config]="field.config"
-                  (update)="update(field, $event.value)"
-                ></berta-setting>
-              } @empty {
-                <p class="setting setting-description">
-                  This block has no settings.
-                </p>
-              }
+              <ng-container
+                *ngTemplateOutlet="fields; context: { $implicit: inspected }"
+              ></ng-container>
             </div>
           </div>
         }
@@ -200,6 +211,20 @@ const SPACING_SIZES = [
         </div>
       }
     </div>
+    <ng-template #fields let-inspected>
+      @for (
+        field of inspected.fields;
+        track field.block.blockId + '/' + field.setting.slug
+      ) {
+        <berta-setting
+          [setting]="field.setting"
+          [config]="field.config"
+          (update)="update(field, $event.value)"
+        ></berta-setting>
+      } @empty {
+        <p class="setting setting-description">This block has no settings.</p>
+      }
+    </ng-template>
   `,
   styles: [
     `
@@ -216,6 +241,11 @@ const SPACING_SIZES = [
 
       .settings {
         padding-top: 1.3em;
+      }
+
+      /* One block's settings fill the panel: no line under them, as between the sidebar's groups */
+      .block-inspector > .settings {
+        border-bottom: 0;
       }
 
       .block-inspector-tabs {
@@ -244,11 +274,18 @@ const SPACING_SIZES = [
         border-top: 1px solid rgb(0 0 0 / 10%);
       }
 
+      /* The line between sections is the sections' own, not the one setting groups give their headings */
       .block-inspector-section h4 {
         margin: 0;
         padding: 1em 20px 0;
+        border-top: 0;
         font-size: inherit;
         font-weight: bold;
+      }
+
+      /* The tabs' line is above the first section */
+      .settings:has(> .block-inspector-section) {
+        padding-top: 0;
       }
     `,
   ],
@@ -256,6 +293,7 @@ const SPACING_SIZES = [
 export class BlockInspectorComponent {
   private store = inject(Store);
   private selection = inject(BlockSelectionService);
+  private galleryEditor = inject(BlockGalleryEditorService);
 
   private blockTypes = this.store.selectSignal(
     (state: { blockTypes: BlockTypesStateModel }) => state.blockTypes,
@@ -305,7 +343,7 @@ export class BlockInspectorComponent {
     return {
       // A group set to a row is a Row, as the inserter names it
       title: isRow(block) ? 'Row' : type.title,
-      design: designSections(selected, type, block.style),
+      design: designSections(selected, type, block.style, block.attrs),
       fields: Object.entries(type.attributes).flatMap(([name, attribute]) =>
         attribute.setting && isSettingShown(attribute.setting, block.attrs)
           ? [
@@ -313,10 +351,21 @@ export class BlockInspectorComponent {
                 block: selected,
                 attribute,
                 // Nothing replaces a field after a change, so it stays enabled for the next one
-                config: { ...attribute.setting, enabledOnUpdate: true },
+                config: isToggle(attribute.setting)
+                  ? {
+                      ...attribute.setting,
+                      values: TOGGLE_VALUES,
+                      enabledOnUpdate: true,
+                    }
+                  : { ...attribute.setting, enabledOnUpdate: true },
                 setting: {
                   slug: name,
-                  value: toFieldValue(block.attrs?.[name] ?? attribute.default),
+                  value: isToggle(attribute.setting)
+                    ? (block.attrs?.[name] ?? attribute.default ?? '') ===
+                      attribute.setting.values![0].value
+                      ? TOGGLE_ON
+                      : TOGGLE_OFF
+                    : toFieldValue(block.attrs?.[name] ?? attribute.default),
                 },
               },
             ]
@@ -324,6 +373,26 @@ export class BlockInspectorComponent {
       ),
     };
   });
+
+  /** Whether the inspected block is the gallery whose files show over the canvas */
+  readonly showsGalleryFiles = computed(() => {
+    const selected = this.selection.selected();
+
+    return (
+      !!selected && this.galleryEditor.isEdited(selected.doc, selected.blockId)
+    );
+  });
+
+  constructor() {
+    // A click on one of the gallery's files shows its settings
+    effect(() => {
+      this.galleryEditor.selectedSrc();
+
+      if (untracked(this.showsGalleryFiles)) {
+        this.tab.set('settings');
+      }
+    });
+  }
 
   hasDesign(inspected: Inspected): boolean {
     return inspected.design.length > 0;
@@ -358,7 +427,7 @@ export class BlockInspectorComponent {
   }
 
   fieldKey(field: DesignField): string {
-    return field.kind === 'color' ? field.option.join('.') : field.setting.slug;
+    return designFieldName(field);
   }
 
   /** The empty choice, as Default, removes the options */
@@ -372,13 +441,23 @@ export class BlockInspectorComponent {
 
   /**
    * An empty choice of an attribute with fixed values, as the content width of an image, removes the attribute. A
-   * link is tidied as `toLinkAddress` does, so it's one the server takes.
+   * link is tidied as `toLinkAddress` does, so it's one the server takes. A number typed for a whole number, as a
+   * slideshow's autoplay seconds, is saved as one, and an empty field removes it.
    */
   update(field: InspectorField, value: unknown) {
     const enumValues = field.attribute.enum;
+    const toggleValues = field.attribute.setting?.values;
+
+    if (isToggle(field.attribute.setting) && toggleValues) {
+      value = toggleValues[value === TOGGLE_ON ? 0 : 1].value;
+    }
 
     if (field.attribute.format === 'link' && typeof value === 'string') {
       value = toLinkAddress(value);
+    }
+
+    if (field.attribute.type === 'integer' && typeof value === 'string') {
+      value = value.trim() === '' ? null : Number(value);
     }
 
     this.store.dispatch(
@@ -392,12 +471,28 @@ export class BlockInspectorComponent {
 
 /** Whether the block's attributes have the values a setting's `when` names */
 function isSettingShown(
-  setting: BlockSettingConfig,
+  setting: Pick<BlockSettingConfig, 'when'>,
   attrs: { [name: string]: unknown } | undefined,
 ): boolean {
   return Object.entries(setting.when ?? {}).every(
     ([name, value]) => (attrs?.[name] ?? '') === value,
   );
+}
+
+/** What a switch gives and takes: on or off */
+const TOGGLE_ON = '1';
+const TOGGLE_OFF = '0';
+const TOGGLE_VALUES = [
+  { title: '', value: TOGGLE_ON },
+  { title: '', value: TOGGLE_OFF },
+];
+
+/**
+ * A block setting shown as a switch: its first value is the one when it's on, its second the one when it's off, as
+ * captions shown ('') and hidden ('hidden'). The switch itself only takes on and off.
+ */
+function isToggle(setting: BlockSettingConfig | undefined): boolean {
+  return setting?.format === 'toggle' && setting.values?.length === 2;
 }
 
 function toFieldValue(value: unknown): string | number {
@@ -406,12 +501,15 @@ function toFieldValue(value: unknown): string | number {
 
 /**
  * The design options a block type supports, by group. A block with only a text colour, as a heading or a separator,
- * calls it its colour. The space between the blocks inside a block is named for how it lays them out.
+ * calls it its colour. The space between the blocks inside a block is named for how it lays them out. The type's
+ * `design` may give a field another title, or show it only while the block's attributes have the values its `when`
+ * names, as a gallery's space between images shows only for a grid.
  */
 function designSections(
   block: SelectedBlock,
   type: BlockType,
   style: BlockStyle | undefined,
+  attrs: { [name: string]: unknown } | undefined,
 ): DesignSection[] {
   const supports = type.supports ?? {};
   const colors = BLOCK_STYLE_COLORS.filter((color) => supports.color?.[color]);
@@ -593,5 +691,33 @@ function designSections(
     },
   ];
 
-  return sections.filter((section) => section.fields.length > 0);
+  return sections
+    .map((section) => ({
+      ...section,
+      fields: section.fields.flatMap((field) => {
+        const config = type.design?.[designFieldName(field)];
+
+        if (config?.when && !isSettingShown(config, attrs)) {
+          return [];
+        }
+
+        if (config?.title && field.kind === 'color') {
+          return [{ ...field, label: config.title }];
+        }
+
+        if (config?.title && field.kind === 'select') {
+          return [
+            { ...field, config: { ...field.config, title: config.title } },
+          ];
+        }
+
+        return [field];
+      }),
+    }))
+    .filter((section) => section.fields.length > 0);
+}
+
+/** A design field's name, as a block type's `design` names it: `blockGap`, or a colour's option, as `color.text` */
+function designFieldName(field: DesignField): string {
+  return field.kind === 'color' ? field.option.join('.') : field.setting.slug;
 }

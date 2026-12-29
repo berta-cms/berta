@@ -10,7 +10,8 @@ namespace App\Blocks;
  * must have for it to show there, as a row's justification shows for a group set to a row. `supports` names the design options a block of the type
  * has (BlockStyle), `selectors` the element inside the block a part of its style applies to, when not the block
  * itself, and `layout` how a block that holds blocks lays them out: one under the other (`flow`) or side by side
- * (`flex`).
+ * (`flex`). `design` tells the editor's Design tab how to show a design option: under another title, or only while
+ * the block's attributes have the values its `when` names; a style it hides stays saved.
  *
  * @phpstan-type BlockDefinition array{
  *     name: string,
@@ -21,6 +22,7 @@ namespace App\Blocks;
  *     supports?: array<string, array<string, bool>>,
  *     selectors?: array<string, string>,
  *     layout?: 'flow'|'flex',
+ *     design?: array<string, array{title?: string, when?: array<string, string>}>,
  * }
  */
 class BlockRegistry

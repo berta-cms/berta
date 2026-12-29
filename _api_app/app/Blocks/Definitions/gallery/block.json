@@ -46,6 +46,20 @@
         "when": { "layout": "" }
       }
     },
+    "numbers": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Show image numbers",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ],
+        "description": "Numbers under the slideshow that show their slide.",
+        "when": { "layout": "" }
+      }
+    },
     "columns": {
       "type": "integer",
       "enum": [2, 3, 4, 5, 6],
@@ -82,14 +96,13 @@
       "type": "string",
       "enum": ["hidden"],
       "setting": {
-        "title": "Captions",
-        "format": "select",
+        "title": "Show captions",
+        "format": "toggle",
         "values": [
-          { "title": "Shown", "value": "" },
-          { "title": "Hidden", "value": "hidden" }
+          { "title": "Yes", "value": "" },
+          { "title": "No", "value": "hidden" }
         ],
-        "description": "Hidden captions still show in full screen.",
-        "when": { "layout": "grid" }
+        "description": "Hidden captions still show in full screen."
       }
     },
     "fullscreen": {
@@ -122,5 +135,8 @@
     "spacing": { "blockGap": true },
     "border": { "radius": true }
   },
-  "selectors": { "blockGap": ".bb-gallery-items", "border": ".bb-gallery-media" }
+  "selectors": { "blockGap": ".bb-gallery-items", "border": ".bb-gallery-media" },
+  "design": {
+    "blockGap": { "title": "Space between images", "when": { "layout": "grid" } }
+  }
 }

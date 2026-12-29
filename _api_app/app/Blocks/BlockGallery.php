@@ -24,17 +24,24 @@ class BlockGallery
 
     /**
      * What a gallery block's markup shows: its files, the width its images take on the screen, for browsers that
-     * can't tell it from the layout (`sizes="auto"`), and whether its images open in full screen
+     * can't tell it from the layout (`sizes="auto"`), whether its images open in full screen, and whether its videos
+     * set to autoplay start by themselves. They do in a grid, and in a gallery of one file, which shows it all the
+     * time; in a slideshow of more, blocks.js plays a video when its slide shows. A slideshow of more files set to
+     * show image numbers has a number for each slide.
      *
      * @param  array<string, mixed>  $attrs
-     * @return array{items: list<array<string, mixed>>, sizes: string, fullscreen: bool}
+     * @return array{items: list<array<string, mixed>>, sizes: string, fullscreen: bool, playsVideos: bool, numbers: bool}
      */
     public static function view(array $attrs, Storage $storage): array
     {
+        $items = self::items($attrs, $storage);
+
         return [
-            'items' => self::items($attrs, $storage),
+            'items' => $items,
             'sizes' => self::sizes($attrs),
             'fullscreen' => ($attrs['fullscreen'] ?? null) === 'yes',
+            'playsVideos' => ($attrs['layout'] ?? null) === 'grid' || count($items) === 1,
+            'numbers' => ($attrs['layout'] ?? null) !== 'grid' && count($items) > 1 && ($attrs['numbers'] ?? null) === 'yes',
         ];
     }
 

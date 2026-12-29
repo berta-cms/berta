@@ -258,7 +258,7 @@ it('renders a video in its aspect ratio, and in 16:9 for an unknown ratio', func
     'unknown, as in a file changed by hand' => ['16-10', 'bb bb-video'],
 ]);
 
-it('renders a gallery as a slideshow of its images and videos, with their captions', function () {
+it('renders a gallery as a slideshow of its images and videos, with their captions, a video of a known size in its shape', function () {
     writeBlockImage($this->blockMedia . '/photo.png', 40, 30);
 
     $html = renderBlocks([
@@ -272,12 +272,46 @@ it('renders a gallery as a slideshow of its images and videos, with their captio
     expect($html)->toContain('<div class="bb bb-gallery bb-gallery-slideshow" data-autoplay="5">')
         ->toContain('<img class="bb-gallery-media" src="/storage/media/~blocks/photo.png" alt="A red door" width="40" height="30" style="--bb-gallery-image-width: 40px" loading="lazy">')
         ->toContain('<figcaption class="bb-gallery-caption"><p>A <em>red</em>&nbsp;door</p></figcaption>')
-        ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" width="1280" height="720" poster="/storage/media/~blocks/still.jpg" controls controlslist="nodownload" preload="metadata" playsinline data-autoplay></video>')
+        ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" width="1280" height="720" style="aspect-ratio: 1280 / 720" poster="/storage/media/~blocks/still.jpg" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay></video>')
         ->toContain('<figcaption class="bb-gallery-caption"><p>Film</p></figcaption>')
         ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/clip.mp4" controls controlslist="nodownload" preload="metadata" playsinline></video>')
         ->and(substr_count($html, '<figure class="bb-gallery-item">'))->toBe(3)
         ->and(substr_count($html, '<figcaption'))->toBe(2);
 });
+
+it('gives a slideshow set to show image numbers a number linking to each slide', function () {
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['numbers' => 'yes', 'items' => [
+        ['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4'],
+    ]]]]);
+
+    expect($html)->toContain('<figure class="bb-gallery-item" id="bb-gallery-g1-1">')
+        ->toContain('<figure class="bb-gallery-item" id="bb-gallery-g1-2">')
+        ->toContain('<ol class="bb-gallery-numbers">')
+        ->toContain('<li><a class="bb-gallery-number" href="#bb-gallery-g1-1">1</a></li>')
+        ->toContain('<li><a class="bb-gallery-number" href="#bb-gallery-g1-2">2</a></li>');
+});
+
+it('gives a gallery no image numbers unless it is a slideshow of more files set to show them', function (array $attrs, array $items) {
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => $items, ...$attrs]]]);
+
+    expect($html)->toContain('<figure class="bb-gallery-item">')
+        ->not->toContain('bb-gallery-numbers');
+})->with([
+    'not set' => [[], [['src' => 'photo.png'], ['src' => 'door.png']]],
+    'a slideshow of one file' => [['numbers' => 'yes'], [['src' => 'photo.png']]],
+    'a grid' => [['layout' => 'grid', 'numbers' => 'yes'], [['src' => 'photo.png'], ['src' => 'door.png']]],
+]);
+
+it('starts a video set to autoplay by itself, muted, in a grid and in a gallery of one file', function (array $attrs, array $items, string $video) {
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => $items, ...$attrs]]]);
+
+    expect($html)->toContain($video);
+})->with([
+    'a grid' => [['layout' => 'grid'], [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
+    'a slideshow of one video' => [[], [['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay autoplay></video>'],
+    'a slideshow of more, where its slide starts it' => [[], [['src' => 'photo.png'], ['type' => 'video', 'src' => 'film.mp4', 'autoplay' => true]], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay></video>'],
+    'a grid video not set to autoplay' => [['layout' => 'grid'], [['type' => 'video', 'src' => 'film.mp4']], '<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline></video>'],
+]);
 
 it('renders a slideshow that stays on its slide with autoplay empty or 0', function (array $attrs) {
     $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']], ...$attrs]]]);
@@ -286,7 +320,7 @@ it('renders a slideshow that stays on its slide with autoplay empty or 0', funct
         ->not->toContain('data-autoplay');
 })->with(['no autoplay' => [[]], 'autoplay 0' => [['autoplay' => 0]]]);
 
-it('renders a gallery as a grid of its columns, with or without captions', function (array $attrs, string $classes, string $sizes) {
+it('renders a gallery as a grid of its columns or a slideshow, with or without captions', function (array $attrs, string $classes, string $sizes) {
     writeBlockImage($this->blockMedia . '/photo.png', 1000, 500);
 
     $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['items' => [['src' => 'photo.png']], ...$attrs]]]);
@@ -299,6 +333,7 @@ it('renders a gallery as a grid of its columns, with or without captions', funct
     'unknown columns, as in a file changed by hand' => [['layout' => 'grid', 'columns' => 9, 'columnsMobile' => 0], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1', 'auto, (max-width: 599px) 100vw, 34vw'],
     'captions hidden' => [['layout' => 'grid', 'captions' => 'hidden'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-captions-hidden', 'auto, (max-width: 599px) 100vw, 34vw'],
     'a slideshow, the width of the screen' => [['columns' => 4], 'bb bb-gallery bb-gallery-slideshow', 'auto, 100vw'],
+    'a slideshow with captions hidden' => [['captions' => 'hidden'], 'bb bb-gallery bb-gallery-slideshow bb-gallery-captions-hidden', 'auto, 100vw'],
 ]);
 
 it('gives a gallery image smaller copies of itself to choose from, never larger than it', function (int $width, array $copies) {

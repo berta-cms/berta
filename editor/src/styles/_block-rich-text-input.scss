@@ -1,0 +1,95 @@
+@use "variables";
+
+// A block caption field of the block inspector: a toolbar over the text, in one frame as the other fields
+berta-block-rich-text-input {
+  display: block;
+
+  label {
+    display: block;
+    margin-bottom: 0.5em;
+  }
+
+  .block-rich-text {
+    background-color: variables.$white;
+    border: 1px solid variables.$grey-40;
+    border-radius: variables.$border-radius;
+    color: variables.$grey-80;
+    transition: border-color 0.2s;
+
+    &:hover,
+    &:focus-within {
+      border-color: variables.$grey-80;
+    }
+  }
+
+  .block-rich-text-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    padding: 0.25em;
+    border-bottom: 1px solid variables.$grey-10;
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2em;
+      height: 2em;
+      padding: 0;
+      border-radius: variables.$border-radius;
+      background-color: transparent;
+      color: variables.$grey-80;
+      font: inherit;
+      cursor: pointer;
+
+      &:hover {
+        background-color: variables.$grey-10;
+      }
+
+      &.active {
+        background-color: variables.$grey-10;
+        color: variables.$berta-accent;
+      }
+    }
+  }
+
+  .block-rich-text-link {
+    flex-grow: 1;
+    min-width: 0;
+    height: 2em;
+    padding: 0 0.5em;
+    border: 0;
+    font: inherit;
+    color: variables.$grey-80;
+    outline: none;
+  }
+
+  .block-rich-text-text {
+    position: relative;
+    min-height: 4.5em;
+    padding: 0.75em;
+    outline: none;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    p {
+      margin: 0 0 0.5em;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    a {
+      color: variables.$berta-accent;
+    }
+
+    // What to type, while the caption is empty
+    &.bb-empty::before {
+      position: absolute;
+      content: attr(data-placeholder);
+      color: variables.$grey-20;
+      pointer-events: none;
+    }
+  }
+}

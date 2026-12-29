@@ -196,7 +196,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
 
     putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
         $gallery,
-        ['id' => 'g2', 'type' => 'core/group', 'children' => [['id' => 'g3', 'type' => 'core/gallery', 'attrs' => ['autoplay' => 12]]]],
+        ['id' => 'g2', 'type' => 'core/group', 'children' => [['id' => 'g3', 'type' => 'core/gallery', 'attrs' => ['autoplay' => 12, 'numbers' => 'yes']]]],
         columnsBlock([['id' => 'g4', 'type' => 'core/gallery']]),
     ]])->assertOk();
 
@@ -205,7 +205,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
     expect($saved[0]['attrs']['items'][0]['caption'])->toBe('<p>A <em>red</em> door <a>bad</a></p>')
         ->and($saved[0]['attrs']['items'][1])->toBe($items[1])
         ->and($saved[0]['style'])->toBe($gallery['style'])
-        ->and($saved[1]['children'][0]['attrs'])->toBe(['autoplay' => 12])
+        ->and($saved[1]['children'][0]['attrs'])->toBe(['autoplay' => 12, 'numbers' => 'yes'])
         ->and($saved[2]['children'][0]['children'][0]['type'])->toBe('core/gallery');
 });
 

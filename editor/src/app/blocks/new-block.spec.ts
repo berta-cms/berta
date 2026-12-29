@@ -24,6 +24,13 @@ describe('newBlock', () => {
     });
   });
 
+  it('makes a gallery without files', () => {
+    expect(newBlock('gallery')).toEqual({
+      id: jasmine.any(String),
+      type: 'core/gallery',
+    });
+  });
+
   it('makes a button without text or link', () => {
     expect(newBlock('button')).toEqual({
       id: jasmine.any(String),
@@ -108,7 +115,7 @@ describe('insertableBlocks', () => {
   });
 
   it('finds blocks by their title, then by a keyword, ignoring case and extra spaces', () => {
-    expect(names(false, ' VID ')).toEqual(['video']);
+    expect(names(false, ' VID ')).toEqual(['video', 'gallery']);
     expect(names(false, 'youtube')).toEqual(['video']);
     expect(names(false, 'call  to')).toEqual(['button']);
     expect(names(false, 'line')).toEqual(['separator']);
@@ -122,6 +129,7 @@ describe('insertableBlocks', () => {
       'site-title',
       'columns',
       'heading',
+      'gallery',
       'row',
       'menu',
     ]);
@@ -130,8 +138,9 @@ describe('insertableBlocks', () => {
   });
 
   it('finds no blocks for a search that matches none, nor blocks of types the place refuses', () => {
-    expect(names(false, 'gallery')).toEqual([]);
-    expect(names(true, 'grid')).toEqual([]);
-    expect(names(false, 'grid')).toEqual(['columns']);
+    expect(names(false, 'carousel')).toEqual([]);
+    expect(names(true, 'layout')).toEqual([]);
+    expect(names(false, 'layout')).toEqual(['columns']);
+    expect(names(false, 'grid')).toEqual(['gallery', 'columns']);
   });
 });

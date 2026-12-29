@@ -67,7 +67,7 @@ describe('BlockInserterComponent', () => {
     expect(inserter.texts('.block-inserter-category')).toEqual([]);
     expect(inserter.texts('.block-inserter-block')).toEqual(['Video']);
 
-    inserter.type('gallery');
+    inserter.type('carousel');
     expect(inserter.texts('.block-inserter-block')).toEqual([]);
     expect(inserter.texts('.block-inserter-none')).toEqual([
       'No blocks found.',

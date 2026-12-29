@@ -20,6 +20,11 @@
     cursor: zoom-in;
   }
 
+  // Hidden captions still show in full screen, which reads them from the gallery
+  &.bb-gallery-captions-hidden .bb-gallery-caption {
+    display: none;
+  }
+
   .bb-gallery-caption {
     margin-block-start: var(--bb-space-s);
     color: var(--bb-color-muted);
@@ -57,10 +62,6 @@
       }
     }
   }
-
-  &.bb-gallery-captions-hidden .bb-gallery-caption {
-    display: none;
-  }
 }
 
 // A slideshow shows one slide at a time, each image in its own aspect ratio, so the slideshow takes the height of the
@@ -92,9 +93,39 @@
   }
 }
 
-// The slideshow blocks.js makes with Swiper: one slide over the other, as tall as the slide it shows. Its stacking
-// context keeps the slides under what opens over the page, as the menu's panel.
+// A slideshow's image numbers, under its slides: each one shows its slide, the current one in the text colour, and
+// it isn't clickable. They are links, so their colours are set over the site's link colours.
+.bb-gallery-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--bb-space-s);
+  margin: var(--bb-space-s) 0 0;
+  padding: 0;
+  font-size: var(--bb-text-s);
+  list-style: none;
+
+  .bb-gallery-number {
+    color: var(--bb-color-muted);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+
+    &:hover,
+    &[aria-current] {
+      color: var(--bb-color-text);
+    }
+
+    &[aria-current] {
+      cursor: default;
+      pointer-events: none;
+    }
+  }
+}
+
+// The slideshow blocks.js makes with Swiper: one slide over the other, as tall as the slide it shows, with its
+// buttons at its sides. Its stacking context keeps the slides under what opens over the page, as the menu's panel.
 .bb-gallery-slideshow.swiper {
+  position: relative;
   z-index: 0;
 
   .bb-gallery-items {
@@ -104,11 +135,12 @@
   }
 }
 
-// The buttons to the previous and the next slide, at its sides, shown while the slideshow is pointed at or one of
-// them has the focus, and always on touch screens
+// The buttons to the previous and the next slide, at its sides, in the middle of the image or video it shows (the
+// script measures it), shown while the slideshow is pointed at or one of them has the focus, and always on touch
+// screens
 .bb-gallery-button {
   position: absolute;
-  top: 50%;
+  top: var(--bb-gallery-media-middle, 50%);
   z-index: 1;
   width: 2.5rem;
   height: 2.5rem;
@@ -120,7 +152,9 @@
   color: var(--bb-color-text);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition:
+    opacity 0.2s,
+    top 0.3s;
 
   // A chevron of two sides of a square, turned to point at the slide it shows
   &::before {

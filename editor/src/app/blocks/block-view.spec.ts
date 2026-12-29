@@ -291,6 +291,116 @@ describe('toBlockViews', () => {
     expect(images).toEqual([null, null, null, null, null, null]);
   });
 
+  it('shows the files of a gallery from the block media folder', () => {
+    const [block] = toBlockViews(
+      [
+        {
+          id: 'g',
+          type: 'core/gallery',
+          attrs: {
+            layout: 'grid',
+            columns: 4,
+            autoplay: 3,
+            items: [
+              {
+                src: 'reef 1.jpg',
+                width: 800,
+                height: 600,
+                caption: '<p>Coral<br>reef</p>',
+              },
+              {
+                type: 'video',
+                src: 'waves.mp4',
+                poster: 'waves.jpg',
+                autoplay: true,
+              },
+              { src: '../a.jpg' },
+            ],
+          },
+        },
+      ],
+      SITE,
+    );
+
+    expect(block.classes).toBe(
+      'bb bb-gallery bb-gallery-grid bb-gallery-columns-4 bb-gallery-columns-mobile-1',
+    );
+    expect(block.gallery).toEqual({
+      items: [
+        {
+          type: 'image',
+          fileName: 'reef 1.jpg',
+          src: '/storage/media/~blocks/reef%201.jpg',
+          width: 800,
+          height: 600,
+          alt: 'Coral reef',
+          caption: '<p>Coral<br>reef</p>',
+          poster: null,
+          autoplay: false,
+        },
+        {
+          type: 'video',
+          fileName: 'waves.mp4',
+          src: '/storage/media/~blocks/waves.mp4',
+          width: null,
+          height: null,
+          alt: '',
+          caption: '',
+          poster: '/storage/media/~blocks/waves.jpg',
+          autoplay: true,
+        },
+      ],
+      autoplay: 3,
+      playsVideos: true,
+      numbers: false,
+    });
+  });
+
+  it('gives a slideshow of more files image numbers when it is set to show them', () => {
+    const numbers = (attrs: { [key: string]: unknown }) =>
+      toBlockViews([{ id: 'g', type: 'core/gallery', attrs }], SITE)[0].gallery!
+        .numbers;
+    const one = [{ src: 'reef.jpg' }];
+    const two = [...one, { src: 'oak.jpg' }];
+
+    expect(numbers({ items: two })).toBeFalse();
+    expect(numbers({ items: two, numbers: 'yes' })).toBeTrue();
+    expect(numbers({ items: one, numbers: 'yes' })).toBeFalse();
+    expect(numbers({ layout: 'grid', items: two, numbers: 'yes' })).toBeFalse();
+  });
+
+  it("lets a gallery's videos start by themselves in a grid and in a gallery of one file, not in a slideshow of more", () => {
+    const playsVideos = (attrs: { [key: string]: unknown }) =>
+      toBlockViews([{ id: 'g', type: 'core/gallery', attrs }], SITE)[0].gallery!
+        .playsVideos;
+    const one = [{ type: 'video', src: 'waves.mp4', autoplay: true }];
+    const two = [...one, { src: 'reef.jpg' }];
+
+    expect(playsVideos({ items: one })).toBeTrue();
+    expect(playsVideos({ items: two })).toBeFalse();
+    expect(playsVideos({ layout: 'grid', items: two })).toBeTrue();
+  });
+
+  it('gives a gallery no autoplay for none, zero or a value that is no whole number', () => {
+    const autoplays = toBlockViews(
+      [undefined, 0, -2, 1.5, '4'].map((autoplay, index) => ({
+        id: `g${index}`,
+        type: 'core/gallery',
+        attrs: { autoplay },
+      })),
+      SITE,
+    ).map((view) => view.gallery);
+
+    expect(autoplays).toEqual(
+      Array(5).fill({
+        items: [],
+        autoplay: null,
+        playsVideos: false,
+        numbers: false,
+      }),
+    );
+  });
+
   it('shows the children of a block', () => {
     const [columns] = toBlockViews(
       [

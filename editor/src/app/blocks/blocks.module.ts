@@ -13,6 +13,8 @@ import { BlockDragDirective } from './block-drag.directive';
 import { BlockColorFieldComponent } from './block-color-field.component';
 import { BlockInserterComponent } from './block-inserter.component';
 import { BlockInspectorComponent } from './block-inspector.component';
+import { BlockGalleryEditorComponent } from './block-gallery-editor.component';
+import { BlockGalleryFileSettingsComponent } from './block-gallery-file-settings.component';
 
 @NgModule({
   imports: [
@@ -22,6 +24,10 @@ import { BlockInspectorComponent } from './block-inspector.component';
     SitesSharedModule,
     ColorPickerDirective,
     NgxsModule.forFeature([BlocksState, BlockTypesState]),
+    // Standalone, so the drag directive here, which takes every cdkDrag for a block of the canvas, leaves the
+    // gallery's files alone
+    BlockGalleryEditorComponent,
+    BlockGalleryFileSettingsComponent,
   ],
   declarations: [
     BlockCanvasComponent,
@@ -30,6 +36,10 @@ import { BlockInspectorComponent } from './block-inspector.component';
     BlockInserterComponent,
     BlockInspectorComponent,
   ],
-  exports: [BlockCanvasComponent, BlockInspectorComponent],
+  exports: [
+    BlockCanvasComponent,
+    BlockInspectorComponent,
+    BlockGalleryEditorComponent,
+  ],
 })
 export class BlocksModule {}
