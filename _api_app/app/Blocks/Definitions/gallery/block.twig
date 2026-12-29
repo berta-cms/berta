@@ -2,15 +2,16 @@
    at a time; blocks.js turns it into a slideshow with buttons, and opens images in full screen when the block says so,
    where the link to each image is the fallback. A video set to autoplay is muted, as browsers only play those by
    themselves, and one with a known size keeps its shape while it shows its poster, which fits inside. A slideshow's
-   image numbers link to their slides, which blocks.js shows in place. An image's own width is on its figure, so a link
-   around it is as wide as the image, and the gallery's alignment lines both up with its caption. #}
+   image numbers link to their slides, which blocks.js shows in place. A file's aspect ratio and an image's own width
+   are on its figure: rows size their files by the ratio, a link around an image is as wide as the image, and the
+   gallery's alignment lines both up with its caption. #}
 {% if gallery and gallery.items %}
   <div class="{{ classes }}"{% if attrs.autoplay ?? null %} data-autoplay="{{ attrs.autoplay }}"{% endif %}>
     <div class="bb-gallery-items">
       {% for item in gallery.items %}
-        <figure class="bb-gallery-item"{% if gallery.numbers %} id="bb-gallery-{{ block.id }}-{{ loop.index }}"{% endif %}{% if item.type != 'video' and item.width and item.height %} style="--bb-gallery-image-width: {{ item.width }}px"{% endif %}>
+        <figure class="bb-gallery-item"{% if gallery.numbers %} id="bb-gallery-{{ block.id }}-{{ loop.index }}"{% endif %}{% if item.width and item.height %} style="--bb-gallery-ratio: {{ item.width }} / {{ item.height }}{% if item.type != 'video' %}; --bb-gallery-image-width: {{ item.width }}px{% endif %}"{% endif %}>
           {% if item.type == 'video' %}
-            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}" style="--bb-gallery-video-ratio: {{ item.width }} / {{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} muted data-autoplay{% if gallery.playsVideos %} autoplay{% endif %}{% endif %}></video>
+            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} muted data-autoplay{% if gallery.playsVideos %} autoplay{% endif %}{% endif %}></video>
           {% else %}
             {% if gallery.fullscreen %}<a class="bb-gallery-link" href="{{ item.src }}">{% endif -%}
             <img class="bb-gallery-media" src="{{ item.src }}"{% if item.srcset %} srcset="{{ item.srcset }}" sizes="{{ item.sizes }}"{% endif %} alt="{{ item.alt }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %} loading="lazy">

@@ -73,7 +73,7 @@ function hasCaptions(attrs: { [key: string]: unknown }): boolean {
 }
 
 /** The layouts a gallery can have besides a slideshow, which it is without one */
-const LAYOUTS = ['grid', 'stack'];
+const LAYOUTS = ['grid', 'rows', 'stack'];
 
 /** Whether the gallery is a slideshow, as it is without another layout */
 export function isSlideshow(attrs: { [key: string]: unknown }): boolean {
@@ -85,6 +85,8 @@ const COLUMNS = [2, 3, 4, 5, 6];
 const COLUMNS_MOBILE = [1, 2, 3];
 /** The aspect ratios a grid can crop its files to */
 const RATIOS = ['1-1', '4-3', '3-2', '16-9', '3-4'];
+/** The heights rows of files can start from besides Medium */
+const ROW_HEIGHTS = ['s', 'l'];
 
 /**
  * A gallery's files, without any that isn't one, as in a blocks file changed by hand
@@ -177,13 +179,19 @@ export function galleryColumns(attrs: {
 
 /**
  * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns and the aspect ratio it crops
- * files to, a stack or a slideshow, with or without captions, and whether its images open in full screen
+ * files to, rows of their height, a stack or a slideshow, with or without captions, and whether its images open in
+ * full screen
  */
 export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
   const classes: string[] = [];
 
   if (attrs['layout'] === 'stack') {
     classes.push('bb-gallery-stack');
+  } else if (attrs['layout'] === 'rows') {
+    classes.push(
+      'bb-gallery-rows',
+      `bb-gallery-row-height-${ROW_HEIGHTS.includes(attrs['rowHeight'] as string) ? attrs['rowHeight'] : 'm'}`,
+    );
   } else if (attrs['layout'] === 'grid') {
     const [columns, columnsMobile] = galleryColumns(attrs);
 

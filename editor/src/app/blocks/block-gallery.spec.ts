@@ -155,6 +155,31 @@ describe('galleryClasses', () => {
     ]);
   });
 
+  it('gives rows the height they start from, Medium for none or one they cannot have', () => {
+    expect(galleryClasses({ layout: 'rows' })).toEqual([
+      'bb-gallery-rows',
+      'bb-gallery-row-height-m',
+    ]);
+    expect(
+      galleryClasses({
+        layout: 'rows',
+        rowHeight: 's',
+        items: [{ src: 'a.jpg', caption: '<p>Oak</p>' }],
+      }),
+    ).toEqual([
+      'bb-gallery-rows',
+      'bb-gallery-row-height-s',
+      'bb-gallery-captioned',
+    ]);
+    expect(galleryClasses({ layout: 'rows', rowHeight: 'xl' })).toEqual([
+      'bb-gallery-rows',
+      'bb-gallery-row-height-m',
+    ]);
+    expect(galleryClasses({ layout: 'grid', rowHeight: 's' })).not.toContain(
+      'bb-gallery-row-height-s',
+    );
+  });
+
   it('gives a grid the aspect ratio it crops its files to, none for another layout or a ratio it cannot have', () => {
     expect(galleryClasses({ layout: 'grid', ratio: '3-4' })).toEqual([
       'bb-gallery-grid',

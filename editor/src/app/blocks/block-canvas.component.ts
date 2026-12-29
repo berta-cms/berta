@@ -1082,6 +1082,11 @@ const HANDLE_OFFSET_FADE = 80;
                           ? 'Click to edit in the gallery editor'
                           : null
                       "
+                      [style.--bb-gallery-ratio]="
+                        item.width && item.height
+                          ? item.width + ' / ' + item.height
+                          : null
+                      "
                       [style.--bb-gallery-image-width]="
                         item.type !== 'video' && item.width && item.height
                           ? item.width + 'px'
@@ -1094,11 +1099,6 @@ const HANDLE_OFFSET_FADE = 80;
                           [src]="item.src"
                           [attr.width]="item.width"
                           [attr.height]="item.height"
-                          [style.--bb-gallery-video-ratio]="
-                            item.width && item.height
-                              ? item.width + ' / ' + item.height
-                              : null
-                          "
                           [attr.poster]="item.poster"
                           preload="metadata"
                           playsinline

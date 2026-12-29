@@ -370,9 +370,10 @@ describe('toBlockViews', () => {
     expect(
       numbers({ layout: 'stack', items: two, numbers: 'yes' }),
     ).toBeFalse();
+    expect(numbers({ layout: 'rows', items: two, numbers: 'yes' })).toBeFalse();
   });
 
-  it("lets a gallery's videos start by themselves in a grid, a stack and a gallery of one file, not in a slideshow of more", () => {
+  it("lets a gallery's videos start by themselves in a grid, rows, a stack and a gallery of one file, not in a slideshow of more", () => {
     const playsVideos = (attrs: { [key: string]: unknown }) =>
       toBlockViews([{ id: 'g', type: 'core/gallery', attrs }], SITE)[0].gallery!
         .playsVideos;
@@ -383,6 +384,7 @@ describe('toBlockViews', () => {
     expect(playsVideos({ items: two })).toBeFalse();
     expect(playsVideos({ layout: 'grid', items: two })).toBeTrue();
     expect(playsVideos({ layout: 'stack', items: two })).toBeTrue();
+    expect(playsVideos({ layout: 'rows', items: two })).toBeTrue();
   });
 
   it('gives a gallery no autoplay for none, zero or a value that is no whole number', () => {

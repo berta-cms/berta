@@ -21,9 +21,9 @@
     height: auto;
   }
 
-  // A video keeps the shape of its file while it shows a poster of another shape, which fits inside
+  // A video keeps the shape of its file, from its figure, while it shows a poster of another shape, which fits inside
   video.bb-gallery-media {
-    aspect-ratio: var(--bb-gallery-video-ratio, auto);
+    aspect-ratio: var(--bb-gallery-ratio, auto);
   }
 
   // An image that opens in full screen; without JavaScript its link opens the image itself
@@ -84,6 +84,48 @@
   }
 }
 
+// Rows of files at the same height that fill the width: each file is as wide as its aspect ratio makes it at the
+// rows' height, and grows by its ratio, so a row grows as one to fill the width. The ratio is grown a hundred times,
+// as a row whose files grow by less than 1 in all, a lone portrait file, would only take that share of its free space.
+// The last row keeps the height rows start from. A file without a known size, as a video uploaded before sizes were
+// kept, takes 16:9.
+.bb-gallery-rows {
+  --bb-gallery-row-height: 15rem;
+
+  &.bb-gallery-row-height-s {
+    --bb-gallery-row-height: 10rem;
+  }
+
+  &.bb-gallery-row-height-l {
+    --bb-gallery-row-height: 22.5rem;
+  }
+
+  .bb-gallery-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+
+    // Takes the free space of the last row, which it ends, so its files aren't stretched; its margin takes back the
+    // space before it, so it fits on a full row too
+    &::after {
+      content: '';
+      flex-grow: 100000000;
+      margin-inline-start: calc(-1 * var(--bb-gallery-gap, var(--bb-gallery-space-m)));
+    }
+  }
+
+  .bb-gallery-item {
+    flex-grow: calc(var(--bb-gallery-ratio, 16 / 9) * 100);
+    flex-basis: calc(var(--bb-gallery-row-height) * var(--bb-gallery-ratio, 16 / 9));
+  }
+
+  .bb-gallery-media {
+    aspect-ratio: var(--bb-gallery-ratio, 16 / 9);
+    object-fit: cover;
+  }
+}
+
 // A stack shows its files one under the other, each at most its own width, from the start of the content
 .bb-gallery-stack {
   .bb-gallery-items {
@@ -107,9 +149,11 @@
   }
 }
 
-@mixin captioned-space($gap) {
-  .bb-gallery-items {
-    row-gap: min(calc(#{$gap} * 1000), calc(#{$gap} + var(--bb-space-s)));
+@mixin captioned-space($gap, $rows-apart: true) {
+  @if $rows-apart {
+    .bb-gallery-items {
+      row-gap: min(calc(#{$gap} * 1000), calc(#{$gap} + var(--bb-space-s)));
+    }
   }
 
   .bb-gallery-caption {
@@ -117,13 +161,14 @@
   }
 }
 
-// A caption stays closer to its own file than to the next one. While a grid or a stack shows captions, the space above
-// a caption is added to the space between its files, so each choice of space still looks different and every file
-// has the same space after it, with a caption or without. With no space, files touch and only a caption keeps space
-// under it, twice the space above it. A space multiplied by a large number tells the two apart in CSS: it is 0 only
-// when there's no space.
+// A caption stays closer to its own file than to the next one. While a stack shows captions, the space above a
+// caption is added to the space between its files, so each choice of space still looks different and every file has
+// the same space after it, with a caption or without. A grid and rows keep the same space down as across, which
+// shows next to it. With no space, files touch and only a caption keeps space under it, twice the space above it. A
+// space multiplied by a large number tells the two apart in CSS: it is 0 only when there's no space.
+.bb-gallery-rows.bb-gallery-captioned,
 .bb-gallery-grid.bb-gallery-captioned {
-  @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-m)));
+  @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-m)), $rows-apart: false);
 }
 
 .bb-gallery-stack.bb-gallery-captioned {

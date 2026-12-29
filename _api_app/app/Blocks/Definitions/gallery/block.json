@@ -23,15 +23,31 @@
     },
     "layout": {
       "type": "string",
-      "enum": ["grid", "stack"],
+      "enum": ["grid", "rows", "stack"],
       "setting": {
         "title": "Layout",
         "format": "select",
         "values": [
           { "title": "Slideshow", "value": "" },
           { "title": "Grid", "value": "grid" },
+          { "title": "Rows", "value": "rows" },
           { "title": "Stack", "value": "stack" }
         ]
+      }
+    },
+    "rowHeight": {
+      "type": "string",
+      "enum": ["s", "l"],
+      "setting": {
+        "title": "Row height",
+        "format": "select",
+        "values": [
+          { "title": "Small", "value": "s" },
+          { "title": "Medium", "value": "" },
+          { "title": "Large", "value": "l" }
+        ],
+        "description": "The height rows start from. Each row grows a little to fill the width; the last row keeps this height.",
+        "when": { "layout": "rows" }
       }
     },
     "autoplay": {
@@ -159,6 +175,6 @@
   "gapProperty": "--bb-gallery-gap",
   "gapScale": "--bb-gallery-space",
   "design": {
-    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "stack"] } }
+    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "rows", "stack"] } }
   }
 }

@@ -197,7 +197,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
     putJson(route('section_blocks'), ['site' => '', 'section' => 'works', 'blocks' => [
         $gallery,
         ['id' => 'g2', 'type' => 'core/group', 'children' => [['id' => 'g3', 'type' => 'core/gallery', 'attrs' => ['autoplay' => 12, 'numbers' => 'yes']]]],
-        columnsBlock([['id' => 'g4', 'type' => 'core/gallery']]),
+        columnsBlock([['id' => 'g4', 'type' => 'core/gallery', 'attrs' => ['layout' => 'rows', 'rowHeight' => 'l']]]),
     ]])->assertOk();
 
     $saved = savedBlocks('', 'works')['blocks'];
@@ -207,7 +207,8 @@ it('saves galleries of images and videos at the top of a section, in groups and 
         ->and($saved[0]['attrs']['ratio'])->toBe('4-3')
         ->and($saved[0]['style'])->toBe($gallery['style'])
         ->and($saved[1]['children'][0]['attrs'])->toBe(['autoplay' => 12, 'numbers' => 'yes'])
-        ->and($saved[2]['children'][0]['children'][0]['type'])->toBe('core/gallery');
+        ->and($saved[2]['children'][0]['children'][0]['type'])->toBe('core/gallery')
+        ->and($saved[2]['children'][0]['children'][0]['attrs'])->toBe(['layout' => 'rows', 'rowHeight' => 'l']);
 });
 
 it('saves the design options a block type supports, without their empty parts', function () {
@@ -320,6 +321,11 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['layout' => 'grid', 'ratio' => '21-9']]],
         'blocks.0.attrs',
         'The attributes are invalid: Enum failed, enum: ["1-1","4-3","3-2","16-9","3-4"], data: "21-9" at #->properties:ratio',
+    ],
+    'gallery rows of a height they cannot have' => [
+        [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['layout' => 'rows', 'rowHeight' => 'xl']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["s","l"], data: "xl" at #->properties:rowHeight',
     ],
     'gallery file without a file name' => [
         [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['items' => [['caption' => 'No file']]]]],
