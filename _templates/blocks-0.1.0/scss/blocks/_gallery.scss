@@ -52,26 +52,12 @@
   }
 }
 
-// A grid of the gallery's columns, fewer on small screens
-.bb-gallery-grid {
-  .bb-gallery-items {
-    display: grid;
-    grid-template-columns: repeat(var(--bb-gallery-columns, 3), minmax(0, 1fr));
-    align-items: start;
-    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
-  }
-
+// The columns of a grid or masonry, fewer on small screens
+.bb-gallery-grid,
+.bb-gallery-masonry {
   @for $columns from 2 through 6 {
     &.bb-gallery-columns-#{$columns} {
       --bb-gallery-columns: #{$columns};
-    }
-  }
-
-  // Files cropped to the aspect ratio the grid sets, from their middle; full screen shows the whole image
-  @each $name, $ratio in ('1-1': '1', '4-3': '4 / 3', '3-2': '3 / 2', '16-9': '16 / 9', '3-4': '3 / 4') {
-    &.bb-gallery-ratio-#{$name} .bb-gallery-media {
-      aspect-ratio: #{$ratio};
-      object-fit: cover;
     }
   }
 
@@ -81,6 +67,42 @@
         --bb-gallery-columns: #{$columns};
       }
     }
+  }
+}
+
+// A grid of the gallery's columns
+.bb-gallery-grid {
+  .bb-gallery-items {
+    display: grid;
+    grid-template-columns: repeat(var(--bb-gallery-columns, 3), minmax(0, 1fr));
+    align-items: start;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+  }
+
+  // Files cropped to the aspect ratio the grid sets, from their middle; full screen shows the whole image
+  @each $name, $ratio in ('1-1': '1', '4-3': '4 / 3', '3-2': '3 / 2', '16-9': '16 / 9', '3-4': '3 / 4') {
+    &.bb-gallery-ratio-#{$name} .bb-gallery-media {
+      aspect-ratio: #{$ratio};
+      object-fit: cover;
+    }
+  }
+}
+
+// Masonry fits files of different heights together in the gallery's columns, each file under the one before, so
+// they read down each column. A space above each file but the first keeps them apart; at the top of a column it
+// falls away.
+.bb-gallery-masonry {
+  .bb-gallery-items {
+    columns: var(--bb-gallery-columns, 3);
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+  }
+
+  .bb-gallery-item {
+    break-inside: avoid;
+  }
+
+  .bb-gallery-item + .bb-gallery-item {
+    margin-block-start: var(--bb-gallery-gap, var(--bb-gallery-space-m));
   }
 }
 
@@ -202,11 +224,12 @@
 
 // A caption stays closer to its own file than to the next one. While a stack shows captions, the space above a
 // caption is added to the space between its files, so each choice of space still looks different and every file has
-// the same space after it, with a caption or without. A grid and rows keep the same space down as across, which
-// shows next to it. With no space, files touch and only a caption keeps space under it, twice the space above it. A
-// space multiplied by a large number tells the two apart in CSS: it is 0 only when there's no space.
+// the same space after it, with a caption or without. A grid, masonry and rows keep the same space down as across,
+// which shows next to it. With no space, files touch and only a caption keeps space under it, twice the space above
+// it. A space multiplied by a large number tells the two apart in CSS: it is 0 only when there's no space.
 .bb-gallery-rows.bb-gallery-captioned,
-.bb-gallery-grid.bb-gallery-captioned {
+.bb-gallery-grid.bb-gallery-captioned,
+.bb-gallery-masonry.bb-gallery-captioned {
   @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-m)), $rows-apart: false);
 }
 

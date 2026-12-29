@@ -115,7 +115,7 @@ function hasCaptions(attrs: { [key: string]: unknown }): boolean {
 }
 
 /** The layouts a gallery can have besides a slideshow, which it is without one */
-const LAYOUTS = ['grid', 'rows', 'strip', 'stack'];
+const LAYOUTS = ['grid', 'masonry', 'rows', 'strip', 'stack'];
 
 /** Whether the gallery is a slideshow, as it is without another layout */
 export function isSlideshow(attrs: { [key: string]: unknown }): boolean {
@@ -204,7 +204,7 @@ export function updateGalleryItem(
 }
 
 /**
- * A grid's columns and its columns on small screens, three and one for none or ones it can't have, as on the site
+ * A grid's or masonry's columns and its columns on small screens, three and one for none or ones it can't have, as on the site
  */
 export function galleryColumns(attrs: {
   [key: string]: unknown;
@@ -220,8 +220,8 @@ export function galleryColumns(attrs: {
 }
 
 /**
- * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns and the aspect ratio it crops
- * files to, rows or a strip of their height, a stack or a slideshow, with or without captions, and whether its images
+ * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns and the aspect ratio it
+ * crops files to, masonry of its columns, rows or a strip of their height, a stack or a slideshow, with or without captions, and whether its images
  * open in full screen
  */
 export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
@@ -234,16 +234,19 @@ export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
       `bb-gallery-${attrs['layout']}`,
       `bb-gallery-row-height-${ROW_HEIGHTS.includes(attrs['rowHeight'] as string) ? attrs['rowHeight'] : 'm'}`,
     );
-  } else if (attrs['layout'] === 'grid') {
+  } else if (attrs['layout'] === 'grid' || attrs['layout'] === 'masonry') {
     const [columns, columnsMobile] = galleryColumns(attrs);
 
     classes.push(
-      'bb-gallery-grid',
+      `bb-gallery-${attrs['layout']}`,
       `bb-gallery-columns-${columns}`,
       `bb-gallery-columns-mobile-${columnsMobile}`,
     );
 
-    if (RATIOS.includes(attrs['ratio'] as string)) {
+    if (
+      attrs['layout'] === 'grid' &&
+      RATIOS.includes(attrs['ratio'] as string)
+    ) {
       classes.push(`bb-gallery-ratio-${attrs['ratio']}`);
     }
   } else {

@@ -157,6 +157,21 @@ describe('galleryClasses', () => {
     ]);
   });
 
+  it("gives masonry its columns and keeps its files' aspect ratios", () => {
+    expect(
+      galleryClasses({ layout: 'masonry', columns: 4, columnsMobile: 2 }),
+    ).toEqual([
+      'bb-gallery-masonry',
+      'bb-gallery-columns-4',
+      'bb-gallery-columns-mobile-2',
+    ]);
+    expect(galleryClasses({ layout: 'masonry', ratio: '1-1' })).toEqual([
+      'bb-gallery-masonry',
+      'bb-gallery-columns-3',
+      'bb-gallery-columns-mobile-1',
+    ]);
+  });
+
   it('gives a strip the height of its files', () => {
     expect(galleryClasses({ layout: 'strip', rowHeight: 'l' })).toEqual([
       'bb-gallery-strip',

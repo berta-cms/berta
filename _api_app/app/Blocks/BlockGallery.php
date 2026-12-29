@@ -18,7 +18,7 @@ class BlockGallery
     private const MOBILE_MAX_WIDTH = 599;
 
     /** The layouts a gallery can have besides a slideshow, which it is without one */
-    public const LAYOUTS = ['grid', 'rows', 'strip', 'stack'];
+    public const LAYOUTS = ['grid', 'masonry', 'rows', 'strip', 'stack'];
 
     /** A grid's columns, and on small screens */
     private const COLUMNS = [2, 3, 4, 5, 6];
@@ -57,7 +57,7 @@ class BlockGallery
     }
 
     /**
-     * A grid's columns and its columns on small screens, three and one for none or ones it can't have
+     * A grid's or masonry's columns and its columns on small screens, three and one for none or ones it can't have
      *
      * @param  array<string, mixed>  $attrs
      * @return array{int, int}
@@ -198,7 +198,7 @@ class BlockGallery
     }
 
     /**
-     * The screen width an image takes: a grid's share of it by its columns, a stack's or a slideshow's all of it, in
+     * The screen width an image takes: a grid's or masonry's share of it by its columns, a stack's or a slideshow's all of it, in
      * rows its width at the rows' height as its row grows, and in a strip its width at the strip's height, but never
      * more than the screen. An image cropped to a narrower aspect ratio than its own shows wider than its grid cell,
      * which is the width `auto` takes, so its share is as many times wider.
@@ -217,7 +217,7 @@ class BlockGallery
             return sprintf('auto, (max-width: %dpx) 100vw, %dpx', $width, $width);
         }
 
-        if (($attrs['layout'] ?? null) !== 'grid') {
+        if ($layout !== 'grid' && $layout !== 'masonry') {
             return 'auto, 100vw';
         }
 

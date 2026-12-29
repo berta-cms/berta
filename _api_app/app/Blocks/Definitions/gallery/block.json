@@ -23,13 +23,14 @@
     },
     "layout": {
       "type": "string",
-      "enum": ["grid", "rows", "strip", "stack"],
+      "enum": ["grid", "masonry", "rows", "strip", "stack"],
       "setting": {
         "title": "Layout",
         "format": "select",
         "values": [
           { "title": "Slideshow", "value": "" },
           { "title": "Grid", "value": "grid" },
+          { "title": "Masonry", "value": "masonry" },
           { "title": "Rows", "value": "rows" },
           { "title": "Strip", "value": "strip" },
           { "title": "Stack", "value": "stack" }
@@ -92,7 +93,7 @@
           { "title": "5", "value": 5 },
           { "title": "6", "value": 6 }
         ],
-        "when": { "layout": "grid" }
+        "when": { "layout": ["grid", "masonry"] }
       }
     },
     "columnsMobile": {
@@ -107,7 +108,7 @@
           { "title": "2", "value": 2 },
           { "title": "3", "value": 3 }
         ],
-        "when": { "layout": "grid" }
+        "when": { "layout": ["grid", "masonry"] }
       }
     },
     "ratio": {
@@ -176,6 +177,6 @@
   "gapProperty": "--bb-gallery-gap",
   "gapScale": "--bb-gallery-space",
   "design": {
-    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "rows", "strip", "stack"] } }
+    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "masonry", "rows", "strip", "stack"] } }
   }
 }

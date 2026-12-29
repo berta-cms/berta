@@ -129,12 +129,12 @@ class BlockRenderService
             $classes[] = in_array($attrs['fold'] ?? null, self::MENU_FOLDS, true) ? "bb-menu-fold-{$attrs['fold']}" : 'bb-menu-auto';
         }
 
-        // A gallery's layout: a grid of its columns and the aspect ratio it crops files to, rows or a strip of their
-        // height, a stack or a slideshow, with or without captions
+        // A gallery's layout: a grid of its columns and the aspect ratio it crops files to, masonry of its columns,
+        // rows or a strip of their height, a stack or a slideshow, with or without captions
         if ($name === 'gallery') {
-            if (($attrs['layout'] ?? null) === 'grid') {
+            if (in_array($attrs['layout'] ?? null, ['grid', 'masonry'], true)) {
                 [$columns, $columnsMobile] = BlockGallery::columns($attrs);
-                array_push($classes, 'bb-gallery-grid', "bb-gallery-columns-{$columns}", "bb-gallery-columns-mobile-{$columnsMobile}");
+                array_push($classes, "bb-gallery-{$attrs['layout']}", "bb-gallery-columns-{$columns}", "bb-gallery-columns-mobile-{$columnsMobile}");
 
                 if (($ratio = BlockGallery::ratio($attrs)) !== null) {
                     $classes[] = "bb-gallery-ratio-{$ratio}";

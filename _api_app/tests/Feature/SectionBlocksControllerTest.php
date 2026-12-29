@@ -198,6 +198,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
         $gallery,
         ['id' => 'g2', 'type' => 'core/group', 'children' => [['id' => 'g3', 'type' => 'core/gallery', 'attrs' => ['autoplay' => 12, 'numbers' => 'yes']]]],
         ['id' => 'g5', 'type' => 'core/gallery', 'attrs' => ['layout' => 'strip', 'rowHeight' => 's']],
+        ['id' => 'g6', 'type' => 'core/gallery', 'attrs' => ['layout' => 'masonry', 'columns' => 4]],
         columnsBlock([['id' => 'g4', 'type' => 'core/gallery', 'attrs' => ['layout' => 'rows', 'rowHeight' => 'l']]]),
     ]])->assertOk();
 
@@ -208,9 +209,10 @@ it('saves galleries of images and videos at the top of a section, in groups and 
         ->and($saved[0]['attrs']['ratio'])->toBe('4-3')
         ->and($saved[0]['style'])->toBe($gallery['style'])
         ->and($saved[1]['children'][0]['attrs'])->toBe(['autoplay' => 12, 'numbers' => 'yes'])
-        ->and($saved[3]['children'][0]['children'][0]['type'])->toBe('core/gallery')
-        ->and($saved[3]['children'][0]['children'][0]['attrs'])->toBe(['layout' => 'rows', 'rowHeight' => 'l'])
-        ->and($saved[2]['attrs'])->toBe(['layout' => 'strip', 'rowHeight' => 's']);
+        ->and($saved[4]['children'][0]['children'][0]['type'])->toBe('core/gallery')
+        ->and($saved[4]['children'][0]['children'][0]['attrs'])->toBe(['layout' => 'rows', 'rowHeight' => 'l'])
+        ->and($saved[2]['attrs'])->toBe(['layout' => 'strip', 'rowHeight' => 's'])
+        ->and($saved[3]['attrs'])->toBe(['layout' => 'masonry', 'columns' => 4]);
 });
 
 it('saves the design options a block type supports, without their empty parts', function () {
