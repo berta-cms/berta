@@ -1094,7 +1094,7 @@ const HANDLE_OFFSET_FADE = 80;
                           [src]="item.src"
                           [attr.width]="item.width"
                           [attr.height]="item.height"
-                          [style.aspect-ratio]="
+                          [style.--bb-gallery-video-ratio]="
                             item.width && item.height
                               ? item.width + ' / ' + item.height
                               : null

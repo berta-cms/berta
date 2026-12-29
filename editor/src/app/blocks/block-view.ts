@@ -147,7 +147,7 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     classes.push(`bb-align-${attrs['align']}`);
   }
 
-  if (RATIOS.includes(attrs['ratio'] as string)) {
+  if (name === 'video' && RATIOS.includes(attrs['ratio'] as string)) {
     classes.push(`bb-ratio-${attrs['ratio']}`);
   }
 

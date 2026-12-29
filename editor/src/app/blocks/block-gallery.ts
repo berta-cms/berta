@@ -83,6 +83,8 @@ export function isSlideshow(attrs: { [key: string]: unknown }): boolean {
 /** A grid's columns, and on small screens */
 const COLUMNS = [2, 3, 4, 5, 6];
 const COLUMNS_MOBILE = [1, 2, 3];
+/** The aspect ratios a grid can crop its files to */
+const RATIOS = ['1-1', '4-3', '3-2', '16-9', '3-4'];
 
 /**
  * A gallery's files, without any that isn't one, as in a blocks file changed by hand
@@ -174,8 +176,8 @@ export function galleryColumns(attrs: {
 }
 
 /**
- * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns, a stack or a slideshow, with
- * or without captions, and whether its images open in full screen
+ * The classes of a gallery's layout, as BlockRenderService gives them: a grid of its columns and the aspect ratio it crops
+ * files to, a stack or a slideshow, with or without captions, and whether its images open in full screen
  */
 export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
   const classes: string[] = [];
@@ -190,6 +192,10 @@ export function galleryClasses(attrs: { [key: string]: unknown }): string[] {
       `bb-gallery-columns-${columns}`,
       `bb-gallery-columns-mobile-${columnsMobile}`,
     );
+
+    if (RATIOS.includes(attrs['ratio'] as string)) {
+      classes.push(`bb-gallery-ratio-${attrs['ratio']}`);
+    }
   } else {
     classes.push('bb-gallery-slideshow');
   }

@@ -25,23 +25,25 @@ class BlockGallery
 
     private const COLUMNS_MOBILE = [1, 2, 3];
 
+    /** The aspect ratios a grid can crop its files to, by name: their width to their height */
+    private const RATIOS = ['1-1' => 1, '4-3' => 4 / 3, '3-2' => 3 / 2, '16-9' => 16 / 9, '3-4' => 3 / 4];
+
     /**
-     * What a gallery block's markup shows: its files, the width its images take on the screen, for browsers that
-     * can't tell it from the layout (`sizes="auto"`), whether its images open in full screen, and whether its videos
+     * What a gallery block's markup shows: its files, each with the width its image takes on the screen, for browsers
+     * that can't tell it from the layout (`sizes="auto"`), whether its images open in full screen, and whether its videos
      * set to autoplay start by themselves. They do in a grid or a stack, and in a gallery of one file, which shows it
      * all the time; in a slideshow of more, blocks.js plays a video when its slide shows. A slideshow of more files set to
      * show image numbers has a number for each slide.
      *
      * @param  array<string, mixed>  $attrs
-     * @return array{items: list<array<string, mixed>>, sizes: string, fullscreen: bool, playsVideos: bool, numbers: bool}
+     * @return array{items: list<array<string, mixed>>, fullscreen: bool, playsVideos: bool, numbers: bool}
      */
     public static function view(array $attrs, Storage $storage): array
     {
-        $items = self::items($attrs, $storage);
+        $items = array_map(fn (array $item): array => [...$item, 'sizes' => self::sizes($attrs, $item)], self::items($attrs, $storage));
 
         return [
             'items' => $items,
-            'sizes' => self::sizes($attrs),
             'fullscreen' => ($attrs['fullscreen'] ?? null) === 'yes',
             'playsVideos' => ! self::isSlideshow($attrs) || count($items) === 1,
             'numbers' => self::isSlideshow($attrs) && count($items) > 1 && ($attrs['numbers'] ?? null) === 'yes',
@@ -60,6 +62,18 @@ class BlockGallery
             in_array($attrs['columns'] ?? null, self::COLUMNS, true) ? $attrs['columns'] : 3,
             in_array($attrs['columnsMobile'] ?? null, self::COLUMNS_MOBILE, true) ? $attrs['columnsMobile'] : 1,
         ];
+    }
+
+    /**
+     * The aspect ratio a grid crops its files to, none for another layout or a ratio it can't have
+     *
+     * @param  array<string, mixed>  $attrs
+     */
+    public static function ratio(array $attrs): ?string
+    {
+        $ratio = $attrs['ratio'] ?? null;
+
+        return ($attrs['layout'] ?? null) === 'grid' && is_string($ratio) && array_key_exists($ratio, self::RATIOS) ? $ratio : null;
     }
 
     /**
@@ -139,11 +153,6 @@ class BlockGallery
     }
 
     /**
-     * The screen width an image takes: a grid's share of it by its columns, a slideshow's all of it
-     *
-     * @param  array<string, mixed>  $attrs
-     */
-    /**
      * Whether the gallery is a slideshow, as it is without another layout
      *
      * @param  array<string, mixed>  $attrs
@@ -169,13 +178,29 @@ class BlockGallery
         return false;
     }
 
-    private static function sizes(array $attrs): string
+    /**
+     * The screen width an image takes: a grid's share of it by its columns, a stack's or a slideshow's all of it. An
+     * image cropped to a narrower aspect ratio than its own shows wider than its grid cell, which is the width `auto` takes,
+     * so its share is as many times wider.
+     *
+     * @param  array<string, mixed>  $attrs
+     * @param  array{width: int|null, height: int|null}  $item
+     */
+    private static function sizes(array $attrs, array $item): string
     {
         if (($attrs['layout'] ?? null) !== 'grid') {
             return 'auto, 100vw';
         }
 
         [$columns, $columnsMobile] = self::columns($attrs);
+        $ratio = self::ratio($attrs);
+        $widen = $ratio !== null && $item['width'] !== null && $item['height'] !== null
+            ? $item['width'] / $item['height'] / self::RATIOS[$ratio]
+            : 1;
+
+        if ($widen > 1) {
+            return sprintf('(max-width: %dpx) %dvw, %dvw', self::MOBILE_MAX_WIDTH, ceil(100 / $columnsMobile * $widen), ceil(100 / $columns * $widen));
+        }
 
         return sprintf('auto, (max-width: %dpx) %dvw, %dvw', self::MOBILE_MAX_WIDTH, ceil(100 / $columnsMobile), ceil(100 / $columns));
     }

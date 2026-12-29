@@ -107,7 +107,7 @@ class BlockRenderService
             $classes[] = "bb-align-{$attrs['align']}";
         }
 
-        if (in_array($attrs['ratio'] ?? null, self::RATIOS, true)) {
+        if ($name === 'video' && in_array($attrs['ratio'] ?? null, self::RATIOS, true)) {
             $classes[] = "bb-ratio-{$attrs['ratio']}";
         }
 
@@ -129,11 +129,16 @@ class BlockRenderService
             $classes[] = in_array($attrs['fold'] ?? null, self::MENU_FOLDS, true) ? "bb-menu-fold-{$attrs['fold']}" : 'bb-menu-auto';
         }
 
-        // A gallery's layout: a grid of its columns, a stack or a slideshow, with or without captions
+        // A gallery's layout: a grid of its columns and the aspect ratio it crops files to, a stack or a slideshow, with or
+        // without captions
         if ($name === 'gallery') {
             if (($attrs['layout'] ?? null) === 'grid') {
                 [$columns, $columnsMobile] = BlockGallery::columns($attrs);
                 array_push($classes, 'bb-gallery-grid', "bb-gallery-columns-{$columns}", "bb-gallery-columns-mobile-{$columnsMobile}");
+
+                if (($ratio = BlockGallery::ratio($attrs)) !== null) {
+                    $classes[] = "bb-gallery-ratio-{$ratio}";
+                }
             } elseif (($attrs['layout'] ?? null) === 'stack') {
                 $classes[] = 'bb-gallery-stack';
             } else {

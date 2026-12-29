@@ -10,10 +10,10 @@
       {% for item in gallery.items %}
         <figure class="bb-gallery-item"{% if gallery.numbers %} id="bb-gallery-{{ block.id }}-{{ loop.index }}"{% endif %}{% if item.type != 'video' and item.width and item.height %} style="--bb-gallery-image-width: {{ item.width }}px"{% endif %}>
           {% if item.type == 'video' %}
-            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}" style="aspect-ratio: {{ item.width }} / {{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} muted data-autoplay{% if gallery.playsVideos %} autoplay{% endif %}{% endif %}></video>
+            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}" style="--bb-gallery-video-ratio: {{ item.width }} / {{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} muted data-autoplay{% if gallery.playsVideos %} autoplay{% endif %}{% endif %}></video>
           {% else %}
             {% if gallery.fullscreen %}<a class="bb-gallery-link" href="{{ item.src }}">{% endif -%}
-            <img class="bb-gallery-media" src="{{ item.src }}"{% if item.srcset %} srcset="{{ item.srcset }}" sizes="{{ gallery.sizes }}"{% endif %} alt="{{ item.alt }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %} loading="lazy">
+            <img class="bb-gallery-media" src="{{ item.src }}"{% if item.srcset %} srcset="{{ item.srcset }}" sizes="{{ item.sizes }}"{% endif %} alt="{{ item.alt }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %} loading="lazy">
             {%- if gallery.fullscreen %}</a>{% endif %}
           {% endif %}
           {% if item.caption %}

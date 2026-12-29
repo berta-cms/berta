@@ -21,6 +21,11 @@
     height: auto;
   }
 
+  // A video keeps the shape of its file while it shows a poster of another shape, which fits inside
+  video.bb-gallery-media {
+    aspect-ratio: var(--bb-gallery-video-ratio, auto);
+  }
+
   // An image that opens in full screen; without JavaScript its link opens the image itself
   .bb-gallery-link {
     display: block;
@@ -59,6 +64,14 @@
   @for $columns from 2 through 6 {
     &.bb-gallery-columns-#{$columns} {
       --bb-gallery-columns: #{$columns};
+    }
+  }
+
+  // Files cropped to the aspect ratio the grid sets, from their middle; full screen shows the whole image
+  @each $name, $ratio in ('1-1': '1', '4-3': '4 / 3', '3-2': '3 / 2', '16-9': '16 / 9', '3-4': '3 / 4') {
+    &.bb-gallery-ratio-#{$name} .bb-gallery-media {
+      aspect-ratio: #{$ratio};
+      object-fit: cover;
     }
   }
 

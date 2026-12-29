@@ -405,6 +405,25 @@ describe('toBlockViews', () => {
     );
   });
 
+  it("gives only a video the class of its ratio, as a grid's aspect ratio has its own", () => {
+    const [video, gallery] = toBlockViews(
+      [
+        { id: 'v1', type: 'core/video', attrs: { ratio: '1-1' } },
+        {
+          id: 'g1',
+          type: 'core/gallery',
+          attrs: { layout: 'grid', ratio: '1-1' },
+        },
+      ],
+      SITE,
+    );
+
+    expect(video.classes).toBe('bb bb-video bb-ratio-1-1');
+    expect(gallery.classes).toBe(
+      'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-ratio-1-1',
+    );
+  });
+
   it('shows the children of a block', () => {
     const [columns] = toBlockViews(
       [

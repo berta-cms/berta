@@ -93,6 +93,24 @@
         "when": { "layout": "grid" }
       }
     },
+    "ratio": {
+      "type": "string",
+      "enum": ["1-1", "4-3", "3-2", "16-9", "3-4"],
+      "setting": {
+        "title": "Aspect ratio",
+        "format": "select",
+        "values": [
+          { "title": "Original", "value": "" },
+          { "title": "1:1", "value": "1-1" },
+          { "title": "4:3", "value": "4-3" },
+          { "title": "3:2", "value": "3-2" },
+          { "title": "16:9", "value": "16-9" },
+          { "title": "3:4", "value": "3-4" }
+        ],
+        "description": "Files are cropped to this aspect ratio. Full screen shows the whole image.",
+        "when": { "layout": "grid" }
+      }
+    },
     "captions": {
       "type": "string",
       "enum": ["hidden"],

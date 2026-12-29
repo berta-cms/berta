@@ -154,6 +154,22 @@ describe('galleryClasses', () => {
       'bb-gallery-columns-mobile-1',
     ]);
   });
+
+  it('gives a grid the aspect ratio it crops its files to, none for another layout or a ratio it cannot have', () => {
+    expect(galleryClasses({ layout: 'grid', ratio: '3-4' })).toEqual([
+      'bb-gallery-grid',
+      'bb-gallery-columns-3',
+      'bb-gallery-columns-mobile-1',
+      'bb-gallery-ratio-3-4',
+    ]);
+    expect(galleryClasses({ layout: 'stack', ratio: '1-1' })).toEqual([
+      'bb-gallery-stack',
+    ]);
+    expect(galleryClasses({ ratio: '1-1' })).toEqual(['bb-gallery-slideshow']);
+    expect(galleryClasses({ layout: 'grid', ratio: '21-9' })).not.toContain(
+      'bb-gallery-ratio-21-9',
+    );
+  });
 });
 
 describe('galleryImageDescription', () => {

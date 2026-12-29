@@ -273,7 +273,7 @@ it('renders a gallery as a slideshow of its images and videos, with their captio
         ->toContain('<figure class="bb-gallery-item" style="--bb-gallery-image-width: 40px">')
         ->toContain('<img class="bb-gallery-media" src="/storage/media/~blocks/photo.png" alt="A red door" width="40" height="30" loading="lazy">')
         ->toContain('<figcaption class="bb-gallery-caption"><p>A <em>red</em>&nbsp;door</p></figcaption>')
-        ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" width="1280" height="720" style="aspect-ratio: 1280 / 720" poster="/storage/media/~blocks/still.jpg" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay></video>')
+        ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/film.mp4" width="1280" height="720" style="--bb-gallery-video-ratio: 1280 / 720" poster="/storage/media/~blocks/still.jpg" controls controlslist="nodownload" preload="metadata" playsinline muted data-autoplay></video>')
         ->toContain('<figcaption class="bb-gallery-caption"><p>Film</p></figcaption>')
         ->toContain('<video class="bb-gallery-media" src="/storage/media/~blocks/clip.mp4" controls controlslist="nodownload" preload="metadata" playsinline></video>')
         ->and(substr_count($html, '<figure class="bb-gallery-item"'))->toBe(3)
@@ -342,7 +342,21 @@ it('renders a gallery as a grid of its columns, a stack or a slideshow, with or 
     'a stack with its captions hidden' => [['layout' => 'stack', 'captions' => 'hidden', 'items' => [['src' => 'photo.png', 'caption' => '<p>Door</p>']]], 'bb bb-gallery bb-gallery-stack bb-gallery-captions-hidden', 'auto, 100vw'],
     'a slideshow with a caption' => [['items' => [['src' => 'photo.png', 'caption' => '<p>Door</p>']]], 'bb bb-gallery bb-gallery-slideshow', 'auto, 100vw'],
     'a slideshow with captions hidden' => [['captions' => 'hidden'], 'bb bb-gallery bb-gallery-slideshow bb-gallery-captions-hidden', 'auto, 100vw'],
+    'a grid cropping its wide image to squares, which shows it twice as wide as its cell' => [['layout' => 'grid', 'ratio' => '1-1'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-ratio-1-1', '(max-width: 599px) 200vw, 67vw'],
+    'a grid cropping its wide image to 3:4' => [['layout' => 'grid', 'ratio' => '3-4', 'columns' => 4, 'columnsMobile' => 2], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-4 bb-gallery-columns-mobile-2 bb-gallery-ratio-3-4', '(max-width: 599px) 134vw, 67vw'],
+    'a stack, which keeps its files\' aspect ratios' => [['layout' => 'stack', 'ratio' => '1-1'], 'bb bb-gallery bb-gallery-stack', 'auto, 100vw'],
+    'an aspect ratio a grid cannot have, as in a file changed by hand' => [['layout' => 'grid', 'ratio' => '21-9'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1', 'auto, (max-width: 599px) 100vw, 34vw'],
+    'a grid cropping its wide image to 3:2' => [['layout' => 'grid', 'ratio' => '3-2'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-ratio-3-2', '(max-width: 599px) 134vw, 45vw'],
+    'a grid cropping its wide image to 16:9' => [['layout' => 'grid', 'ratio' => '16-9'], 'bb bb-gallery bb-gallery-grid bb-gallery-columns-3 bb-gallery-columns-mobile-1 bb-gallery-ratio-16-9', '(max-width: 599px) 113vw, 38vw'],
 ]);
+
+it('lets an image no wider than the aspect ratio its grid crops it to take the width of its cell', function () {
+    writeBlockImage($this->blockMedia . '/photo.png', 600, 1200);
+
+    $html = renderBlocks([['id' => 'g1', 'type' => 'core/gallery', 'attrs' => ['layout' => 'grid', 'ratio' => '4-3', 'items' => [['src' => 'photo.png']]]]]);
+
+    expect($html)->toContain('sizes="auto, (max-width: 599px) 100vw, 34vw"');
+});
 
 it('gives a gallery image smaller copies of itself to choose from, never larger than it', function (int $width, array $copies) {
     writeBlockImage($this->blockMedia . '/photo.png', $width, 1000);

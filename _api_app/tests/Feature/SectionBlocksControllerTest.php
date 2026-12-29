@@ -190,7 +190,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
         ['type' => 'video', 'src' => 'film.mp4', 'poster' => 'still.jpg', 'autoplay' => true],
     ];
     $gallery = ['id' => 'g1', 'type' => 'core/gallery', 'attrs' => [
-        'items' => $items, 'layout' => 'grid', 'columns' => 4, 'columnsMobile' => 2, 'captions' => 'hidden', 'fullscreen' => 'yes', 'align' => 'wide',
+        'items' => $items, 'layout' => 'grid', 'columns' => 4, 'columnsMobile' => 2, 'ratio' => '4-3', 'captions' => 'hidden', 'fullscreen' => 'yes', 'align' => 'wide',
     ], 'style' => ['spacing' => ['blockGap' => 's'], 'typography' => ['textAlign' => 'center'], 'border' => ['radius' => 'm']]];
     actingAs(new User);
 
@@ -204,6 +204,7 @@ it('saves galleries of images and videos at the top of a section, in groups and 
 
     expect($saved[0]['attrs']['items'][0]['caption'])->toBe('<p>A <em>red</em> door <a>bad</a></p>')
         ->and($saved[0]['attrs']['items'][1])->toBe($items[1])
+        ->and($saved[0]['attrs']['ratio'])->toBe('4-3')
         ->and($saved[0]['style'])->toBe($gallery['style'])
         ->and($saved[1]['children'][0]['attrs'])->toBe(['autoplay' => 12, 'numbers' => 'yes'])
         ->and($saved[2]['children'][0]['children'][0]['type'])->toBe('core/gallery');
@@ -314,6 +315,11 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['autoplay' => -1]]],
         'blocks.0.attrs',
         'The attributes are invalid: Value more than 0 expected, -1 received at #->properties:autoplay',
+    ],
+    'gallery aspect ratio a grid cannot have' => [
+        [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['layout' => 'grid', 'ratio' => '21-9']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["1-1","4-3","3-2","16-9","3-4"], data: "21-9" at #->properties:ratio',
     ],
     'gallery file without a file name' => [
         [['id' => 'g', 'type' => 'core/gallery', 'attrs' => ['items' => [['caption' => 'No file']]]]],
