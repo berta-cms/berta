@@ -6,6 +6,7 @@ if (file_exists($ENGINE_ROOT_PATH . 'hosting')) {
 }
 $options['PLANS'] = isset($hostingConfig['plans']) ? $hostingConfig['plans'] : [];
 $options['HOSTING_PROFILE'] = isset($hostingConfig['login']) ? $hostingConfig['login'] : false;
+$options['HOSTING_ACCOUNT'] = isset($hostingConfig['account']) ? $hostingConfig['account'] : false;
 $options['GOOGLE_LOGIN'] = isset($hostingConfig['googleLogin']) ? $hostingConfig['googleLogin'] : false;
 $options['FACEBOOK_LOGIN'] = isset($hostingConfig['facebookLogin']) ? $hostingConfig['facebookLogin'] : false;
 $options['FORGOTPASSWORD_LINK'] = isset($hostingConfig['forgotPassword']) ? $hostingConfig['forgotPassword'] : 'https://github.com/berta-cms/berta/wiki/Installation';

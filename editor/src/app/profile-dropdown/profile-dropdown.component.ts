@@ -13,7 +13,7 @@ import { UserLogoutAction } from '../user/user.actions';
       {{ (user$ | async)!.name }}
     </button>
     <ul>
-      @if (!(user$ | async)!.profileUrl) {
+      @if ((isBertaHosting$ | async) === false) {
         <li>
           <a
             [routerLink]="['/account']"
@@ -36,9 +36,9 @@ import { UserLogoutAction } from '../user/user.actions';
           </a>
         </li>
       }
-      @if ((user$ | async)!.profileUrl) {
+      @if ((isBertaHosting$ | async) && (user$ | async)!.accountUrl) {
         <li>
-          <a href="{{ (user$ | async)!.profileUrl }}" target="_blank">
+          <a href="{{ (user$ | async)!.accountUrl }}" target="_blank">
             Account
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -112,9 +112,13 @@ import { UserLogoutAction } from '../user/user.actions';
 })
 export class ProfileDropdownComponent {
   user$: Observable<UserStateModel>;
+  isBertaHosting$: Observable<boolean | null>;
 
   constructor(private store: Store) {
     this.user$ = this.store.select((state) => state.user);
+    this.isBertaHosting$ = this.store.select(
+      (state) => state.app.isBertaHosting,
+    );
   }
 
   logOut() {
