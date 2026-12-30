@@ -105,10 +105,18 @@ export const TWIG_TEMPLATES: Record<string, string> = {
   'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
 <div class="{{ classes }}">{{ attrs.text|raw }}</div>
 `,
-  'Blocks/Definitions/video/block': `{# A video of YouTube or Vimeo, in their own player; an address of any other video shows nothing #}
+  'Blocks/Definitions/video/block': `{#
+  An uploaded video, played by the browser, or a video of YouTube or Vimeo in their own player; an address of any other
+  video shows nothing. A video set to autoplay is muted, as browsers only play those by themselves, and one with a known
+  size keeps its shape while it shows its poster, which fits inside.
+#}
 {% if video %}
   <figure class="{{ classes }}">
-    <iframe src="{{ video.src }}" title="{{ (attrs.caption ?? '') ?: 'Video' }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% if video.file %}
+      <video class="bb-video-player" src="{{ video.src }}"{% if video.width and video.height %} width="{{ video.width }}" height="{{ video.height }}"{% endif %}{% if video.poster %} poster="{{ video.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if video.autoplay %} muted autoplay{% endif %}{% if video.loop %} loop{% endif %}></video>
+    {% else %}
+      <iframe class="bb-video-player" src="{{ video.src }}" title="{{ (attrs.caption ?? '') ?: 'Video' }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% endif %}
     {% if attrs.caption ?? '' %}
       <figcaption>{{ attrs.caption }}</figcaption>
     {% endif %}

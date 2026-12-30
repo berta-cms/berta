@@ -27,7 +27,7 @@
     },
     "core/video": {
       "selectors": {
-        "border": "iframe"
+        "border": ".bb-video-player"
       }
     }
   },

@@ -139,7 +139,7 @@ it('keeps only the HTML a text block can have', function () {
     );
 });
 
-it('saves buttons and images with a web, email, phone or site link, spacers, videos, separators, site titles and menus, also in columns', function () {
+it('saves buttons and images with a web, email, phone or site link, spacers, videos at an address and uploaded, separators, site titles and menus, also in columns', function () {
     $blocks = [
         ['id' => 'b1', 'type' => 'core/button', 'attrs' => ['text' => 'Web', 'url' => 'HTTPS://example.com', 'newWindow' => 'yes']],
         ['id' => 'i1', 'type' => 'core/image', 'attrs' => ['src' => 'photo.jpg', 'alt' => 'Works', 'url' => '/works/', 'newWindow' => 'yes']],
@@ -154,6 +154,7 @@ it('saves buttons and images with a web, email, phone or site link, spacers, vid
             ['id' => 'hr2', 'type' => 'core/separator'],
         ]),
         ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'caption' => 'Film', 'align' => 'full', 'ratio' => '9-16']],
+        ['id' => 'v3', 'type' => 'core/video', 'attrs' => ['src' => 'film.mp4', 'width' => 1280, 'height' => 720, 'poster' => 'still.jpg', 'autoplay' => 'yes', 'loop' => 'yes', 'url' => 'https://vimeo.com/76979871']],
         ['id' => 'hr1', 'type' => 'core/separator', 'attrs' => ['align' => 'wide']],
         ['id' => 'st1', 'type' => 'core/site-title', 'style' => ['typography' => ['fontSize' => 'xl', 'textAlign' => 'center']]],
         ['id' => 'm1', 'type' => 'core/menu', 'style' => ['color' => ['text' => 'accent']]],
@@ -386,6 +387,21 @@ it('refuses blocks that are not valid, and keeps the saved ones', function (arra
         [['id' => 'v', 'type' => 'core/video', 'attrs' => ['url' => 'https://vimeo.com/76979871', 'ratio' => '16-10']]],
         'blocks.0.attrs',
         'The attributes are invalid: Enum failed, enum: ["4-3","1-1","9-16","21-9"], data: "16-10" at #->properties:ratio',
+    ],
+    'uploaded video starting by itself other than yes' => [
+        [['id' => 'v', 'type' => 'core/video', 'attrs' => ['src' => 'film.mp4', 'autoplay' => 'no']]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Enum failed, enum: ["yes"], data: "no" at #->properties:autoplay',
+    ],
+    'uploaded video looping as true rather than yes' => [
+        [['id' => 'v', 'type' => 'core/video', 'attrs' => ['src' => 'film.mp4', 'loop' => true]]],
+        'blocks.0.attrs',
+        'The attributes are invalid: String expected, true received at #->properties:loop',
+    ],
+    'uploaded video of no height' => [
+        [['id' => 'v', 'type' => 'core/video', 'attrs' => ['src' => 'film.mp4', 'width' => 1280, 'height' => 0]]],
+        'blocks.0.attrs',
+        'The attributes are invalid: Value more than 1 expected, 0 received at #->properties:height',
     ],
     'site title with a text of its own, as the site heading setting has it' => [
         [['id' => 't', 'type' => 'core/site-title', 'attrs' => ['text' => 'My site']]],

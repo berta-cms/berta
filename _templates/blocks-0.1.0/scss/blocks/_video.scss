@@ -1,4 +1,4 @@
-// A video fills its width at the 16:9 aspect ratio of most videos, or the ratio the block gives it. The block's border and
+// A video at an address fills its width at the 16:9 aspect ratio of most videos, or the ratio the block gives it. The block's border and
 // rounded corners are on the player itself, as browsers don't always clip an embedded player to a parent's rounded
 // corners.
 .bb-video {
@@ -27,8 +27,16 @@
     }
   }
 
+  // An uploaded video keeps the shape of its file, from the size it was uploaded with
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   // A vertical video at the width of the content would be taller than most screens
-  &.bb-ratio-9-16 {
+  &.bb-ratio-9-16,
+  &.bb-video-portrait {
     max-width: 22.5rem;
     margin-inline: auto;
   }

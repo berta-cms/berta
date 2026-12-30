@@ -1240,6 +1240,7 @@ const HANDLE_OFFSET_FADE = 80;
                 [cdkDragPreviewContainer]="site"
               >
                 <iframe
+                  class="bb-video-player"
                   [src]="videoSrc(video.src)"
                   [title]="block.caption || 'Video'"
                   loading="lazy"

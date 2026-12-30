@@ -2,6 +2,10 @@
   "name": "core/video",
   "title": "Video",
   "attributes": {
+    "src": { "type": "string", "maxLength": 255 },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "poster": { "type": "string", "maxLength": 255 },
     "url": {
       "type": "string",
       "maxLength": 2000,
@@ -11,7 +15,8 @@
         "format": "text",
         "allow_blank": true,
         "placeholder": "https://youtu.be/…",
-        "description": "The address of a video on YouTube or Vimeo."
+        "description": "The address of a video on YouTube or Vimeo.",
+        "when": { "src": "" }
       }
     },
     "ratio": {
@@ -27,7 +32,36 @@
           { "title": "9:16", "value": "9-16" },
           { "title": "21:9", "value": "21-9" }
         ],
-        "description": "The aspect ratio of the video, so it fills its player without bars at its sides or top and bottom."
+        "description": "The aspect ratio of the video, so it fills its player without bars at its sides or top and bottom.",
+        "when": { "src": "" }
+      }
+    },
+    "autoplay": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Autoplay",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ],
+        "description": "Starts the video by itself, without sound, as browsers play only muted videos by themselves.",
+        "when": { "src": { "not": "" } }
+      }
+    },
+    "loop": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Loop",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ],
+        "description": "Plays the video again from the start when it ends.",
+        "when": { "src": { "not": "" } }
       }
     },
     "caption": {
@@ -53,5 +87,5 @@
   "supports": {
     "border": { "width": true, "color": true, "radius": true }
   },
-  "selectors": { "border": "iframe" }
+  "selectors": { "border": ".bb-video-player" }
 }

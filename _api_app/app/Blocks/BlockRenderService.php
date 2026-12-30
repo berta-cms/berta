@@ -81,7 +81,7 @@ class BlockRenderService
             'image' => $name === 'image' ? $this->getImage($attrs, $site->storage) : null,
             'gallery' => $name === 'gallery' ? BlockGallery::view($attrs, $site->storage) : null,
             'link' => $this->getLink($attrs['url'] ?? null),
-            'video' => $name === 'video' && is_string($attrs['url'] ?? null) ? BlockVideo::fromUrl($attrs['url']) : null,
+            'video' => $name === 'video' ? BlockVideo::view($attrs, $site->storage) : null,
             'site' => $site,
         ])->render();
     }
@@ -107,8 +107,13 @@ class BlockRenderService
             $classes[] = "bb-align-{$attrs['align']}";
         }
 
-        if ($name === 'video' && in_array($attrs['ratio'] ?? null, self::RATIOS, true)) {
+        // A file keeps its own shape, so only a video at an address takes the block's aspect ratio
+        if ($name === 'video' && ! BlockVideo::hasFile($attrs) && in_array($attrs['ratio'] ?? null, self::RATIOS, true)) {
             $classes[] = "bb-ratio-{$attrs['ratio']}";
+        }
+
+        if ($name === 'video' && BlockVideo::isPortraitFile($attrs)) {
+            $classes[] = 'bb-video-portrait';
         }
 
         // A block that lays out its blocks side by side, as a group set to a row, and how it places them

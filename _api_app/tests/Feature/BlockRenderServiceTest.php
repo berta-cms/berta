@@ -246,7 +246,7 @@ it('embeds a YouTube or Vimeo video in its own player, and nothing for other add
     }
 
     expect($html)->toContain('<figure class="bb bb-video">')
-        ->toContain('<iframe src="' . htmlspecialchars($src) . '" title="Video" loading="lazy"');
+        ->toContain('<iframe class="bb-video-player" src="' . htmlspecialchars($src) . '" title="Video" loading="lazy"');
 })->with('video addresses');
 
 it('renders a video with its caption as its title, and its alignment', function () {
@@ -269,6 +269,47 @@ it('renders a video in its aspect ratio, and in 16:9 for an unknown ratio', func
     'vertical' => ['9-16', 'bb bb-video bb-ratio-9-16'],
     'classic' => ['4-3', 'bb bb-video bb-ratio-4-3'],
     'unknown, as in a file changed by hand' => ['16-10', 'bb bb-video'],
+]);
+
+it('plays an uploaded video with its poster, in the shape of its file, muted when it starts by itself', function (array $attrs, string $video) {
+    $html = renderBlocks([
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['src' => 'film.mp4', ...$attrs]],
+    ]);
+
+    expect($html)->toContain('<figure class="bb bb-video">')
+        ->toContain($video);
+})->with([
+    'without options' => [[], '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline></video>'],
+    'its size and poster' => [['width' => 1280, 'height' => 720, 'poster' => 'still.jpg'], '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4" width="1280" height="720" poster="/storage/media/~blocks/still.jpg" controls controlslist="nodownload" preload="metadata" playsinline></video>'],
+    'autoplay' => [['autoplay' => 'yes'], '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted autoplay></video>'],
+    'loop' => [['loop' => 'yes'], '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline loop></video>'],
+    'autoplay and loop' => [['autoplay' => 'yes', 'loop' => 'yes'], '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline muted autoplay loop></video>'],
+    'a poster outside the block media folder, as in a file changed by hand' => [['poster' => '../still.jpg'], '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4" controls controlslist="nodownload" preload="metadata" playsinline></video>'],
+]);
+
+it('plays a block\'s file rather than the video at its address, and the address once the file points outside the block media folder', function (string $src, string $figure, string $player) {
+    $html = renderBlocks([
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['src' => $src, 'url' => 'https://vimeo.com/76979871', 'ratio' => '4-3']],
+    ]);
+
+    expect($html)->toContain($figure)
+        ->toContain($player)
+        ->and(substr_count($html, 'class="bb-video-player"'))->toBe(1);
+})->with([
+    'a file' => ['film.mp4', '<figure class="bb bb-video">', '<video class="bb-video-player" src="/storage/media/~blocks/film.mp4"'],
+    'a file outside the folder' => ['../film.mp4', '<figure class="bb bb-video bb-ratio-4-3">', '<iframe class="bb-video-player" src="https://player.vimeo.com/video/76979871"'],
+]);
+
+it('narrows an uploaded video taller than it is wide, as a vertical video at an address', function (int $width, int $height, string $classes) {
+    $html = renderBlocks([
+        ['id' => 'v1', 'type' => 'core/video', 'attrs' => ['src' => 'film.mp4', 'width' => $width, 'height' => $height]],
+    ]);
+
+    expect($html)->toContain("<figure class=\"{$classes}\">");
+})->with([
+    'portrait' => [720, 1280, 'bb bb-video bb-video-portrait'],
+    'landscape' => [1280, 720, 'bb bb-video'],
+    'square' => [720, 720, 'bb bb-video'],
 ]);
 
 it('renders a gallery as a slideshow of its images and videos, with their captions, a video of a known size in its shape', function () {
