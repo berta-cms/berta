@@ -17,7 +17,9 @@ class UserModel implements AuthenticatableContract, AuthorizableContract
 
     public $features;
 
-    public $profile_url;
+    public $login_url;
+
+    public $account_url;
 
     public $google_login_url;
 
@@ -41,7 +43,8 @@ class UserModel implements AuthenticatableContract, AuthorizableContract
 
         $this->name = $options['AUTH_user'];
         $this->password = $options['AUTH_password'];
-        $this->profile_url = $this->getHostingData('HOSTING_PROFILE');
+        $this->login_url = $this->getHostingData('HOSTING_PROFILE');
+        $this->account_url = $this->getHostingData('HOSTING_ACCOUNT');
         $this->google_login_url = $this->getHostingData('GOOGLE_LOGIN');
         $this->facebook_login_url = $this->getHostingData('FACEBOOK_LOGIN');
         $this->forgot_password_url = $this->getHostingData('FORGOTPASSWORD_LINK');
@@ -92,7 +95,7 @@ class UserModel implements AuthenticatableContract, AuthorizableContract
 
     public function isBertaHosting()
     {
-        return ! empty($this->profile_url);
+        return ! empty($this->login_url);
     }
 
     private function getFeatures(): array

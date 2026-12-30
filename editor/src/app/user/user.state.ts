@@ -38,7 +38,7 @@ const defaultState: UserStateModel = {
   name: null,
   token: null,
   features: [],
-  profileUrl: null,
+  accountUrl: null,
   intercom: null,
   helpcrunch: null,
 };
@@ -116,7 +116,7 @@ export class UserState implements NgxsOnInit {
       name: name,
       token: token,
       features: readStoredJson('features', defaultState.features),
-      profileUrl: readStoredJson('profileUrl', defaultState.profileUrl),
+      accountUrl: readStoredJson('accountUrl', defaultState.accountUrl),
       intercom: readStoredJson('intercom', defaultState.intercom),
       helpcrunch: readStoredJson('helpcrunch', defaultState.helpcrunch),
     });
@@ -130,7 +130,7 @@ export class UserState implements NgxsOnInit {
           name: resp.data.name,
           token: resp.data.token,
           features: resp.data.features,
-          profileUrl: resp.data.profileUrl,
+          accountUrl: resp.data.accountUrl,
           intercom: resp.data.intercom,
           helpcrunch: resp.data.helpcrunch,
         });

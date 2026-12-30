@@ -81,7 +81,7 @@ class AuthController extends Controller
             'name' => $user->name,
             'token' => $token,
             'features' => $user->features,
-            'profileUrl' => $user->profile_url,
+            'accountUrl' => $user->account_url,
             'intercom' => $user->intercom,
             'helpcrunch' => $user->helpcrunch,
         ]);

@@ -261,8 +261,8 @@ export class AppStateService {
             JSON.stringify(resp.data.features),
           );
           window.localStorage.setItem(
-            'profileUrl',
-            JSON.stringify(resp.data.profileUrl),
+            'accountUrl',
+            JSON.stringify(resp.data.accountUrl),
           );
           window.localStorage.setItem(
             'intercom',
@@ -280,7 +280,7 @@ export class AppStateService {
     window.localStorage.removeItem('name');
     window.localStorage.removeItem('token');
     window.localStorage.removeItem('features');
-    window.localStorage.removeItem('profileUrl');
+    window.localStorage.removeItem('accountUrl');
     window.localStorage.removeItem('intercom');
     window.localStorage.removeItem('helpcrunch');
 
