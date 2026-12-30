@@ -88,13 +88,18 @@
   }
 }
 
-// Masonry fits files of different heights together in the gallery's columns, each file under the one before, so
-// they read down each column. A space above each file but the first keeps them apart; at the top of a column it
+// Masonry fits files of different heights together in the gallery's columns. blocks.js places each file, in the
+// gallery's order, at the top of the column that is shortest so far, so the files read across the columns as the
+// gallery orders them; it sets each file's column and top, and the height of all the files. Without JavaScript the
+// files read down each column: a space above each file but the first keeps them apart, and at the top of a column it
 // falls away.
 .bb-gallery-masonry {
+  // The space is set where the block's space option sets it, on the files
   .bb-gallery-items {
+    --bb-gallery-masonry-gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+
     columns: var(--bb-gallery-columns, 3);
-    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+    gap: var(--bb-gallery-masonry-gap);
   }
 
   .bb-gallery-item {
@@ -102,7 +107,25 @@
   }
 
   .bb-gallery-item + .bb-gallery-item {
-    margin-block-start: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+    margin-block-start: var(--bb-gallery-masonry-gap);
+  }
+
+  .bb-gallery-items.bb-gallery-placed {
+    position: relative;
+    columns: auto;
+    height: var(--bb-gallery-masonry-height);
+
+    > .bb-gallery-item {
+      position: absolute;
+      top: var(--bb-gallery-masonry-top, 0);
+      inset-inline-start: calc(
+        var(--bb-gallery-masonry-column, 0) * (100% + var(--bb-gallery-masonry-gap)) / var(--bb-gallery-columns, 3)
+      );
+      width: calc(
+        (100% - (var(--bb-gallery-columns, 3) - 1) * var(--bb-gallery-masonry-gap)) / var(--bb-gallery-columns, 3)
+      );
+      margin: 0;
+    }
   }
 }
 

@@ -1,5 +1,6 @@
 // Frontend behaviour of the blocks template. The page head includes this file for every section of the template;
-// the blocks that need a script (the mobile menu toggle, gallery slideshows and full screen) add their code here.
+// the blocks that need a script (the mobile menu toggle, gallery slideshows, strips, masonry and full screen) add
+// their code here.
 (function () {
   'use strict';
 
@@ -309,7 +310,74 @@
     showButtons();
   }
 
-  function startSlideshows() {
+  // Masonry places each file, in the gallery's order, at the top of the column that is shortest so far, the first
+  // such column when columns are as tall, so files read across the columns as the gallery orders them. The files keep
+  // their order in the page, for the keyboard, screen readers and full screen. Without JavaScript they read down each
+  // column. A file's size changing, as with the gallery's width, a caption wrapping or an image loading, places them
+  // again.
+  var masonries = document.getElementsByClassName('bb-gallery-masonry');
+
+  function placeMasonry(items) {
+    var files = items.children;
+    var style = getComputedStyle(items);
+    var columns = parseInt(style.getPropertyValue('--bb-gallery-columns'), 10) || 3;
+    var gap = parseFloat(style.columnGap) || 0;
+    var heights = [];
+    var sizes = [];
+
+    items.classList.add('bb-gallery-placed');
+
+    for (var c = 0; c < columns; c++) {
+      heights.push(0);
+    }
+
+    // Every height is read before anything moves, so the page is laid out once
+    for (var i = 0; i < files.length; i++) {
+      sizes.push(files[i].getBoundingClientRect().height);
+    }
+
+    for (var j = 0; j < files.length; j++) {
+      var column = 0;
+
+      for (var k = 1; k < columns; k++) {
+        if (heights[k] < heights[column] - 0.5) {
+          column = k;
+        }
+      }
+
+      files[j].style.setProperty('--bb-gallery-masonry-column', column);
+      files[j].style.setProperty('--bb-gallery-masonry-top', heights[column] + 'px');
+      heights[column] += sizes[j] + gap;
+    }
+
+    items.style.setProperty('--bb-gallery-masonry-height', Math.max(0, Math.max.apply(null, heights) - gap) + 'px');
+  }
+
+  function startMasonry(gallery) {
+    var items = gallery.querySelector('.bb-gallery-items');
+
+    if (!items || items.classList.contains('bb-gallery-placed')) {
+      return;
+    }
+
+    placeMasonry(items);
+
+    if (window.ResizeObserver) {
+      var observer = new ResizeObserver(function () {
+        placeMasonry(items);
+      });
+
+      for (var i = 0; i < items.children.length; i++) {
+        observer.observe(items.children[i]);
+      }
+    } else {
+      window.addEventListener('resize', function () {
+        placeMasonry(items);
+      });
+    }
+  }
+
+  function startGalleries() {
     for (var i = 0; i < galleries.length; i++) {
       if (isRead(galleries[i])) {
         startSlideshow(galleries[i]);
@@ -319,6 +387,12 @@
     for (var j = 0; j < strips.length; j++) {
       if (isRead(strips[j])) {
         startStrip(strips[j]);
+      }
+    }
+
+    for (var k = 0; k < masonries.length; k++) {
+      if (isRead(masonries[k])) {
+        startMasonry(masonries[k]);
       }
     }
   }
@@ -373,7 +447,7 @@
     var reading = new MutationObserver(function () {
       watchSiteWidth();
       updateAll();
-      startSlideshows();
+      startGalleries();
     });
 
     reading.observe(document.documentElement, { childList: true, subtree: true });
@@ -382,12 +456,12 @@
       reading.disconnect();
       watchSiteWidth();
       updateAll();
-      startSlideshows();
+      startGalleries();
     });
   } else {
     watchSiteWidth();
     updateAll();
-    startSlideshows();
+    startGalleries();
   }
 
   if (!window.ResizeObserver) {

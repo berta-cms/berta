@@ -106,6 +106,7 @@ import {
   toBertaCredit,
   toBlockSite,
 } from './block-site';
+import { placeMasonries } from './block-masonry';
 import { foldMenus } from './block-menu-fold';
 import {
   keepPreviewWidth,
@@ -2286,11 +2287,12 @@ export class BlockCanvasComponent implements OnInit {
       },
     });
 
-    // Menus fold when their links stop fitting, and the frame and toolbar follow the selected block, when the blocks
-    // change or move…
+    // Menus fold when their links stop fitting, masonry places its files, and the frame and toolbar follow the
+    // selected block, when the blocks change or move…
     afterEveryRender({
       write: () => {
         this.foldMenus();
+        this.placeMasonries();
         this.placeSlideButtons();
         this.showStripButtons();
       },
@@ -2308,6 +2310,7 @@ export class BlockCanvasComponent implements OnInit {
 
       const observer = new ResizeObserver(() => {
         this.foldMenus();
+        this.placeMasonries();
         this.placeSlideButtons();
         this.showStripButtons();
         this.updateSelection();
@@ -2318,9 +2321,10 @@ export class BlockCanvasComponent implements OnInit {
       onCleanup(() => observer.disconnect());
     });
 
-    // …and once the site's fonts have loaded, which changes how much room the links of a menu take
+    // …and once the site's fonts have loaded, which changes how much room the links of a menu and captions take
     document.fonts?.ready.then(() => {
       this.foldMenus();
+      this.placeMasonries();
       this.updateSelection();
     });
   }
@@ -2346,6 +2350,20 @@ export class BlockCanvasComponent implements OnInit {
 
     shadowRoot.addEventListener('mousedown', stopBlockPress, true);
     shadowRoot.addEventListener('touchstart', stopBlockPress, true);
+
+    // An image or video that loads can change the height of its masonry file, which the site's size doesn't show
+    const placeLoaded = (event: Event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('.bb-gallery-masonry')
+      ) {
+        this.placeMasonries();
+        this.updateSelection();
+      }
+    };
+
+    shadowRoot.addEventListener('load', placeLoaded, true);
+    shadowRoot.addEventListener('loadedmetadata', placeLoaded, true);
 
     // Where the pointer is, for isInnermostList: CDK calls it without the position
     const trackPointer = (event: PointerEvent) => {
@@ -2896,6 +2914,15 @@ export class BlockCanvasComponent implements OnInit {
 
     if (site) {
       placeSlideButtons(site);
+    }
+  }
+
+  /** Places the files of masonry galleries in reading order */
+  private placeMasonries() {
+    const site = this.siteElement()?.nativeElement;
+
+    if (site) {
+      placeMasonries(site);
     }
   }
 
