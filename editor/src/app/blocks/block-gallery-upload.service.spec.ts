@@ -5,6 +5,7 @@ import { Subject, of } from 'rxjs';
 
 import { FileUploadService } from '../sites/shared/file-upload.service';
 import { BlockGalleryUploadService } from './block-gallery-upload.service';
+import { BlockMediaUploadService } from './block-media-upload.service';
 import { UpdateBlockAttrsAction } from './blocks-state/blocks.actions';
 import { Block, BlockDocRef } from './blocks-state/blocks-state.model';
 
@@ -141,9 +142,10 @@ describe('BlockGalleryUploadService', () => {
   });
 
   it('keeps the width and height a video file has, as the server does not read videos', () => {
-    const videoSize = spyOn(service, 'videoSize').and.returnValue(
-      of({ width: 1280, height: 720 }),
-    );
+    const videoSize = spyOn(
+      TestBed.inject(BlockMediaUploadService),
+      'videoSize',
+    ).and.returnValue(of({ width: 1280, height: 720 }));
     const video = new File(['x'], 'd.mp4', { type: 'video/mp4' });
 
     service.addFiles(WORKS, 'g', [video]);
@@ -158,13 +160,6 @@ describe('BlockGalleryUploadService', () => {
         ],
       }),
     );
-  });
-
-  it('reads no size from a file that is no video', (done) => {
-    service.videoSize(file('b.jpg')).subscribe((size) => {
-      expect(size).toBeNull();
-      done();
-    });
   });
 
   it("uploads an image as a video's poster", () => {

@@ -1,3 +1,6 @@
+/** The video files a video block takes, as the block media upload checks them, as a file input's `accept` list */
+export const VIDEO_FILE_TYPES = 'video/mp4';
+
 /**
  * A video on YouTube or Vimeo, with the address of its own player
  */

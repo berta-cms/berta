@@ -12,6 +12,7 @@ import { SettingConfigModel, SettingModel } from '../shared/interfaces';
 import { SiteTemplateSettingsState } from '../sites/template-settings/site-template-settings.state';
 import { SiteTemplatesState } from '../sites/template-settings/site-templates.state';
 import { BlockPaletteColor } from './block-color-field.component';
+import { isBlockMediaFileName } from './block-gallery';
 import { BlockGalleryEditorService } from './block-gallery-editor.service';
 import {
   BLOCK_PALETTE,
@@ -89,6 +90,16 @@ interface Inspected {
   title: string;
   fields: InspectorField[];
   design: DesignSection[];
+  /** A video block's uploaded file, or the field to upload one, which come first */
+  videoFile: InspectedVideoFile | null;
+}
+
+interface InspectedVideoFile {
+  block: SelectedBlock;
+  /** The file's name, empty for none */
+  src: string;
+  /** The poster's file name, empty for none */
+  poster: string;
 }
 
 type InspectorTab = 'settings' | 'design';
@@ -186,6 +197,24 @@ const SPACING_SIZES = [
             </div>
             <div class="block-inspector-section">
               <h4>Gallery</h4>
+              <ng-container
+                *ngTemplateOutlet="fields; context: { $implicit: inspected }"
+              ></ng-container>
+            </div>
+          </div>
+        } @else if (inspected.videoFile; as file) {
+          <!-- A video block's file, then the settings of the block -->
+          <div class="settings">
+            <div class="block-inspector-section">
+              <h4>File</h4>
+              <berta-block-video-file-settings
+                [block]="file.block"
+                [src]="file.src"
+                [poster]="file.poster"
+              ></berta-block-video-file-settings>
+            </div>
+            <div class="block-inspector-section">
+              <h4>Video</h4>
               <ng-container
                 *ngTemplateOutlet="fields; context: { $implicit: inspected }"
               ></ng-container>
@@ -344,6 +373,18 @@ export class BlockInspectorComponent {
       // A group set to a row is a Row, as the inserter names it
       title: isRow(block) ? 'Row' : type.title,
       design: designSections(selected, type, block.style, block.attrs),
+      videoFile:
+        block.type === 'core/video'
+          ? {
+              block: selected,
+              src: isBlockMediaFileName(block.attrs?.['src'])
+                ? (block.attrs!['src'] as string)
+                : '',
+              poster: isBlockMediaFileName(block.attrs?.['poster'])
+                ? (block.attrs!['poster'] as string)
+                : '',
+            }
+          : null,
       fields: Object.entries(type.attributes).flatMap(([name, attribute]) =>
         attribute.setting && isSettingShown(attribute.setting, block.attrs)
           ? [
@@ -474,11 +515,15 @@ function isSettingShown(
   setting: Pick<BlockSettingConfig, 'when'>,
   attrs: { [name: string]: unknown } | undefined,
 ): boolean {
-  return Object.entries(setting.when ?? {}).every(([name, value]) =>
-    (Array.isArray(value) ? value : [value]).includes(
-      (attrs?.[name] ?? '') as string,
-    ),
-  );
+  return Object.entries(setting.when ?? {}).every(([name, value]) => {
+    const attr = attrs?.[name] ?? '';
+
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      return attr !== value.not;
+    }
+
+    return (Array.isArray(value) ? value : [value]).includes(attr as string);
+  });
 }
 
 /** What a switch gives and takes: on or off */

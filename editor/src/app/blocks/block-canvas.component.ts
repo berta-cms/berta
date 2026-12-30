@@ -64,6 +64,8 @@ import { addButtonX, addButtonY, gapAt, rowGapAt } from './block-gap';
 import { toolbarLeft, toolbarTop } from './block-toolbar';
 import { BlockGalleryEditorService } from './block-gallery-editor.service';
 import { BlockGalleryUploadService } from './block-gallery-upload.service';
+import { VIDEO_FILE_TYPES } from './block-video';
+import { BlockVideoUploadService } from './block-video-upload.service';
 import {
   GALLERY_ALLOWED_FILE_TYPES,
   placeSlideButtons,
@@ -1115,6 +1117,12 @@ const HANDLE_OFFSET_FADE = 80;
                       "
                     >
                       @if (item.type === 'video') {
+                        <!-- A video set to autoplay plays in every layout but a slideshow of more files, where it plays
+                             while its slide shows -->
+                        @let plays =
+                          item.autoplay &&
+                          (block.gallery!.playsVideos ||
+                            index === slideOf(doc.name, block));
                         <video
                           class="bb-gallery-media"
                           [src]="item.src"
@@ -1126,13 +1134,9 @@ const HANDLE_OFFSET_FADE = 80;
                           muted
                           [muted]="true"
                           [attr.data-autoplay]="item.autoplay ? '' : null"
-                          [attr.autoplay]="
-                            item.autoplay &&
-                            (block.gallery!.playsVideos ||
-                              index === slideOf(doc.name, block))
-                              ? ''
-                              : null
-                          "
+                          [attr.autoplay]="plays ? '' : null"
+                          [bbAutoplay]="plays"
+                          [bbPoster]="item.poster"
                         ></video>
                       } @else {
                         <img
@@ -1231,7 +1235,35 @@ const HANDLE_OFFSET_FADE = 80;
             }
           }
           @case ('video') {
-            @if (block.video; as video) {
+            @if (block.videoFile; as file) {
+              <figure
+                [class]="block.classes"
+                cdkDrag
+                [attr.data-bb-id]="block.id"
+                [cdkDragData]="block"
+                [cdkDragPreviewContainer]="site"
+              >
+                <!-- No controls: a click selects the block; the video plays on the site -->
+                <video
+                  class="bb-video-player"
+                  [src]="file.src"
+                  [attr.width]="file.width"
+                  [attr.height]="file.height"
+                  [attr.poster]="file.poster"
+                  preload="metadata"
+                  playsinline
+                  muted
+                  [muted]="true"
+                  [attr.autoplay]="file.autoplay ? '' : null"
+                  [bbAutoplay]="file.autoplay"
+                  [bbPoster]="file.poster"
+                  [loop]="file.loop"
+                ></video>
+                @if (block.caption) {
+                  <figcaption>{{ block.caption }}</figcaption>
+                }
+              </figure>
+            } @else if (block.video; as video) {
               <figure
                 [class]="block.classes"
                 cdkDrag
@@ -1253,19 +1285,52 @@ const HANDLE_OFFSET_FADE = 80;
                 }
               </figure>
             } @else {
-              <!-- A video block without the address of a video, which the site leaves out -->
+              <!-- A video block without a file or the address of a video, which the site leaves out, takes a file dropped
+                   on it or chosen -->
               <figure
                 [class]="block.classes + ' bb-video-empty'"
                 cdkDrag
                 [attr.data-bb-id]="block.id"
                 [cdkDragData]="block"
                 [cdkDragPreviewContainer]="site"
+                [class.bb-drop-target]="dropTargetId() === block.id"
+                (dragenter)="onImageDragOver($event, block.id)"
+                (dragover)="onImageDragOver($event, block.id)"
+                (dragleave)="onImageDragLeave($event, block.id)"
+                (drop)="onVideoDrop($event, doc.name, block.id)"
               >
-                @if (block.url) {
-                  This address isn't of a video on YouTube or Vimeo.
+                @if (videoUploading(doc.name, block.id)) {
+                  <span>Uploading…</span>
                 } @else {
-                  Add the address of a video on YouTube or Vimeo in the block's
-                  settings.
+                  <span>Drop a video here or</span>
+                  <button
+                    type="button"
+                    class="bb-image-choose"
+                    (click)="videoFile.click()"
+                  >
+                    choose a file
+                  </button>
+                  <input
+                    #videoFile
+                    type="file"
+                    [accept]="videoFileTypes"
+                    hidden
+                    (change)="onVideoChosen($event, doc.name, block.id)"
+                  />
+                  @if (videoError(doc.name, block.id); as error) {
+                    <span class="bb-upload-error" role="alert">{{
+                      error
+                    }}</span>
+                  } @else if (block.url) {
+                    <span class="bb-video-note"
+                      >This address isn't of a video on YouTube or Vimeo.</span
+                    >
+                  } @else {
+                    <span class="bb-video-note"
+                      >Or add the address of a video on YouTube or Vimeo in the
+                      block's settings.</span
+                    >
+                  }
                 }
               </figure>
             }
@@ -1972,10 +2037,13 @@ const HANDLE_OFFSET_FADE = 80;
         opacity: 1;
       }
 
-      .bb-image-empty {
+      /* An empty image or video block takes the width its Width setting gives it, as the file will */
+      .bb-image-empty,
+      .bb-video-empty {
         display: flex;
         flex-wrap: wrap;
         gap: 0.3em;
+        align-content: center;
         align-items: center;
         justify-content: center;
         box-sizing: border-box;
@@ -1983,19 +2051,11 @@ const HANDLE_OFFSET_FADE = 80;
         padding: 1rem;
         border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
         font-size: 0.875rem;
+        text-align: center;
       }
 
-      .bb-video-empty {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-sizing: border-box;
-        aspect-ratio: 16 / 9;
-        max-height: 12rem;
-        padding: 1rem;
-        border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
-        font-size: 0.875rem;
-        text-align: center;
+      .bb-video-note {
+        flex-basis: 100%;
       }
 
       /* A click on a video selects its block; the video plays on the site */
@@ -2034,7 +2094,8 @@ const HANDLE_OFFSET_FADE = 80;
         white-space: pre-line;
       }
 
-      .bb-image-empty.bb-drop-target {
+      .bb-image-empty.bb-drop-target,
+      .bb-video-empty.bb-drop-target {
         border: 2px solid #0c4dff;
         background-color: color-mix(in srgb, #0c4dff 8%, transparent);
       }
@@ -2090,6 +2151,7 @@ export class BlockCanvasComponent implements OnInit {
   private changeDetector = inject(ChangeDetectorRef);
   private fileUploadService = inject(FileUploadService);
   private galleryUploads = inject(BlockGalleryUploadService);
+  private videoUploads = inject(BlockVideoUploadService);
   private galleryEditor = inject(BlockGalleryEditorService);
   private blockSelection = inject(BlockSelectionService);
   /** The documents the canvas shows */
@@ -2186,9 +2248,10 @@ export class BlockCanvasComponent implements OnInit {
   });
   /** The files a gallery takes */
   readonly galleryAllowedFileTypes = GALLERY_ALLOWED_FILE_TYPES;
+  readonly videoFileTypes = VIDEO_FILE_TYPES;
   /** The image blocks whose file is being uploaded */
   readonly uploadingIds = signal<string[]>([]);
-  /** The image block a file is being dragged over */
+  /** The image, video or gallery block a file is being dragged over */
   readonly dropTargetId = signal<string | null>(null);
   /** Why the latest upload to an image block failed, by block id */
   readonly uploadErrors = signal<{ [blockId: string]: string }>({});
@@ -2816,7 +2879,6 @@ export class BlockCanvasComponent implements OnInit {
       ...slides,
       [`${doc}/${block.id}`]: slide,
     }));
-    playSlideVideos(gallery, slide);
   }
 
   /** Shows each strip's buttons while there is more to scroll to on their side, as the site does */
@@ -3228,6 +3290,28 @@ export class BlockCanvasComponent implements OnInit {
     }
   }
 
+  onVideoDrop(event: DragEvent, doc: DocName, blockId: string) {
+    const file = event.dataTransfer?.files[0];
+
+    this.dropTargetId.set(null);
+
+    if (file) {
+      event.preventDefault();
+      this.uploadVideo(doc, blockId, file);
+    }
+  }
+
+  onVideoChosen(event: Event, doc: DocName, blockId: string) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    input.value = '';
+
+    if (file) {
+      this.uploadVideo(doc, blockId, file);
+    }
+  }
+
   /** Images and videos dropped on a gallery are added after its files, in the order they were picked */
   onGalleryDrop(event: DragEvent, doc: DocName, blockId: string) {
     const files = [...(event.dataTransfer?.files ?? [])];
@@ -3333,6 +3417,28 @@ export class BlockCanvasComponent implements OnInit {
               'The image could not be uploaded.',
           })),
       });
+  }
+
+  /** Whether a file is being uploaded to the video block */
+  videoUploading(doc: DocName, blockId: string): boolean {
+    const ref = this.shownDocs?.[doc];
+
+    return !!ref && this.videoUploads.isUploading(ref, blockId);
+  }
+
+  /** Why the latest file of the video block was refused */
+  videoError(doc: DocName, blockId: string): string {
+    const ref = this.shownDocs?.[doc];
+
+    return ref ? this.videoUploads.error(ref, blockId) : '';
+  }
+
+  private uploadVideo(doc: DocName, blockId: string, file: File) {
+    const ref = this.shownDocs?.[doc];
+
+    if (ref) {
+      this.videoUploads.upload(ref, blockId, file);
+    }
   }
 
   /**
@@ -3898,22 +4004,6 @@ function isSameSelection(a: Selection | null, b: Selection | null): boolean {
       !!b &&
       (Object.keys(a) as (keyof Selection)[]).every((key) => a[key] === b[key]))
   );
-}
-
-/** Plays the slide's video set to autoplay, muted, as browsers only play those by themselves, and pauses the others */
-function playSlideVideos(gallery: HTMLElement, slide: number) {
-  gallery
-    .querySelectorAll('.bb-gallery-items > .bb-gallery-item')
-    .forEach((item, index) =>
-      item.querySelectorAll('video').forEach((video) => {
-        if (index === slide && video.hasAttribute('data-autoplay')) {
-          video.muted = true;
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
-      }),
-    );
 }
 
 function clamp(value: number, min: number, max: number): number {

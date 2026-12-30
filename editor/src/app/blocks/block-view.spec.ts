@@ -232,6 +232,84 @@ describe('toBlockViews', () => {
     expect([empty.video, empty.url]).toEqual([null, '']);
   });
 
+  it("plays a video block's uploaded file with its poster, as the site does, rather than the video at its address", () => {
+    const [file, plain, outside] = toBlockViews(
+      [
+        {
+          id: 'a',
+          type: 'core/video',
+          attrs: {
+            src: 'film.mp4',
+            width: 1280,
+            height: 720,
+            poster: 'still.jpg',
+            autoplay: 'yes',
+            loop: 'yes',
+            url: 'https://vimeo.com/76979871',
+            ratio: '4-3',
+          },
+        },
+        {
+          id: 'b',
+          type: 'core/video',
+          attrs: { src: 'clip.mp4', poster: '../still.jpg' },
+        },
+        {
+          id: 'c',
+          type: 'core/video',
+          attrs: {
+            src: '../film.mp4',
+            url: 'https://vimeo.com/76979871',
+            ratio: '4-3',
+          },
+        },
+      ],
+      SITE,
+    );
+
+    expect(file.videoFile).toEqual({
+      src: '/storage/media/~blocks/film.mp4',
+      width: 1280,
+      height: 720,
+      poster: '/storage/media/~blocks/still.jpg',
+      autoplay: true,
+      loop: true,
+    });
+    expect([file.video, file.classes]).toEqual([null, 'bb bb-video']);
+    expect(plain.videoFile).toEqual({
+      src: '/storage/media/~blocks/clip.mp4',
+      width: null,
+      height: null,
+      poster: null,
+      autoplay: false,
+      loop: false,
+    });
+    expect(outside.videoFile).toBeNull();
+    expect(outside.video?.src).toBe('https://player.vimeo.com/video/76979871');
+    expect(outside.classes).toBe('bb bb-video bb-ratio-4-3');
+  });
+
+  it('narrows an uploaded video taller than it is wide, as the site does', () => {
+    const classes = toBlockViews(
+      [
+        [720, 1280],
+        [1280, 720],
+        [720, 720],
+      ].map(([width, height], index) => ({
+        id: `v${index}`,
+        type: 'core/video',
+        attrs: { src: 'film.mp4', width, height },
+      })),
+      SITE,
+    ).map((view) => view.classes);
+
+    expect(classes).toEqual([
+      'bb bb-video bb-video-portrait',
+      'bb bb-video',
+      'bb bb-video',
+    ]);
+  });
+
   it('shows spacers of their size, large for any other', () => {
     const sizes = toBlockViews(
       ['s', 'xl', undefined, 'huge'].map((size, index) => ({

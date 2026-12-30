@@ -88,6 +88,35 @@ describe('BlockInspectorComponent', () => {
           },
         },
       },
+      'core/video': {
+        name: 'core/video',
+        title: 'Video',
+        attributes: {
+          src: { type: 'string' },
+          url: {
+            type: 'string',
+            default: '',
+            setting: {
+              title: 'Video address',
+              format: 'text',
+              when: { src: '' },
+            },
+          },
+          loop: {
+            type: 'string',
+            enum: ['yes'],
+            setting: {
+              title: 'Loop',
+              format: 'toggle',
+              values: [
+                { title: 'Yes', value: 'yes' },
+                { title: 'No', value: '' },
+              ],
+              when: { src: { not: '' } },
+            },
+          },
+        },
+      },
       'core/gallery': {
         name: 'core/gallery',
         title: 'Gallery',
@@ -141,6 +170,25 @@ describe('BlockInspectorComponent', () => {
                   ],
                 },
               ],
+            },
+            {
+              id: 'embed',
+              type: 'core/video',
+              attrs: { url: 'https://vimeo.com/1' },
+            },
+            {
+              id: 'film',
+              type: 'core/video',
+              attrs: {
+                src: 'film.mp4',
+                poster: 'still.jpg',
+                url: 'https://vimeo.com/1',
+              },
+            },
+            {
+              id: 'outside',
+              type: 'core/video',
+              attrs: { src: '../film.mp4' },
             },
             { id: 'slideshow', type: 'core/gallery' },
             { id: 'grid', type: 'core/gallery', attrs: { layout: 'grid' } },
@@ -236,6 +284,35 @@ describe('BlockInspectorComponent', () => {
       { slug: 'justify', value: 'center' },
     ]);
     expect(inspector.inspected()!.title).toBe('Row');
+  });
+
+  it("shows a video's address without a file, and the settings only a file has with one, after the file field", () => {
+    const inspect = (blockId: string) => {
+      selection.selected.set({ doc: WORKS, blockId });
+      const inspected = inspector.inspected()!;
+
+      return {
+        fields: inspected.fields.map((field) => field.setting.slug),
+        file: inspected.videoFile,
+      };
+    };
+
+    // A video at an address can take a file too
+    expect(inspect('embed')).toEqual({
+      fields: ['url'],
+      file: { block: { doc: WORKS, blockId: 'embed' }, src: '', poster: '' },
+    });
+    expect(inspect('film')).toEqual({
+      fields: ['loop'],
+      file: {
+        block: { doc: WORKS, blockId: 'film' },
+        src: 'film.mp4',
+        poster: 'still.jpg',
+      },
+    });
+    // A file name pointing outside the block media folder is no file, as on the site
+    expect(inspect('outside').file!.src).toBe('');
+    expect(inspect('img').file).toBeNull();
   });
 
   it('changes an attribute of the block the field belongs to', () => {

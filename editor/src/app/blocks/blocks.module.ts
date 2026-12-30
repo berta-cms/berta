@@ -15,6 +15,8 @@ import { BlockInserterComponent } from './block-inserter.component';
 import { BlockInspectorComponent } from './block-inspector.component';
 import { BlockGalleryEditorComponent } from './block-gallery-editor.component';
 import { BlockGalleryFileSettingsComponent } from './block-gallery-file-settings.component';
+import { BlockVideoAutoplayDirective } from './block-video-autoplay.directive';
+import { BlockVideoFileSettingsComponent } from './block-video-file-settings.component';
 
 @NgModule({
   imports: [
@@ -28,6 +30,7 @@ import { BlockGalleryFileSettingsComponent } from './block-gallery-file-settings
     // gallery's files alone
     BlockGalleryEditorComponent,
     BlockGalleryFileSettingsComponent,
+    BlockVideoFileSettingsComponent,
   ],
   declarations: [
     BlockCanvasComponent,
@@ -35,6 +38,7 @@ import { BlockGalleryFileSettingsComponent } from './block-gallery-file-settings
     BlockDragDirective,
     BlockInserterComponent,
     BlockInspectorComponent,
+    BlockVideoAutoplayDirective,
   ],
   exports: [
     BlockCanvasComponent,

@@ -15,14 +15,16 @@ export interface BlockAttributeType {
 
 /**
  * How the block inspector shows an attribute: a setting of the editor's settings. It shows only while the block's
- * other attributes have the values its `when` names, an empty string for an attribute the block hasn't set, or one of
- * the values a list names.
+ * other attributes have the values its `when` names: a value (an empty string for an attribute the block hasn't set),
+ * one of the values a list names, or any value but the one `not` names.
  */
 export interface BlockSettingConfig extends SettingConfigModel {
   when?: BlockWhen;
 }
 
-export type BlockWhen = { [attribute: string]: string | string[] };
+export type BlockWhen = {
+  [attribute: string]: string | string[] | { not: string };
+};
 
 /**
  * A block type, from its `block.json`

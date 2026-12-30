@@ -49,8 +49,13 @@ export interface BlockView {
   image: BlockViewImage | null;
   /** A gallery block's files and how it moves on by itself */
   gallery: BlockViewGallery | null;
-  /** A video block's video, null for none or an address of no YouTube or Vimeo video */
+  /**
+   * A video block's video at its address, null for none, an address of no YouTube or Vimeo video, or a block that
+   * plays its file
+   */
   video: BlockVideo | null;
+  /** A video block's uploaded file, which it plays rather than the video at its address */
+  videoFile: BlockViewVideoFile | null;
   /** The caption of an image or video */
   caption: string;
   /** A menu's links */
@@ -93,6 +98,16 @@ export interface BlockViewGalleryItem {
   poster: string | null;
   /** Whether a video plays, muted, when its slide shows */
   autoplay: boolean;
+}
+
+export interface BlockViewVideoFile {
+  src: string;
+  width: number | null;
+  height: number | null;
+  poster: string | null;
+  /** Whether it starts by itself, muted */
+  autoplay: boolean;
+  loop: boolean;
 }
 
 export interface BlockViewImage {
@@ -149,8 +164,24 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     classes.push(`bb-align-${attrs['align']}`);
   }
 
-  if (name === 'video' && RATIOS.includes(attrs['ratio'] as string)) {
+  const videoFile = name === 'video' ? toVideoFile(attrs, site.mediaUrl) : null;
+
+  // A file keeps its own shape, so only a video at an address takes the block's aspect ratio. A file taller than it
+  // is wide is narrowed as a vertical video at an address is.
+  if (
+    name === 'video' &&
+    !videoFile &&
+    RATIOS.includes(attrs['ratio'] as string)
+  ) {
     classes.push(`bb-ratio-${attrs['ratio']}`);
+  }
+
+  if (
+    videoFile?.width &&
+    videoFile.height &&
+    videoFile.height > videoFile.width
+  ) {
+    classes.push('bb-video-portrait');
   }
 
   if (isRow(block)) {
@@ -214,9 +245,10 @@ function toBlockView(block: Block, site: BlockSite): BlockView | null {
     image: name === 'image' ? toImage(attrs, site.mediaUrl) : null,
     gallery: name === 'gallery' ? toGallery(block, site.mediaUrl) : null,
     video:
-      name === 'video' && typeof attrs['url'] === 'string'
+      name === 'video' && !videoFile && typeof attrs['url'] === 'string'
         ? toBlockVideo(attrs['url'])
         : null,
+    videoFile,
     caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
     menu: name === 'menu' ? site.menu : [],
     submenu: name === 'menu' ? site.submenu : [],
@@ -255,6 +287,36 @@ function toImage(
     height: hasSize ? (height as number) : null,
     alt: typeof attrs['alt'] === 'string' ? attrs['alt'] : '',
     caption: typeof attrs['caption'] === 'string' ? attrs['caption'] : '',
+  };
+}
+
+/**
+ * The uploaded file of a video block, from the site's block media folder. A file name with a path is no file, so the
+ * block plays the video at its address, as on the site.
+ */
+function toVideoFile(
+  attrs: { [key: string]: unknown },
+  mediaUrl: string,
+): BlockViewVideoFile | null {
+  const fileName = attrs['src'];
+
+  if (!isBlockMediaFileName(fileName)) {
+    return null;
+  }
+
+  const width = attrs['width'];
+  const height = attrs['height'];
+  const hasSize = Number.isInteger(width) && Number.isInteger(height);
+
+  return {
+    src: blockMediaUrl(mediaUrl, fileName),
+    width: hasSize ? (width as number) : null,
+    height: hasSize ? (height as number) : null,
+    poster: isBlockMediaFileName(attrs['poster'])
+      ? blockMediaUrl(mediaUrl, attrs['poster'])
+      : null,
+    autoplay: attrs['autoplay'] === 'yes',
+    loop: attrs['loop'] === 'yes',
   };
 }
 

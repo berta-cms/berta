@@ -1,3 +1,4 @@
+import type { UploadedBlockMedia } from './block-media-upload.service';
 import { Block } from './blocks-state/blocks-state.model';
 
 /**
@@ -16,10 +17,8 @@ export interface GalleryItem {
   caption?: string;
 }
 
-/** What the block media upload answers for a file, with a video's size as the editor reads it from the file */
-export type UploadedGalleryFile =
-  | { src: string; width: number; height: number }
-  | { src: string; type: 'video'; width?: number; height?: number };
+/** A file uploaded to a gallery, as the block media upload answers for it */
+export type UploadedGalleryFile = UploadedBlockMedia;
 
 /** The file types a gallery takes, as the block media upload checks them, as a file input's `accept` list */
 export const GALLERY_ALLOWED_FILE_TYPES =
