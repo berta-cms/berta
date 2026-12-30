@@ -98,7 +98,8 @@ export class FileInputComponent implements OnInit {
   @Input() error?: string;
   @Output() update = new EventEmitter();
 
-  maxFileSize = 10485760; // 10 MB
+  /** The largest file taken, in bytes: 10 MB unless another is given */
+  @Input() maxFileSize = 10485760;
   private lastValue!: SettingModel['value'] | File;
 
   ngOnInit() {

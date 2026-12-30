@@ -23,6 +23,23 @@ class SitemapRenderService
         return $tags;
     }
 
+    /**
+     * The names of a section's published subsections with a title, which have addresses of their own in the blocks
+     * template
+     *
+     * @param  array<string, mixed>  $section
+     * @return list<string>
+     */
+    private function getSubsections(array $section): array
+    {
+        $subsections = array_filter(
+            SiteSectionsDataService::subsectionsOf($section),
+            fn (array $subsection) => ($subsection['@attributes']['published'] ?? '1') == '1' && trim((string) ($subsection['title'] ?? '')) !== '',
+        );
+
+        return array_values(array_column($subsections, 'name'));
+    }
+
     private function getUrl($section, $siteSlug, $sections, $request, ?string $tag = null)
     {
         $urlParts = [];
@@ -51,7 +68,8 @@ class SitemapRenderService
         $request,
         $siteSlug,
         $sections,
-        $sectionTags
+        $sectionTags,
+        bool $isBlocksTemplate
     ) {
         $tags = $this->getTags($sectionTags);
 
@@ -64,7 +82,15 @@ class SitemapRenderService
             return $isPublished && ! $isEmptyTitle && ! $isCartSection;
         });
 
-        $availableSections = array_map(function ($section) use ($tags) {
+        // A section of the blocks template has subsections in place of tags, and keeps its own address
+        $availableSections = array_map(function ($section) use ($tags, $isBlocksTemplate) {
+            if ($isBlocksTemplate) {
+                $section['tags'] = $this->getSubsections($section);
+                $section['@attributes']['has_direct_content'] = '1';
+
+                return $section;
+            }
+
             $section['tags'] = ! empty($tags[$section['name']]) ? $tags[$section['name']] : [];
 
             return $section;
@@ -99,13 +125,15 @@ class SitemapRenderService
         $request,
         $siteSlug,
         $sections,
-        $sectionTags
+        $sectionTags,
+        bool $isBlocksTemplate = false
     ) {
         $data = $this->getViewData(
             $request,
             $siteSlug,
             $sections,
-            $sectionTags
+            $sectionTags,
+            $isBlocksTemplate
         );
 
         return view('Sites/Sections/sitemap', $data);

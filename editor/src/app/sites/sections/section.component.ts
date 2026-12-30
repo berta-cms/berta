@@ -4,9 +4,11 @@ import {
   Input,
   Output,
   EventEmitter,
+  inject,
   OnInit,
   ViewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, ActivatedRoute } from '@angular/router';
 import { combineLatest } from 'rxjs';
 import { take, filter, switchMap, map } from 'rxjs/operators';
@@ -19,12 +21,51 @@ import { AppState } from '../../app-state/app.state';
 import { SettingConfigModel } from '../../shared/interfaces';
 import { InlineTextInputComponent } from '../../inputs/inline-text-input.component';
 import { SettingUpdate } from '../shared/setting.component';
+import { SubsectionsSidebarService } from './subsections-sidebar.service';
 
 @Component({
   selector: 'berta-section',
   template: `
-    <div class="setting-group" [class.is-expanded]="isExpanded">
+    <div
+      class="setting-group"
+      [class.is-expanded]="isExpanded"
+      [class.is-unpublished]="!isPublished"
+      [class.has-subsections-listed]="isUnfolded"
+    >
       <h3>
+        @if (isBlocksTemplate) {
+          @if (canHaveSubsections) {
+            <button
+              type="button"
+              class="fold"
+              [attr.title]="
+                isUnfolded ? 'Hide subsections' : 'Show subsections'
+              "
+              [attr.aria-expanded]="isUnfolded"
+              (click)="toggleFolding()"
+            >
+              <svg
+                class="fold-icon"
+                [class.is-unfolded]="isUnfolded"
+                width="10"
+                height="6"
+                viewBox="0 0 10 6"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M9 1L4.75736 5.24264L0.514719 1"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          } @else {
+            <span class="fold" aria-hidden="true"></span>
+          }
+        }
         <berta-inline-text-input
           [value]="section.title"
           placeholder="Section title"
@@ -59,18 +100,7 @@ import { SettingUpdate } from '../shared/setting.component';
           [routerLink]="['/sections', isExpanded ? '' : section.name]"
           queryParamsHandling="preserve"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            version="1.1"
-            viewBox="0 0 16 16"
-          >
-            <path
-              d="m10.7 8q0-1.1-0.8-1.9-0.8-0.8-1.9-0.8t-1.9 0.8q-0.8 0.8-0.8 1.9t0.8 1.9q0.8 0.8 1.9 0.8t1.9-0.8q0.8-0.8 0.8-1.9zm5.3-1.1v2.3q0 0.1-0.1 0.2t-0.2 0.1l-1.9 0.3q-0.2 0.6-0.4 0.9 0.4 0.5 1.1 1.4 0.1 0.1 0.1 0.3t-0.1 0.2q-0.3 0.4-1 1.1t-1 0.7q-0.1 0-0.3-0.1l-1.4-1.1q-0.5 0.2-0.9 0.4-0.2 1.4-0.3 1.9-0.1 0.3-0.4 0.3h-2.3q-0.1 0-0.3-0.1-0.1-0.1-0.1-0.2l-0.3-1.9q-0.5-0.2-0.9-0.4l-1.5 1.1q-0.1 0.1-0.3 0.1-0.1 0-0.3-0.1-1.3-1.2-1.7-1.7-0.1-0.1-0.1-0.2 0-0.1 0.1-0.2 0.2-0.2 0.5-0.7 0.4-0.5 0.6-0.7-0.3-0.5-0.4-1l-1.9-0.3q-0.1 0-0.2-0.1-0.1-0.1-0.1-0.2v-2.3q0-0.1 0.1-0.2 0.1-0.1 0.2-0.1l1.9-0.3q0.1-0.5 0.4-1-0.4-0.6-1.1-1.4-0.1-0.1-0.1-0.2 0-0.1 0.1-0.2 0.3-0.4 1-1.1 0.8-0.7 1-0.7 0.1 0 0.3 0.1l1.4 1.1q0.5-0.2 0.9-0.4 0.2-1.4 0.3-1.9 0.1-0.3 0.4-0.3h2.3q0.1 0 0.3 0.1 0.1 0.1 0.1 0.2l0.3 1.9q0.5 0.2 0.9 0.4l1.5-1.1q0.1-0.1 0.3-0.1 0.1 0 0.3 0.1 1.3 1.2 1.7 1.8 0.1 0.1 0.1 0.2 0 0.1-0.1 0.2-0.2 0.2-0.5 0.7t-0.6 0.7q0.3 0.5 0.4 1l1.9 0.3q0.1 0 0.2 0.1 0.1 0.1 0.1 0.2z"
-              stroke-width="0"
-            />
-          </svg>
+          <bt-icon-settings></bt-icon-settings>
         </button>
       </h3>
       <div class="settings">
@@ -122,6 +152,13 @@ import { SettingUpdate } from '../shared/setting.component';
         </div>
       </div>
     </div>
+    @if (canHaveSubsections) {
+      <berta-section-subsections
+        [section]="section"
+        [unfolded]="isUnfolded"
+        (inputFocus)="updateComponentFocus($event)"
+      ></berta-section-subsections>
+    }
   `,
   styles: [
     `
@@ -144,6 +181,31 @@ export class SectionComponent implements OnInit {
   templateSectionTypes: SettingConfigModel['values'];
   @Input('translations') translations!: TemplateTranslationsModel;
   @Input('params') params: any[] = [];
+  /** Whether the site's template is the blocks template, whose sections, other than links, have subsections */
+  @Input() isBlocksTemplate = false;
+
+  get canHaveSubsections() {
+    return (
+      this.isBlocksTemplate &&
+      this.section['@attributes']?.type !== 'external_link'
+    );
+  }
+
+  /**
+   * Whether the section's subsections are listed under its row: never while its settings are open, so the two don't
+   * show together
+   */
+  get isUnfolded(): boolean {
+    return (
+      this.canHaveSubsections &&
+      !this.isExpanded &&
+      this.subsectionsSidebar.isUnfolded(
+        this.section.site_name,
+        this.section.name,
+        this.shownSection() === this.section.name,
+      )
+    );
+  }
 
   get isPublished() {
     return [1, '1'].includes(this.section['@attributes']?.published ?? '');
@@ -157,6 +219,11 @@ export class SectionComponent implements OnInit {
   @Output() clone = new EventEmitter<void>();
 
   @ViewChild(InlineTextInputComponent) titleInput!: InlineTextInputComponent;
+
+  private readonly subsectionsSidebar = inject(SubsectionsSidebarService);
+  private readonly shownSection = toSignal(
+    inject(Store).select(AppState.getSection),
+  );
 
   isClickableText!: boolean;
 
@@ -181,9 +248,28 @@ export class SectionComponent implements OnInit {
     }
     const siteName = this.store.selectSnapshot(AppState.getSite);
     this.router.navigate([], {
-      queryParams: { site: siteName ? siteName : null, section: sectionName },
+      queryParams: {
+        site: siteName ? siteName : null,
+        section: sectionName,
+        subsection: null,
+      },
       queryParamsHandling: 'merge',
     });
+  }
+
+  /** Lists the subsections or folds them away; listing them closes the section's settings */
+  toggleFolding() {
+    const unfolded = !this.isUnfolded;
+
+    this.subsectionsSidebar.setUnfolded(
+      this.section.site_name,
+      this.section.name,
+      unfolded,
+    );
+
+    if (unfolded && this.isExpanded) {
+      this.router.navigate(['/sections'], { queryParamsHandling: 'preserve' });
+    }
   }
 
   updateComponentFocus(isFocused: boolean) {
@@ -239,12 +325,12 @@ export class SectionComponent implements OnInit {
                 take(1),
                 map(([query, params]) => {
                   const obj: {
-                    query?: { section: null };
+                    query?: { section: null; subsection: null };
                     params?: string[];
                   } = {};
 
                   if (query.section && query.section === this.section.name) {
-                    obj['query'] = { section: null };
+                    obj['query'] = { section: null, subsection: null };
                   }
 
                   if (

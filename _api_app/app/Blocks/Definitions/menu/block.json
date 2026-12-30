@@ -1,0 +1,24 @@
+{
+  "name": "core/menu",
+  "title": "Menu",
+  "attributes": {
+    "fold": {
+      "type": "string",
+      "enum": ["always", "never"],
+      "setting": {
+        "title": "Menu button",
+        "format": "select",
+        "values": [
+          { "title": "Automatic", "value": "" },
+          { "title": "Always", "value": "always" },
+          { "title": "Never", "value": "never" }
+        ],
+        "description": "Automatic folds the menu behind a button when its items don't fit on one line, as on small screens."
+      }
+    }
+  },
+  "supports": {
+    "color": { "text": true },
+    "typography": { "fontSize": true }
+  }
+}

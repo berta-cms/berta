@@ -1,12 +1,28 @@
-import { Component, OnInit, OnDestroy, NgZone, isDevMode } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  NgZone,
+  inject,
+  isDevMode,
+} from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 
 import { Subscription, Observable } from 'rxjs';
-import { take, switchMap, mergeMap, filter, map, tap } from 'rxjs/operators';
+import {
+  take,
+  switchMap,
+  mergeMap,
+  filter,
+  map,
+  tap,
+  distinctUntilChanged,
+} from 'rxjs/operators';
 import { Store, Actions, ofActionSuccessful } from '@ngxs/store';
 
 import { AppHideOverlay, AppShowOverlay } from './app-state/app.actions';
 import { AppState } from './app-state/app.state';
+import { BlockGalleryEditorService } from './blocks/block-gallery-editor.service';
 import {
   UserLoginAction,
   UserLogoutAction,
@@ -15,6 +31,7 @@ import {
 import { UserState } from './user/user.state';
 import { UserStateModel } from './user/user.state.model';
 import { AppStateService } from './app-state/app-state.service';
+import { SiteSettingsState } from './sites/settings/site-settings.state';
 
 @Component({
   selector: 'berta-root',
@@ -46,7 +63,20 @@ import { AppStateService } from './app-state/app-state.service';
         }
       </aside>
       <section>
-        <berta-preview></berta-preview>
+        @if (isBlocksTemplate$ | async) {
+          <div class="blocks-editor">
+            <!-- A gallery's files show over the canvas, which stays under them as it was -->
+            <div class="blocks-editor-canvas">
+              <berta-block-canvas></berta-block-canvas>
+              @if (galleryEditor.edited()) {
+                <berta-block-gallery-editor></berta-block-gallery-editor>
+              }
+            </div>
+            <berta-block-inspector></berta-block-inspector>
+          </div>
+        } @else {
+          <berta-preview></berta-preview>
+        }
       </section>
     </main>
     <div
@@ -66,10 +96,12 @@ import { AppStateService } from './app-state/app-state.service';
         height: 100%;
       }
 
+      /* The page never scrolls: the preview and the block editor's panels scroll inside it */
       main {
         flex-grow: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0;
       }
 
       berta-header {
@@ -109,6 +141,21 @@ import { AppStateService } from './app-state/app-state.service';
         flex-grow: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0;
+      }
+
+      /* The block canvas, and the inspector of its selected block at its right */
+      .blocks-editor {
+        flex-grow: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      .blocks-editor-canvas {
+        position: relative;
+        flex-grow: 1;
+        display: flex;
+        min-width: 0;
       }
 
       iframe {
@@ -158,6 +205,8 @@ export class AppComponent implements OnInit, OnDestroy {
   inputFocus$: Observable<boolean>;
   isLoggedIn$: Observable<boolean>;
   isSetup$: Observable<boolean>;
+  isBlocksTemplate$: Observable<boolean>;
+  readonly galleryEditor = inject(BlockGalleryEditorService);
 
   private loginSub!: Subscription;
   private logoutSub!: Subscription;
@@ -176,6 +225,13 @@ export class AppComponent implements OnInit, OnDestroy {
     this.inputFocus$ = this.store.select(AppState.getInputFocus);
     this.isLoggedIn$ = this.store.select(UserState.isLoggedIn);
     this.isSetup$ = this.store.select(AppState.isSetup);
+    // A site on the blocks template is edited in the block canvas, other sites in the preview
+    this.isBlocksTemplate$ = this.store
+      .select(SiteSettingsState.getCurrentSiteTemplate)
+      .pipe(
+        map((template) => !!template?.startsWith('blocks-')),
+        distinctUntilChanged(),
+      );
   }
 
   ngOnInit() {

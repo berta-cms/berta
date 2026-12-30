@@ -1,6 +1,128 @@
 // Auto-generated file - do not edit manually
 
 export const TWIG_TEMPLATES: Record<string, string> = {
+  'Blocks/Definitions/button/block': `{# A button without text shows nothing; a button without a link, or with a link that isn't safe, links nowhere #}
+{% if attrs.text ?? '' %}
+  <div class="{{ classes }}">
+    <a class="bb-button-link"{% if link %} href="{{ link }}"{% if (attrs.newWindow ?? '') == 'yes' %} target="_blank" rel="noopener"{% endif %}{% endif %}>{{ attrs.text }}</a>
+  </div>
+{% endif %}
+`,
+  'Blocks/Definitions/column/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/columns/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/gallery/block': `{# Images and videos as a slideshow or a grid. Without JavaScript a slideshow is a row of slides to scroll through, one
+   at a time; blocks.js turns it into a slideshow with buttons, and opens images in full screen when the block says so,
+   where the link to each image is the fallback. A video set to autoplay is muted, as browsers only play those by
+   themselves, and one with a known size keeps its shape while it shows its poster, which fits inside. A slideshow's
+   image numbers link to their slides, which blocks.js shows in place. A file's aspect ratio and an image's own width
+   are on its figure: rows size their files by the ratio, a link around an image is as wide as the image, and the
+   gallery's alignment lines both up with its caption. #}
+{% if gallery and gallery.items %}
+  <div class="{{ classes }}"{% if attrs.autoplay ?? null %} data-autoplay="{{ attrs.autoplay }}"{% endif %}>
+    <div class="bb-gallery-items">
+      {% for item in gallery.items %}
+        <figure class="bb-gallery-item"{% if gallery.numbers %} id="bb-gallery-{{ block.id }}-{{ loop.index }}"{% endif %}{% if item.width and item.height %} style="--bb-gallery-ratio: {{ item.width }} / {{ item.height }}{% if item.type != 'video' %}; --bb-gallery-image-width: {{ item.width }}px{% endif %}"{% endif %}>
+          {% if item.type == 'video' %}
+            <video class="bb-gallery-media" src="{{ item.src }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %}{% if item.poster %} poster="{{ item.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if item.autoplay %} muted data-autoplay{% if gallery.playsVideos %} autoplay{% endif %}{% endif %}></video>
+          {% else %}
+            {% if gallery.fullscreen %}<a class="bb-gallery-link" href="{{ item.src }}">{% endif -%}
+            <img class="bb-gallery-media" src="{{ item.src }}"{% if item.srcset %} srcset="{{ item.srcset }}" sizes="{{ item.sizes }}"{% endif %} alt="{{ item.alt }}"{% if item.width and item.height %} width="{{ item.width }}" height="{{ item.height }}"{% endif %} loading="lazy">
+            {%- if gallery.fullscreen %}</a>{% endif %}
+          {% endif %}
+          {% if item.caption %}
+            <figcaption class="bb-gallery-caption">{{ item.caption|raw }}</figcaption>
+          {% endif %}
+        </figure>
+      {% endfor %}
+    </div>
+    {% if gallery.numbers %}
+      <ol class="bb-gallery-numbers">
+        {% for item in gallery.items %}
+          <li><a class="bb-gallery-number" href="#bb-gallery-{{ block.id }}-{{ loop.index }}">{{ loop.index }}</a></li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  </div>
+{% endif %}
+`,
+  'Blocks/Definitions/group/block': `<div class="{{ classes }}">{{ children|raw }}</div>
+`,
+  'Blocks/Definitions/heading/block': `{% set level = attrs.level in [1, 2, 3, 4, 5, 6] ? attrs.level : 2 %}
+<h{{ level }} class="{{ classes }}">{{ attrs.text }}</h{{ level }}>
+`,
+  'Blocks/Definitions/image/block': `{# An image with a link that isn't safe, as in a blocks file changed by hand, links nowhere #}
+{% if image %}
+  <figure class="{{ classes }}">
+    {% if link %}<a class="bb-image-link" href="{{ link }}"{% if (attrs.newWindow ?? '') == 'yes' %} target="_blank" rel="noopener"{% endif %}>{% endif %}
+    <img src="{{ image.src }}" alt="{{ attrs.alt ?? '' }}"{% if image.width and image.height %} width="{{ image.width }}" height="{{ image.height }}"{% endif %} loading="lazy">
+    {% if link %}</a>{% endif %}
+    {% if attrs.caption %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
+`,
+  'Blocks/Definitions/menu/block': `{# The site's published sections; nothing for a site without any, or on a section the navigation settings hide the menu on. blocks.js shows the button when the items don't fit, and the button opens them as a panel. The current section's subsections are a second row under the links, and in the panel they are under their section's link. #}
+{% if site.menu and not site.menuHidden %}
+  <nav class="{{ classes }}" aria-label="Menu">
+    <button class="bb-menu-button" type="button" aria-expanded="false" aria-controls="bb-menu-{{ block.id }}" aria-label="Menu">
+      <span class="bb-menu-icon" aria-hidden="true"></span>
+    </button>
+    <ul class="bb-menu-list" id="bb-menu-{{ block.id }}">
+      {% for item in site.menu %}
+        <li><a href="{{ item.href }}"{% if item.target %} target="{{ item.target }}"{% if item.target == '_blank' %} rel="noopener"{% endif %}{% endif %}{% if item.current %} aria-current="{{ site.currentSubsection ? 'true' : 'page' }}"{% endif %}>{{ item.title }}</a>
+          {%- if item.current and site.submenu %}
+            <ul class="bb-submenu-in-panel">
+              {% for subitem in site.submenu %}
+                <li><a href="{{ subitem.href }}"{% if subitem.current %} aria-current="page"{% endif %}>{{ subitem.title }}</a></li>
+              {% endfor %}
+            </ul>
+          {%- endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if site.submenu %}
+      <ul class="bb-submenu">
+        {% for subitem in site.submenu %}
+          <li><a href="{{ subitem.href }}"{% if subitem.current %} aria-current="page"{% endif %}>{{ subitem.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </nav>
+{% endif %}
+`,
+  'Blocks/Definitions/separator/block': `<hr class="{{ classes }}">
+`,
+  'Blocks/Definitions/site-title/block': `{# The site's heading setting, linked to the site's front; nothing for a site without a heading, or on a section the navigation settings hide it on #}
+{% if site.title and not site.titleHidden %}
+  <p class="{{ classes }}"><a href="{{ site.homeLink }}">{{ site.title }}</a></p>
+{% endif %}
+`,
+  'Blocks/Definitions/spacer/block': `{% set size = attrs.size in ['s', 'm', 'l', 'xl'] ? attrs.size : 'l' %}
+<div class="{{ classes }} bb-size-{{ size }}" aria-hidden="true"></div>
+`,
+  'Blocks/Definitions/text/block': `{# Rich text: paragraphs, headings, lists, bold, italic and links #}
+<div class="{{ classes }}">{{ attrs.text|raw }}</div>
+`,
+  'Blocks/Definitions/video/block': `{#
+  An uploaded video, played by the browser, or a video of YouTube or Vimeo in their own player; an address of any other
+  video shows nothing. A video set to autoplay is muted, as browsers only play those by themselves, and one with a known
+  size keeps its shape while it shows its poster, which fits inside.
+#}
+{% if video %}
+  <figure class="{{ classes }}">
+    {% if video.file %}
+      <video class="bb-video-player" src="{{ video.src }}"{% if video.width and video.height %} width="{{ video.width }}" height="{{ video.height }}"{% endif %}{% if video.poster %} poster="{{ video.poster }}"{% endif %} controls controlslist="nodownload" preload="metadata" playsinline{% if video.autoplay %} muted autoplay{% endif %}{% if video.loop %} loop{% endif %}></video>
+    {% else %}
+      <iframe class="bb-video-player" src="{{ video.src }}" title="{{ (attrs.caption ?? '') ?: 'Video' }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    {% endif %}
+    {% if attrs.caption ?? '' %}
+      <figcaption>{{ attrs.caption }}</figcaption>
+    {% endif %}
+  </figure>
+{% endif %}
+`,
   'Shop/shoppingCart': `{#
   The shop's cart, which shop.js loads from the cart section (?shopping_cart=1) into its dialog. The site has no page
   of its own for the cart section, the editor shows it to edit the cart's texts.
@@ -789,6 +911,36 @@ export const TWIG_TEMPLATES: Record<string, string> = {
     {{ content.html|raw }}
   {% endif %}
 </div>
+`,
+  'Sites/Sections/blocksTemplate': `<!DOCTYPE html>
+<html>
+  {{ sectionHead|raw }}
+  <body class="{{ bodyClasses }}">
+    {{ googleTagManagerNoscript|raw }}
+    <div class="bb-site">
+      {% if blockStyles %}
+        <style>{{ blockStyles|raw }}</style>
+      {% endif %}
+      {% if header %}
+        <header class="bb-header">
+          {{ header|raw }}
+        </header>
+      {% endif %}
+      <main class="bb-section">
+        {{ blocks|raw }}
+      </main>
+      {% if footer or bertaCopyright %}
+        <footer class="bb-footer">
+          {{ footer|raw }}
+          {% if bertaCopyright %}
+            <p class="bb-berta-copyright">{{ bertaCopyright|raw }}</p>
+          {% endif %}
+        </footer>
+      {% endif %}
+    </div>
+    {{ sectionFooter|raw }}
+  </body>
+</html>
 `,
   'Sites/Sections/defaultTemplate': `<!DOCTYPE html>
 <!--[if lt IE 7 ]> <html class="ie ie6 ie-old"> <![endif]-->

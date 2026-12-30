@@ -7,6 +7,8 @@ export interface SiteSectionStateModel {
   target?: string;
   seoTitle?: string;
   seoDescription?: string;
+  /** The subsections of a section of the blocks template, in their order */
+  subsections?: { subsection: SiteSubsectionModel[] };
   backgroundVideoEmbed?: string;
   positionXY?: string;
   mediafolder?: string;
@@ -35,6 +37,17 @@ export interface SiteSectionStateModel {
     published?: '0' | '1';
     has_direct_content?: '0' | '1';
     type?: string;
+  };
+}
+
+/** A subsection of a section of the blocks template, with blocks of its own at `/<section>/<subsection>/` */
+export interface SiteSubsectionModel {
+  name: string;
+  title?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  '@attributes'?: {
+    published?: '0' | '1';
   };
 }
 

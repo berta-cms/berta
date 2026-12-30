@@ -50,7 +50,7 @@ RewriteRule ^ /engine/dist/index.html [L]
 # A site's private shop files: invoices and payment records; and deleted files kept for undo
 RewriteCond %{REQUEST_URI} ^/storage/(-sites/[^/]+/)?_shop_files/ [OR]
 RewriteCond %{REQUEST_URI} ^/storage/_undo_files/ [OR]
-RewriteCond %{REQUEST_URI} ^/storage.*\.(xml|sqlite|db|log|php)$ [OR]
+RewriteCond %{REQUEST_URI} ^/storage.*\.(xml|json|sqlite|db|log|php)$ [OR]
 RewriteCond %{REQUEST_URI} ^/storage/$ [OR]
 RewriteCond %{REQUEST_URI} ^/_templates/$
 RewriteRule ^ - [R=404,L]

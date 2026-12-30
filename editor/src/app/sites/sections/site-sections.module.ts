@@ -11,6 +11,7 @@ import { SitesSharedModule } from '../shared/sites-shared.module';
 import { SectionEntriesModule } from './entries/section-entries.module';
 import { SiteSectionsComponent } from './site-sections.component';
 import { SectionComponent } from './section.component';
+import { SectionSubsectionsComponent } from './section-subsections.component';
 import { BackgroundGalleryEditorComponent } from './background-gallery-editor.component';
 
 @NgModule({
@@ -28,6 +29,7 @@ import { BackgroundGalleryEditorComponent } from './background-gallery-editor.co
   declarations: [
     SiteSectionsComponent,
     SectionComponent,
+    SectionSubsectionsComponent,
     BackgroundGalleryEditorComponent,
   ],
 })

@@ -149,3 +149,58 @@ export class InitSiteSectionsAction {
   static readonly type = 'SITE_SECTIONS:INIT';
   constructor(public payload: SiteSectionStateModel[]) {}
 }
+
+/** The field of a subsection a change sets: a text field, or whether it is published */
+export type SubsectionField =
+  'title' | 'seoTitle' | 'seoDescription' | 'published';
+
+/**
+ * Adds a published subsection after the section's others, with the title or untitled. The server names it after its
+ * title, or "untitled".
+ */
+export class CreateSubsectionAction {
+  static readonly type = 'SITE_SECTIONS:CREATE_SUBSECTION';
+  constructor(
+    public site: string,
+    public section: string,
+    public title: string | null = null,
+  ) {}
+}
+
+/**
+ * Changes a field of a subsection. A new title renames the subsection, and its blocks go with it.
+ */
+export class UpdateSubsectionAction {
+  static readonly type = 'SITE_SECTIONS:UPDATE_SUBSECTION';
+  constructor(
+    public site: string,
+    public section: string,
+    public subsection: string,
+    public field: SubsectionField,
+    public value: string | boolean,
+  ) {}
+}
+
+/**
+ * Puts the section's subsections in the order of the given names, which are all of theirs
+ */
+export class OrderSubsectionsAction {
+  static readonly type = 'SITE_SECTIONS:ORDER_SUBSECTIONS';
+  constructor(
+    public site: string,
+    public section: string,
+    public subsections: string[],
+  ) {}
+}
+
+/**
+ * Deletes a subsection with its blocks
+ */
+export class DeleteSubsectionAction {
+  static readonly type = 'SITE_SECTIONS:DELETE_SUBSECTION';
+  constructor(
+    public site: string,
+    public section: string,
+    public subsection: string,
+  ) {}
+}

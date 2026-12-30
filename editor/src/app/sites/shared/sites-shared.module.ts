@@ -18,6 +18,7 @@ import { SelectInputComponent } from '../../inputs/select-input.component';
 import { FileInputComponent } from '../../inputs/file-input.component';
 import { IconCloneComponent } from './icon-clone.component';
 import { IconDeleteComponent } from './icon-delete.component';
+import { IconSettingsComponent } from './icon-settings.component';
 import { IconPublishComponent } from './icon-publish.component';
 import { IconReadonlyComponent } from '../../inputs/icon-readonly.component';
 import { RouteButton } from '../../../app/inputs/route-button.component';
@@ -61,6 +62,7 @@ import { IconEditComponent } from './icon-edit.component';
     ActionButton,
     IconCloneComponent,
     IconDeleteComponent,
+    IconSettingsComponent,
     IconCropComponent,
     IconPublishComponent,
     IconMoveComponent,
@@ -90,6 +92,7 @@ import { IconEditComponent } from './icon-edit.component';
     ActionButton,
     IconCloneComponent,
     IconDeleteComponent,
+    IconSettingsComponent,
     IconCropComponent,
     IconPublishComponent,
     IconMoveComponent,

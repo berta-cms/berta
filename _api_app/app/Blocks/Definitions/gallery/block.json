@@ -1,0 +1,182 @@
+{
+  "name": "core/gallery",
+  "title": "Gallery",
+  "attributes": {
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["src"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string", "enum": ["video"] },
+          "src": { "type": "string", "maxLength": 255 },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "poster": { "type": "string", "maxLength": 255 },
+          "autoplay": { "type": "boolean" },
+          "caption": { "type": "string", "format": "richtext", "maxLength": 10000 }
+        }
+      }
+    },
+    "layout": {
+      "type": "string",
+      "enum": ["grid", "masonry", "rows", "strip", "stack"],
+      "setting": {
+        "title": "Layout",
+        "format": "select",
+        "values": [
+          { "title": "Slideshow", "value": "" },
+          { "title": "Grid", "value": "grid" },
+          { "title": "Masonry", "value": "masonry" },
+          { "title": "Rows", "value": "rows" },
+          { "title": "Strip", "value": "strip" },
+          { "title": "Stack", "value": "stack" }
+        ]
+      }
+    },
+    "rowHeight": {
+      "type": "string",
+      "enum": ["s", "l"],
+      "setting": {
+        "title": "Row height",
+        "format": "select",
+        "values": [
+          { "title": "Small", "value": "s" },
+          { "title": "Medium", "value": "" },
+          { "title": "Large", "value": "l" }
+        ],
+        "description": "Rows start at this height and grow a little to fill the width, except the last row. A strip keeps it.",
+        "when": { "layout": ["rows", "strip"] }
+      }
+    },
+    "autoplay": {
+      "type": "integer",
+      "minimum": 0,
+      "setting": {
+        "title": "Autoplay",
+        "format": "text",
+        "allow_blank": true,
+        "validation": "zero_or_positive_integer",
+        "placeholder": "0",
+        "description": "Seconds before the next slide shows by itself. Empty or 0 is off.",
+        "when": { "layout": "" }
+      }
+    },
+    "numbers": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Show image numbers",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ],
+        "description": "Numbers under the slideshow that show their slide.",
+        "when": { "layout": "" }
+      }
+    },
+    "columns": {
+      "type": "integer",
+      "enum": [2, 3, 4, 5, 6],
+      "default": 3,
+      "setting": {
+        "title": "Columns",
+        "format": "select",
+        "values": [
+          { "title": "2", "value": 2 },
+          { "title": "3", "value": 3 },
+          { "title": "4", "value": 4 },
+          { "title": "5", "value": 5 },
+          { "title": "6", "value": 6 }
+        ],
+        "when": { "layout": ["grid", "masonry"] }
+      }
+    },
+    "columnsMobile": {
+      "type": "integer",
+      "enum": [1, 2, 3],
+      "default": 1,
+      "setting": {
+        "title": "Columns on small screens",
+        "format": "select",
+        "values": [
+          { "title": "1", "value": 1 },
+          { "title": "2", "value": 2 },
+          { "title": "3", "value": 3 }
+        ],
+        "when": { "layout": ["grid", "masonry"] }
+      }
+    },
+    "ratio": {
+      "type": "string",
+      "enum": ["1-1", "4-3", "3-2", "16-9", "3-4"],
+      "setting": {
+        "title": "Aspect ratio",
+        "format": "select",
+        "values": [
+          { "title": "Original", "value": "" },
+          { "title": "1:1", "value": "1-1" },
+          { "title": "4:3", "value": "4-3" },
+          { "title": "3:2", "value": "3-2" },
+          { "title": "16:9", "value": "16-9" },
+          { "title": "3:4", "value": "3-4" }
+        ],
+        "description": "Files are cropped to this aspect ratio. Full screen shows the whole image.",
+        "when": { "layout": "grid" }
+      }
+    },
+    "captions": {
+      "type": "string",
+      "enum": ["hidden"],
+      "setting": {
+        "title": "Show captions",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "" },
+          { "title": "No", "value": "hidden" }
+        ],
+        "description": "Hidden captions still show in full screen."
+      }
+    },
+    "fullscreen": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Open images in full screen",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ]
+      }
+    },
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "supports": {
+    "spacing": { "blockGap": true },
+    "typography": { "textAlign": true },
+    "border": { "radius": true }
+  },
+  "selectors": { "blockGap": ".bb-gallery-items", "border": ".bb-gallery-media" },
+  "gapProperty": "--bb-gallery-gap",
+  "gapScale": "--bb-gallery-space",
+  "design": {
+    "blockGap": { "title": "Space between images", "when": { "layout": ["grid", "masonry", "rows", "strip", "stack"] } }
+  }
+}

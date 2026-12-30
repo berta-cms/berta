@@ -1,0 +1,386 @@
+@use '../breakpoints';
+
+// A gallery's images and videos, as a grid of its columns or as a slideshow. Each one keeps its own aspect ratio.
+.bb-gallery {
+  // The space between files has its own scale, with smaller large steps than the site's spacing scale: Large is
+  // halfway between the site's Medium and Large, Extra large is the site's Large
+  --bb-gallery-space-s: var(--bb-space-s);
+  --bb-gallery-space-m: var(--bb-space-m);
+  --bb-gallery-space-l: calc((var(--bb-space-m) + var(--bb-space-l)) / 2);
+  --bb-gallery-space-xl: var(--bb-space-l);
+
+  .bb-gallery-item {
+    margin: 0;
+    // Lets a wide image shrink with its grid cell or slide instead of widening it
+    min-width: 0;
+  }
+
+  .bb-gallery-media {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  // A video keeps the shape of its file, from its figure, while it shows a poster of another shape, which fits inside
+  video.bb-gallery-media {
+    aspect-ratio: var(--bb-gallery-ratio, auto);
+  }
+
+  // An image that opens in full screen; without JavaScript its link opens the image itself
+  .bb-gallery-link {
+    display: block;
+    cursor: zoom-in;
+  }
+
+  // Hidden captions still show in full screen, which reads them from the gallery
+  &.bb-gallery-captions-hidden .bb-gallery-caption {
+    display: none;
+  }
+
+  .bb-gallery-caption {
+    margin-block-start: var(--bb-space-s);
+    color: var(--bb-color-muted);
+    font-size: var(--bb-text-s);
+
+    > * {
+      margin: 0;
+    }
+
+    > * + * {
+      margin-block-start: var(--bb-space-s);
+    }
+  }
+}
+
+// The columns of a grid or masonry, fewer on small screens
+.bb-gallery-grid,
+.bb-gallery-masonry {
+  @for $columns from 2 through 6 {
+    &.bb-gallery-columns-#{$columns} {
+      --bb-gallery-columns: #{$columns};
+    }
+  }
+
+  @include breakpoints.mobile {
+    @for $columns from 1 through 3 {
+      &.bb-gallery-columns-mobile-#{$columns} {
+        --bb-gallery-columns: #{$columns};
+      }
+    }
+  }
+}
+
+// A grid of the gallery's columns
+.bb-gallery-grid {
+  .bb-gallery-items {
+    display: grid;
+    grid-template-columns: repeat(var(--bb-gallery-columns, 3), minmax(0, 1fr));
+    align-items: start;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+  }
+
+  // Files cropped to the aspect ratio the grid sets, from their middle; full screen shows the whole image
+  @each $name, $ratio in ('1-1': '1', '4-3': '4 / 3', '3-2': '3 / 2', '16-9': '16 / 9', '3-4': '3 / 4') {
+    &.bb-gallery-ratio-#{$name} .bb-gallery-media {
+      aspect-ratio: #{$ratio};
+      object-fit: cover;
+    }
+  }
+}
+
+// Masonry fits files of different heights together in the gallery's columns. blocks.js places each file, in the
+// gallery's order, at the top of the column that is shortest so far, so the files read across the columns as the
+// gallery orders them; it sets each file's column and top, and the height of all the files. Without JavaScript the
+// files read down each column: a space above each file but the first keeps them apart, and at the top of a column it
+// falls away.
+.bb-gallery-masonry {
+  // The space is set where the block's space option sets it, on the files
+  .bb-gallery-items {
+    --bb-gallery-masonry-gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+
+    columns: var(--bb-gallery-columns, 3);
+    gap: var(--bb-gallery-masonry-gap);
+  }
+
+  .bb-gallery-item {
+    break-inside: avoid;
+  }
+
+  .bb-gallery-item + .bb-gallery-item {
+    margin-block-start: var(--bb-gallery-masonry-gap);
+  }
+
+  .bb-gallery-items.bb-gallery-placed {
+    position: relative;
+    columns: auto;
+    height: var(--bb-gallery-masonry-height);
+
+    > .bb-gallery-item {
+      position: absolute;
+      top: var(--bb-gallery-masonry-top, 0);
+      inset-inline-start: calc(
+        var(--bb-gallery-masonry-column, 0) * (100% + var(--bb-gallery-masonry-gap)) / var(--bb-gallery-columns, 3)
+      );
+      width: calc(
+        (100% - (var(--bb-gallery-columns, 3) - 1) * var(--bb-gallery-masonry-gap)) / var(--bb-gallery-columns, 3)
+      );
+      margin: 0;
+    }
+  }
+}
+
+// Rows of files at the same height that fill the width: each file is as wide as its aspect ratio makes it at the
+// rows' height, and grows by its ratio, so a row grows as one to fill the width. The ratio is grown a hundred times,
+// as a row whose files grow by less than 1 in all, a lone portrait file, would only take that share of its free space.
+// The last row keeps the height rows start from. A file without a known size, as a video uploaded before sizes were
+// kept, takes 16:9.
+// The heights rows and a strip of files start from
+.bb-gallery-rows,
+.bb-gallery-strip {
+  --bb-gallery-row-height: 15rem;
+
+  &.bb-gallery-row-height-s {
+    --bb-gallery-row-height: 10rem;
+  }
+
+  &.bb-gallery-row-height-l {
+    --bb-gallery-row-height: 22.5rem;
+  }
+}
+
+.bb-gallery-rows {
+  .bb-gallery-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+
+    // Takes the free space of the last row, which it ends, so its files aren't stretched; its margin takes back the
+    // space before it, so it fits on a full row too
+    &::after {
+      content: '';
+      flex-grow: 100000000;
+      margin-inline-start: calc(-1 * var(--bb-gallery-gap, var(--bb-gallery-space-m)));
+    }
+  }
+
+  .bb-gallery-item {
+    flex-grow: calc(var(--bb-gallery-ratio, 16 / 9) * 100);
+    flex-basis: calc(var(--bb-gallery-row-height) * var(--bb-gallery-ratio, 16 / 9));
+  }
+
+  // Through its figure, so it comes before the shape every gallery video keeps, also for one without a known size
+  .bb-gallery-item .bb-gallery-media {
+    aspect-ratio: var(--bb-gallery-ratio, 16 / 9);
+    object-fit: cover;
+  }
+}
+
+// A strip shows its files side by side at its height, each as wide as its aspect ratio makes it, at most as wide as
+// the block, which crops it to the height. It scrolls sideways inside the block, each file stopping at its start;
+// blocks.js adds buttons that scroll by most of its width. Its stacking context keeps its buttons under what opens
+// over the page, as the menu's panel.
+.bb-gallery-strip {
+  position: relative;
+  z-index: 0;
+
+  .bb-gallery-items {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-m));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+
+  .bb-gallery-item {
+    flex: 0 0 auto;
+    width: min(100%, calc(var(--bb-gallery-row-height) * var(--bb-gallery-ratio, 16 / 9)));
+    scroll-snap-align: start;
+  }
+
+  .bb-gallery-media {
+    height: var(--bb-gallery-row-height);
+    object-fit: cover;
+  }
+
+  // The buttons sit at the middle of the files, not of the files with their captions
+  .bb-gallery-button {
+    top: calc(var(--bb-gallery-row-height) / 2);
+  }
+}
+
+// A stack shows its files one under the other, each at most its own width, from the start of the content
+.bb-gallery-stack {
+  .bb-gallery-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bb-gallery-gap, var(--bb-gallery-space-l));
+  }
+
+}
+
+// In a stack or a slideshow a file narrower than its place keeps its own width and lines up as the gallery's
+// alignment says, the same as its caption: left in a stack, in the middle of a slideshow, unless the block sets it.
+// The link around an image is as wide as the image, so only the image opens full screen.
+.bb-gallery-stack,
+.bb-gallery-slideshow {
+  .bb-gallery-item > .bb-gallery-link,
+  .bb-gallery-item > .bb-gallery-media {
+    display: inline-block;
+    vertical-align: top;
+    width: min(100%, var(--bb-gallery-image-width, 100%));
+  }
+}
+
+@mixin captioned-space($gap, $rows-apart: true) {
+  @if $rows-apart {
+    .bb-gallery-items {
+      row-gap: min(calc(#{$gap} * 1000), calc(#{$gap} + var(--bb-space-s)));
+    }
+  }
+
+  .bb-gallery-caption {
+    margin-block-end: max(0px, calc(var(--bb-space-m) - #{$gap} * 1000));
+  }
+}
+
+// A caption stays closer to its own file than to the next one. While a stack shows captions, the space above a
+// caption is added to the space between its files, so each choice of space still looks different and every file has
+// the same space after it, with a caption or without. A grid, masonry and rows keep the same space down as across,
+// which shows next to it. With no space, files touch and only a caption keeps space under it, twice the space above
+// it. A space multiplied by a large number tells the two apart in CSS: it is 0 only when there's no space.
+.bb-gallery-rows.bb-gallery-captioned,
+.bb-gallery-grid.bb-gallery-captioned,
+.bb-gallery-masonry.bb-gallery-captioned {
+  @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-m)), $rows-apart: false);
+}
+
+.bb-gallery-stack.bb-gallery-captioned {
+  @include captioned-space(var(--bb-gallery-gap, var(--bb-gallery-space-l)));
+}
+
+// A slideshow shows one slide at a time, each image in its own aspect ratio, so the slideshow takes the height of the
+// slide it shows. Without JavaScript its slides are a row to scroll through, each stopping in place; blocks.js adds
+// the buttons and the slide changes.
+.bb-gallery-slideshow {
+  text-align: center;
+
+  .bb-gallery-items {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--bb-space-m);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  .bb-gallery-item {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+}
+
+// A slideshow's image numbers, under its slides: each one shows its slide, the current one in the text colour, and
+// it isn't clickable. They are links, so their colours are set over the site's link colours.
+.bb-gallery-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--bb-space-s);
+  margin: var(--bb-space-s) 0 0;
+  padding: 0;
+  font-size: var(--bb-text-s);
+  list-style: none;
+
+  .bb-gallery-number {
+    color: var(--bb-color-muted);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+
+    &:hover,
+    &[aria-current] {
+      color: var(--bb-color-text);
+    }
+
+    &[aria-current] {
+      cursor: default;
+      pointer-events: none;
+    }
+  }
+}
+
+// The slideshow blocks.js makes with Swiper: one slide over the other, as tall as the slide it shows, with its
+// buttons at its sides. Its stacking context keeps the slides under what opens over the page, as the menu's panel.
+.bb-gallery-slideshow.swiper {
+  position: relative;
+  z-index: 0;
+
+  .bb-gallery-items {
+    gap: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+}
+
+// The buttons of a slideshow or a strip, at its sides, in the middle of the image or video a slideshow shows (the
+// script measures it) or of a strip's files, shown while the gallery is pointed at or one of them has the focus, and
+// always on touch screens
+.bb-gallery-button {
+  position: absolute;
+  top: var(--bb-gallery-media-middle, 50%);
+  z-index: 1;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-top: -1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bb-color-background) 80%, transparent);
+  color: var(--bb-color-text);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    top 0.3s;
+
+  // A chevron of two sides of a square, turned to point at the slide it shows
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+  }
+
+  .swiper:hover > &,
+  .bb-gallery-strip:hover > &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+.bb-gallery-previous {
+  left: var(--bb-space-s);
+
+  &::before {
+    transform: translate(-30%, -50%) rotate(-45deg);
+  }
+}
+
+.bb-gallery-next {
+  right: var(--bb-space-s);
+
+  &::before {
+    transform: translate(-70%, -50%) rotate(135deg);
+  }
+}
+

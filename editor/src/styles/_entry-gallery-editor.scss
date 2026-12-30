@@ -1,6 +1,7 @@
 @use "variables";
 
-berta-entry-gallery-editor {
+berta-entry-gallery-editor,
+berta-block-gallery-editor {
   display: flex;
   min-height: 100%;
 
@@ -69,4 +70,18 @@ berta-entry-gallery-editor {
   .entry-gallery {
     margin-bottom: 1em;
   }
+}
+
+// A gallery block's files are a drop list to drag them into order, without the background of drop lists
+berta-block-gallery-editor .entry-gallery-items {
+  background-color: transparent;
+}
+
+// A gallery block's files cover the canvas, beside the block inspector, and scroll on their own
+berta-block-gallery-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+  background-color: variables.$white;
 }

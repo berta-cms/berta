@@ -1,0 +1,91 @@
+{
+  "name": "core/video",
+  "title": "Video",
+  "attributes": {
+    "src": { "type": "string", "maxLength": 255 },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "poster": { "type": "string", "maxLength": 255 },
+    "url": {
+      "type": "string",
+      "maxLength": 2000,
+      "default": "",
+      "setting": {
+        "title": "Video address",
+        "format": "text",
+        "allow_blank": true,
+        "placeholder": "https://youtu.be/…",
+        "description": "The address of a video on YouTube or Vimeo.",
+        "when": { "src": "" }
+      }
+    },
+    "ratio": {
+      "type": "string",
+      "enum": ["4-3", "1-1", "9-16", "21-9"],
+      "setting": {
+        "title": "Aspect ratio",
+        "format": "select",
+        "values": [
+          { "title": "16:9", "value": "" },
+          { "title": "4:3", "value": "4-3" },
+          { "title": "1:1", "value": "1-1" },
+          { "title": "9:16", "value": "9-16" },
+          { "title": "21:9", "value": "21-9" }
+        ],
+        "description": "The aspect ratio of the video, so it fills its player without bars at its sides or top and bottom.",
+        "when": { "src": "" }
+      }
+    },
+    "autoplay": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Autoplay",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ],
+        "description": "Starts the video by itself, without sound, as browsers play only muted videos by themselves.",
+        "when": { "src": { "not": "" } }
+      }
+    },
+    "loop": {
+      "type": "string",
+      "enum": ["yes"],
+      "setting": {
+        "title": "Loop",
+        "format": "toggle",
+        "values": [
+          { "title": "Yes", "value": "yes" },
+          { "title": "No", "value": "" }
+        ],
+        "description": "Plays the video again from the start when it ends.",
+        "when": { "src": { "not": "" } }
+      }
+    },
+    "caption": {
+      "type": "string",
+      "maxLength": 1000,
+      "default": "",
+      "setting": { "title": "Caption", "format": "text", "allow_blank": true }
+    },
+    "align": {
+      "type": "string",
+      "enum": ["wide", "full"],
+      "setting": {
+        "title": "Width",
+        "format": "select",
+        "values": [
+          { "title": "Content width", "value": "" },
+          { "title": "Wide", "value": "wide" },
+          { "title": "Full width", "value": "full" }
+        ]
+      }
+    }
+  },
+  "supports": {
+    "border": { "width": true, "color": true, "radius": true }
+  },
+  "selectors": { "border": ".bb-video-player" }
+}

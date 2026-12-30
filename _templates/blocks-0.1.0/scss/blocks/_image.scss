@@ -1,0 +1,13 @@
+.bb-image {
+  img,
+  .bb-image-link {
+    display: block;
+    width: 100%;
+  }
+
+  figcaption {
+    margin-block-start: var(--bb-space-s);
+    color: var(--bb-color-muted);
+    font-size: 0.875em;
+  }
+}

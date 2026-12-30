@@ -34,6 +34,7 @@ const defaultState: AppStateModel = {
   site: null,
   section: null,
   tag: null,
+  subsection: null,
   urls: {},
   forgotPasswordUrl: '',
   googleLoginUrl: '',
@@ -92,6 +93,11 @@ export class AppState implements NgxsOnInit {
   }
 
   @Selector()
+  static getSubsection(state: AppStateModel) {
+    return state.subsection;
+  }
+
+  @Selector()
   static getActiveNav(state: AppStateModel) {
     return {
       site: state.site,
@@ -128,18 +134,22 @@ export class AppState implements NgxsOnInit {
         const newTagName = !event.snapshot.queryParams['tag']
           ? null
           : event.snapshot.queryParams['tag'];
+        const newSubsectionName =
+          event.snapshot.queryParams['subsection'] || null;
 
         // Set current site and section
         if (
           state.site !== newSiteName ||
           state.section !== newSectionName ||
-          state.tag !== newTagName
+          state.tag !== newTagName ||
+          state.subsection !== newSubsectionName
         ) {
           dispatch(
             new UpdateAppStateAction({
               site: newSiteName,
               section: newSectionName,
               tag: newTagName,
+              subsection: newSubsectionName,
             }),
           );
         }

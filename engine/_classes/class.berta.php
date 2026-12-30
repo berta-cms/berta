@@ -1,5 +1,7 @@
 <?php
 
+use App\Sites\Sections\SiteSectionsDataService;
+
 include_once 'class.bertabase.php';
 include_once 'class.bertasecurity.php';
 include_once 'class.bertautils.php';
@@ -29,6 +31,9 @@ class Berta extends BertaBase
     public $tagName;
 
     public $content;
+
+    /** Whether the address names a subsection of a blocks template's section that is not there to show */
+    private $isSubsectionMissing = false;
 
     public function __construct()
     {
@@ -78,6 +83,19 @@ class Berta extends BertaBase
         // subsections ...
         $this->tags = BertaContent::getTags();
         $this->tagName = $tagName;
+
+        // A section of the blocks template has subsections of its own in place of tags, and is shown itself too
+        if ($this->template->templateName == 'blocks') {
+            $this->isSubsectionMissing = $tagName && ! $this->isSubsectionShown($tagName);
+
+            // The site answers an address of a subsection that is not there with Not Found (404)
+            if (! $this->isSubsectionMissing) {
+                $this->template->addContent($this->sectionName, $tagName);
+            }
+
+            return;
+        }
+
         if (! isset($this->tags[$this->sectionName][$this->tagName])) {
             $this->tagName = false;
         }
@@ -106,11 +124,32 @@ class Berta extends BertaBase
     }
 
     /**
+     * Whether the current section has the subsection to show: a published one, or any in the editor
+     */
+    private function isSubsectionShown($name)
+    {
+        $sections = new SiteSectionsDataService((string) self::$options['MULTISITE'], self::$options['XML_ROOT']);
+        $section = $sections->get($this->sectionName);
+
+        foreach ($section ? SiteSectionsDataService::subsectionsOf($section) : [] as $subsection) {
+            if ($subsection['name'] === $name) {
+                return $this->environment == 'engine' || ($subsection['@attributes']['published'] ?? '1') == '1';
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The site shows the current section's page. The shop's cart section is shown only in the
      * editor, and in the cart dialog, which the shop script loads with ?shopping_cart=1.
      */
     public function isSectionPageShown()
     {
+        if ($this->isSubsectionMissing) {
+            return false;
+        }
+
         return $this->environment == 'engine'
             || ! self::isCartSection($this->sections[$this->sectionName] ?? [])
             || ! empty($_GET['shopping_cart']);

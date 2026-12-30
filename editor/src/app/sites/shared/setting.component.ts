@@ -1,6 +1,13 @@
 import { Subject } from 'rxjs';
 import { bufferTime } from 'rxjs/operators';
-import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  Input,
+  Output,
+  EventEmitter,
+} from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Store } from '@ngxs/store';
 import { SettingModel, SettingConfigModel } from '../../shared/interfaces';
@@ -172,7 +179,7 @@ export interface SettingUpdate {
   ],
   standalone: false,
 })
-export class SettingComponent implements OnInit {
+export class SettingComponent implements OnInit, OnDestroy {
   @Input('setting') setting!: SettingModel;
   @Input('config') config!: SettingConfigModel;
   @Input() disabled?: boolean;
@@ -227,6 +234,14 @@ export class SettingComponent implements OnInit {
         }
       }
     });
+  }
+
+  /**
+   * Sends the events still held back, as a value typed into a field that goes away on blur, before the listeners of
+   * this setting's outputs are removed
+   */
+  ngOnDestroy() {
+    this.syncEvents$.complete();
   }
 
   updateComponentFocus(isFocused: boolean) {

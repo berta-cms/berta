@@ -15,6 +15,7 @@ import { SiteSectionStateModel } from './sections-state/site-sections-state.mode
 import { AppState } from '../../app-state/app.state';
 import { SiteTemplatesState } from '../template-settings/site-templates.state';
 import { SiteSectionsState } from './sections-state/site-sections.state';
+import { SiteSettingsState } from '../settings/site-settings.state';
 import { camel2Words } from '../../shared/helpers';
 import { SiteTemplateSettingsState } from '../template-settings/site-template-settings.state';
 import { UpdateInputFocus } from '../../app-state/app.actions';
@@ -28,6 +29,7 @@ import {
 import { SettingConfigModel, SettingModel } from '../../shared/interfaces';
 import { TemplateTranslationsModel } from '../template-settings/site-templates.interface';
 import { SectionComponent } from './section.component';
+import { SubsectionsSidebarService } from './subsections-sidebar.service';
 
 interface SectionData {
   section: SiteSectionStateModel;
@@ -51,6 +53,7 @@ interface SectionData {
           [section]="sd.section"
           [isExpanded]="sd.section.name === currentSection"
           [params]="sd.params"
+          [isBlocksTemplate]="(isBlocksTemplate$ | async) ?? false"
           [templateSectionTypes]="(sectionTypes$ | async)!"
           [translations]="(translations$ | async)!"
           (inputFocus)="updateComponentFocus($event)"
@@ -77,6 +80,7 @@ export class SiteSectionsComponent implements OnInit {
   sectionsList!: SectionData[];
   sectionTypes$!: Observable<{ value: string; title: string }[]>;
   translations$!: Observable<TemplateTranslationsModel | undefined>;
+  isBlocksTemplate$!: Observable<boolean>;
   currentSection!: string | null;
 
   constructor(
@@ -84,6 +88,7 @@ export class SiteSectionsComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     private injector: Injector,
+    private subsectionsSidebar: SubsectionsSidebarService,
   ) {}
 
   ngOnInit() {
@@ -99,6 +104,13 @@ export class SiteSectionsComponent implements OnInit {
           });
         }),
         shareReplay(1), // Reuse the same observable for all sections
+      );
+
+    this.isBlocksTemplate$ = this.store
+      .select(SiteSettingsState.getCurrentSiteTemplate)
+      .pipe(
+        map((template) => !!template?.startsWith('blocks-')),
+        shareReplay(1),
       );
 
     this.translations$ = this.store
@@ -208,6 +220,11 @@ export class SiteSectionsComponent implements OnInit {
 
     this.route.paramMap.subscribe((params) => {
       this.currentSection = params.get('section');
+
+      // One settings panel is open at a time: a section's closes a subsection's
+      if (this.currentSection) {
+        this.subsectionsSidebar.expanded.set(null);
+      }
 
       if (
         this.currentSection &&

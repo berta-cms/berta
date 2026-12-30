@@ -1,0 +1,8 @@
+// Empty space, of one of the sizes of the Spacing design settings
+.bb-spacer {
+  @each $size in s, m, l, xl {
+    &.bb-size-#{$size} {
+      height: var(--bb-space-#{$size});
+    }
+  }
+}

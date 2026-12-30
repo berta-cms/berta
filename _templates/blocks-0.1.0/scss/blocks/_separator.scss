@@ -1,0 +1,7 @@
+// A thin line in the muted color, unless the block has a color of its own
+.bb-separator {
+  height: 0;
+  border: 0;
+  border-block-start: 1px solid currentColor;
+  color: var(--bb-color-muted);
+}
