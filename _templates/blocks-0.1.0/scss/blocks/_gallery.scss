@@ -169,7 +169,8 @@
     flex-basis: calc(var(--bb-gallery-row-height) * var(--bb-gallery-ratio, 16 / 9));
   }
 
-  .bb-gallery-media {
+  // Through its figure, so it comes before the shape every gallery video keeps, also for one without a known size
+  .bb-gallery-item .bb-gallery-media {
     aspect-ratio: var(--bb-gallery-ratio, 16 / 9);
     object-fit: cover;
   }
