@@ -54,6 +54,8 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::post('sites/settings/upload', [SiteSettingsController::class, 'upload'])->name('site_settings_upload');
     Route::get('sites/blocks/media', [BlockMediaController::class, 'index'])->name('block_media');
     Route::post('sites/blocks/media', [BlockMediaController::class, 'upload'])->name('block_media_upload');
+    Route::delete('sites/blocks/media', [BlockMediaController::class, 'delete']);
+    Route::post('sites/blocks/media/copy', [BlockMediaController::class, 'copy'])->name('block_media_copy');
     Route::get('sites/blocks/areas', [BlockAreasController::class, 'show'])->name('block_areas');
     Route::put('sites/blocks/areas', [BlockAreasController::class, 'update']);
     Route::post('sites/settings', [SiteSettingsController::class, 'createChildren']);

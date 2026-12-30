@@ -4,6 +4,7 @@ namespace App\Blocks;
 
 use App\Shared\ImageHelpers;
 use App\Shared\Storage;
+use Symfony\Component\HttpFoundation\File\File;
 
 /**
  * A file in the site's block media folder (BlockRenderService::MEDIA_FOLDER), as blocks name it: by its file name
@@ -43,8 +44,27 @@ class BlockMediaFile
 
         return array_values(array_filter(
             is_dir($folder) ? scandir($folder) : [],
-            fn (string $name): bool => self::isName($name) && self::type($name) !== null && ! self::isCopy($name) && is_file($folder . '/' . $name),
+            fn (string $name): bool => self::isMedia($name) && is_file($folder . '/' . $name),
         ));
+    }
+
+    /**
+     * Whether a value names an image or video of the block media folder that isn't a smaller copy of another
+     */
+    public static function isMedia(mixed $fileName): bool
+    {
+        return self::isName($fileName) && self::type($fileName) !== null && ! self::isCopy($fileName);
+    }
+
+    /**
+     * The extension of an image or video that blocks can show, by the file's content; null for any other file
+     */
+    public static function extension(string $path): ?string
+    {
+        $extension = (new File($path))->guessExtension();
+        $isImage = in_array($extension, config('app.image_mimes'), true) && @getimagesize($path) !== false;
+
+        return $isImage || in_array($extension, config('app.video_mimes'), true) ? $extension : null;
     }
 
     /**

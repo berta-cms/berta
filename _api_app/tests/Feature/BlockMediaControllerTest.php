@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
@@ -518,4 +519,219 @@ it('returns 422 for a filter it does not know', function (array $filters, string
     'a subsection without its section' => [['subsection' => 'paintings'], 'section'],
     'an offset before the first file' => [['offset' => -1], 'offset'],
     'more files than a batch can have' => [['limit' => 201], 'limit'],
+]);
+
+/**
+ * Gives a site's section "works" an entry "7" with a gallery of the given files, in the media folder "works7"
+ *
+ * @param  array<string, string>  $files  The files' contents by name
+ * @param  string  $records  The gallery's file records, one image record for each file by default
+ */
+function putClassicEntry(string $siteStorage, array $files, ?string $records = null, string $mediaFolder = 'works7'): void
+{
+    putSections($siteStorage);
+    File::ensureDirectoryExists($siteStorage . '/media/works7');
+
+    foreach ($files as $fileName => $content) {
+        File::put($siteStorage . '/media/works7/' . $fileName, $content);
+    }
+
+    $records ??= implode('', array_map(fn (string $fileName): string => "<file type=\"image\" src=\"{$fileName}\"/>", array_keys($files)));
+    File::put($siteStorage . '/blog.works.xml', <<<XML
+        <?xml version="1.0" encoding="utf-8"?>
+        <blog section="works">
+          <entry><id><![CDATA[3]]></id></entry>
+          <entry><id><![CDATA[7]]></id><mediafolder><![CDATA[{$mediaFolder}]]></mediafolder><mediaCacheData type="slideshow">{$records}</mediaCacheData></entry>
+        </blog>
+        XML);
+}
+
+function jpeg(int $width, int $height): string
+{
+    return UploadedFile::fake()->image('photo.jpg', $width, $height)->getContent();
+}
+
+/**
+ * The start of an MP4 video, as much as tells its type by its content
+ */
+function mp4(): string
+{
+    return "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free";
+}
+
+/**
+ * @return array{section: string, entry: string, src: string}
+ */
+function entryFile(string $src, string $section = 'works', string $entry = '7'): array
+{
+    return ['section' => $section, 'entry' => $entry, 'src' => $src];
+}
+
+it('requires authentication to copy and to delete files', function () {
+    $copy = Route::getRoutes()->getByName('block_media_copy')->gatherMiddleware();
+    $delete = Route::getRoutes()->match(request()->create(route('block_media'), 'DELETE'))->gatherMiddleware();
+
+    expect($copy)->toContain(Authenticate::class)
+        ->and($delete)->toContain(Authenticate::class);
+});
+
+it('copies files of an entry for the blocks of the main site and of a subsite, in the order asked', function (string $site, string $folder) {
+    $storage = $this->storage . $folder;
+    putClassicEntry($storage, ['one.jpg' => jpeg(40, 30), 'two.jpg' => jpeg(20, 50)]);
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['site' => $site, 'files' => [entryFile('two.jpg'), entryFile('one.jpg')]])
+        ->assertOk()
+        ->assertExactJson(['files' => [
+            ['src' => 'two.jpg', 'width' => 20, 'height' => 50],
+            ['src' => 'one.jpg', 'width' => 40, 'height' => 30],
+        ]]);
+
+    expect(File::get($storage . '/media/~blocks/one.jpg'))->toBe(jpeg(40, 30))
+        ->and($storage . '/media/works7/one.jpg')->toBeFile();
+})->with([
+    'the main site' => ['', ''],
+    'a subsite' => ['other', '/-sites/other'],
+]);
+
+it("copies a video with its poster, without the size of its record, which is the poster's", function () {
+    putClassicEntry($this->storage, ['film.mp4' => mp4(), 'frame.jpg' => jpeg(40, 30)], '<file type="video" src="film.mp4" poster_frame="frame.jpg" width="40" height="30"/>');
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['files' => [entryFile('film.mp4')]])
+        ->assertOk()
+        ->assertExactJson(['files' => [['src' => 'film.mp4', 'type' => 'video', 'poster' => 'frame.jpg']]]);
+
+    expect($this->storage . '/media/~blocks/frame.jpg')->toBeFile();
+});
+
+it('copies a video whose poster is gone without one', function () {
+    putClassicEntry($this->storage, ['film.mp4' => mp4()], '<file type="video" src="film.mp4" poster_frame="frame.jpg"/>');
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['files' => [entryFile('film.mp4')]])
+        ->assertOk()
+        ->assertExactJson(['files' => [['src' => 'film.mp4', 'type' => 'video']]]);
+});
+
+it('uses the copy it has of a file, also after its section is renamed, and makes a new one once that is deleted', function () {
+    putClassicEntry($this->storage, ['one.jpg' => jpeg(40, 30)]);
+    linkBertaEngine($this->bertaRoot);
+    writeTemplate($this->bertaRoot, 'messy');
+    actingAs(new User);
+    $copy = fn (string $section): string => postJson(route('block_media_copy'), ['files' => [entryFile('one.jpg', $section)]])->assertOk()->json('files.0.src');
+    $files = fn (): array => array_map(basename(...), glob($this->storage . '/media/~blocks/*'));
+
+    expect($copy('works'))->toBe('one.jpg');
+    // Listing the files keeps what the index knows of them
+    getJson(route('block_media'))->assertOk();
+    (new SiteSectionsDataService)->saveValueByPath('/section/0/title', 'Archive');
+    expect($copy('archive'))->toBe('one.jpg')
+        ->and($files())->toBe(['one.jpg']);
+
+    deleteJson(route('block_media'), ['files' => ['one.jpg']])->assertOk();
+    expect($copy('archive'))->toBe('one.jpg')
+        ->and($files())->toBe(['one.jpg']);
+});
+
+it('gives a copy a file name of its own when another file has the name', function () {
+    putBlockFiles($this->storage, ['one.jpg'], 10, 10);
+    putClassicEntry($this->storage, ['one.jpg' => jpeg(40, 30)]);
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['files' => [entryFile('one.jpg')]])->assertOk()->assertJsonPath('files.0.src', 'one_1.jpg');
+});
+
+it('downscales the copy of an image larger than images are kept at', function () {
+    putClassicEntry($this->storage, ['wide.jpg' => jpeg(5120, 1000)]);
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['files' => [entryFile('wide.jpg')]])
+        ->assertOk()
+        ->assertJsonPath('files.0.width', 2560)
+        ->assertJsonPath('files.0.height', 500);
+
+    expect(getimagesize($this->storage . '/media/works7/wide.jpg')[0])->toBe(5120);
+});
+
+it("copies no file unless all are in their entries' galleries and can be shown", function (array $file, string $message) {
+    putClassicEntry(
+        $this->storage,
+        ['one.jpg' => jpeg(40, 30), 'other.jpg' => jpeg(40, 30), 'notes.jpg' => 'Hello'],
+        '<file type="image" src="one.jpg"/><file type="image" src="gone.jpg"/><file type="image" src="notes.jpg"/><file type="image" src="../../sections.xml"/>',
+    );
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['files' => [entryFile('one.jpg'), $file]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['files.1.src' => $message]);
+
+    expect(is_dir($this->storage . '/media/~blocks'))->toBeFalse();
+})->with([
+    'a file the gallery does not have' => [entryFile('other.jpg'), 'other.jpg is no longer in its entry.'],
+    'a file that is gone' => [entryFile('gone.jpg'), 'gone.jpg is no longer in its entry.'],
+    'a file outside the media folder' => [entryFile('../../sections.xml'), '../../sections.xml is no longer in its entry.'],
+    'another entry' => [entryFile('one.jpg', entry: '3'), 'one.jpg is no longer in its entry.'],
+    'a section there is none of' => [entryFile('one.jpg', '../-sites/other/works'), 'one.jpg is no longer in its entry.'],
+    'a file that is not an image' => [entryFile('notes.jpg'), 'notes.jpg is not an image or video that blocks can show.'],
+]);
+
+it('copies nothing from a media folder outside those of the site', function () {
+    putClassicEntry($this->storage, ['one.jpg' => jpeg(40, 30)], mediaFolder: '../media/works7');
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), ['files' => [entryFile('one.jpg')]])->assertUnprocessable()->assertJsonValidationErrors('files.0.src');
+});
+
+it('returns 422 for a request to copy that is not complete', function (array $data, string $field) {
+    actingAs(new User);
+
+    postJson(route('block_media_copy'), $data)->assertUnprocessable()->assertJsonValidationErrors($field);
+})->with([
+    'no files' => [[], 'files'],
+    'a file without its entry' => [['files' => [['section' => 'works', 'src' => 'one.jpg']]], 'files.0.entry'],
+    'more files than are copied at once' => [['files' => array_fill(0, 101, entryFile('one.jpg'))], 'files'],
+    'a site there is none of' => [['site' => '../../etc', 'files' => [entryFile('one.jpg')]], 'site'],
+]);
+
+it('deletes files no block uses with their smaller copies, and keeps the others', function () {
+    putSections($this->storage);
+    putBlockFiles($this->storage, ['1.jpg', '_480x360_1.jpg', '_960x720_1.jpg', '11.jpg', '_480x360_11.jpg', 'film.mp4', 'used.jpg', '_480x360_used.jpg']);
+    putBlocks($this->storage, 'blocks.works~prints.json', [imageBlock('used.jpg')]);
+    actingAs(new User);
+
+    deleteJson(route('block_media'), ['files' => ['1.jpg', 'used.jpg', 'film.mp4', 'gone.jpg']])
+        ->assertOk()
+        ->assertExactJson([
+            'deleted' => ['1.jpg', 'film.mp4', 'gone.jpg'],
+            'kept' => [['src' => 'used.jpg', 'places' => [['section' => 'works', 'subsection' => 'prints']]]],
+        ]);
+
+    expect(array_map(basename(...), glob($this->storage . '/media/~blocks/*')))
+        ->toEqualCanonicalizing(['11.jpg', '_480x360_11.jpg', 'used.jpg', '_480x360_used.jpg']);
+});
+
+it("deletes only the asked site's file", function () {
+    putBlockFiles($this->storage, ['photo.jpg']);
+    putBlockFiles($this->storage . '/-sites/other', ['photo.jpg']);
+    actingAs(new User);
+
+    deleteJson(route('block_media'), ['site' => 'other', 'files' => ['photo.jpg']])->assertOk()->assertJsonPath('deleted', ['photo.jpg']);
+
+    expect($this->storage . '/media/~blocks/photo.jpg')->toBeFile()
+        ->and($this->storage . '/-sites/other/media/~blocks/photo.jpg')->not->toBeFile();
+});
+
+it('returns 422 for deleting what is not a block file, and deletes nothing', function (mixed $file, string $field) {
+    putBlockFiles($this->storage, ['photo.jpg', '_480x360_photo.jpg', 'notes.txt']);
+    actingAs(new User);
+
+    deleteJson(route('block_media'), ['files' => ['photo.jpg', $file]])->assertUnprocessable()->assertJsonValidationErrors($field);
+
+    expect($this->storage . '/media/~blocks/photo.jpg')->toBeFile();
+})->with([
+    'a path' => ['../works7/one.jpg', 'files.1'],
+    'a smaller copy' => ['_480x360_photo.jpg', 'files.1'],
+    'a file of another type' => ['notes.txt', 'files.1'],
+    'not a name' => [['photo.jpg'], 'files.1'],
 ]);

@@ -54,6 +54,7 @@ class StateController extends Controller
             'sectionSubsections' => route('section_subsections'),
             'blockMedia' => route('block_media'),
             'blockMediaUpload' => route('block_media_upload'),
+            'blockMediaCopy' => route('block_media_copy'),
             'blockAreas' => route('block_areas'),
         ];
 

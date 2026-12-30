@@ -9,7 +9,8 @@ use RuntimeException;
 /**
  * When each file of a site's blocks was uploaded, kept in `blocks-media.json` next to the site's blocks files, as the
  * files themselves lose it: copies of a site have files as new as the copy. The file has the shape:
- *   { "files": { "photo.jpg": { "uploaded": "2026-12-30T18:57:00+00:00" } } }
+ *   { "files": { "photo.jpg": { "uploaded": "2026-12-30T18:57:00+00:00", "copyOf": "6b1c…" } } }
+ * `copyOf` is the hash of the entry's file that a file is a copy of, for one that is.
  */
 class BlockMediaIndex
 {
@@ -51,11 +52,30 @@ class BlockMediaIndex
     }
 
     /**
-     * Keeps the current time as when the file was uploaded
+     * Keeps the current time as when the file was uploaded, or copied from the file with the given hash
      */
-    public function add(string $fileName): void
+    public function add(string $fileName, ?string $copyOf = null): void
     {
-        $this->update(fn (array $files): array => [...$files, $fileName => ['uploaded' => $this->toTime(Date::now()->getTimestamp())]]);
+        $file = ['uploaded' => $this->toTime(Date::now()->getTimestamp())];
+
+        if ($copyOf !== null) {
+            $file['copyOf'] = $copyOf;
+        }
+
+        $this->update(fn (array $files): array => [...$files, $fileName => $file]);
+    }
+
+    /**
+     * The copy of the file with the given hash, null when there is none
+     */
+    public function copyOf(string $hash): ?string
+    {
+        $files = $this->update(fn (array $files): array => $files);
+
+        return array_find_key(
+            $files,
+            fn (mixed $file, string $fileName): bool => ($file['copyOf'] ?? null) === $hash && is_file(BlockMediaFile::path($this->storage, $fileName)),
+        );
     }
 
     /**
