@@ -16,6 +16,8 @@ beforeEach(function () {
 
     // SetupMiddleware reconciles the real .env file on every request.
     withoutMiddleware(SetupMiddleware::class);
+    // Without it a fresh checkout has no key to sign the login's token with.
+    config(['app.key' => str_repeat('k', 32)]);
 
     // The legacy login reads it directly, and keeps the user in the PHP session
     $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
