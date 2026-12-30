@@ -2,7 +2,6 @@
 
 namespace App\Blocks;
 
-use App\Shared\ImageHelpers;
 use App\Shared\Storage;
 
 /**
@@ -12,7 +11,7 @@ use App\Shared\Storage;
 class BlockGallery
 {
     /** The widths of an image's smaller copies; an image is never enlarged */
-    private const IMAGE_WIDTHS = [480, 960, 1600];
+    private const IMAGE_WIDTHS = [BlockMediaFile::THUMBNAIL_WIDTH, 960, 1600];
 
     /** The widest a small screen is, as the template's breakpoint */
     private const MOBILE_MAX_WIDTH = 599;
@@ -259,18 +258,12 @@ class BlockGallery
      */
     private static function srcset(Storage $storage, string $fileName, int $width, int $height): ?string
     {
-        $folder = dirname(BlockMediaFile::path($storage, $fileName));
         $candidates = [];
 
         foreach (self::IMAGE_WIDTHS as $copyWidth) {
-            if ($copyWidth >= $width) {
-                break;
-            }
+            $copy = BlockMediaFile::copy($storage, $fileName, $width, $height, $copyWidth);
 
-            $copyHeight = (int) max(1, round($height * $copyWidth / $width));
-            $copy = ImageHelpers::getResizedSrc($folder, $fileName, $copyWidth, $copyHeight);
-
-            if ($copy !== $fileName) {
+            if ($copy !== null) {
                 $candidates[] = BlockMediaFile::url($storage, $copy) . " {$copyWidth}w";
             }
         }

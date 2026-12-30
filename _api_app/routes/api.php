@@ -52,6 +52,7 @@ Route::middleware([SetupMiddleware::class, Authenticate::class, RenewEditorToken
     Route::get('sites/render-social-media-links/{site?}', [SitesController::class, 'renderSocialMediaLinks']);
     Route::patch('sites/settings', [SiteSettingsController::class, 'update'])->name('site_settings');
     Route::post('sites/settings/upload', [SiteSettingsController::class, 'upload'])->name('site_settings_upload');
+    Route::get('sites/blocks/media', [BlockMediaController::class, 'index'])->name('block_media');
     Route::post('sites/blocks/media', [BlockMediaController::class, 'upload'])->name('block_media_upload');
     Route::get('sites/blocks/areas', [BlockAreasController::class, 'show'])->name('block_areas');
     Route::put('sites/blocks/areas', [BlockAreasController::class, 'update']);

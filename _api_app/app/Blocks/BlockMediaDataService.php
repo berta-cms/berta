@@ -2,6 +2,7 @@
 
 namespace App\Blocks;
 
+use App\Shared\Helpers;
 use App\Shared\ImageHelpers;
 use App\Shared\Storage;
 use Illuminate\Http\UploadedFile;
@@ -25,6 +26,8 @@ class BlockMediaDataService extends Storage
         $path = $this->keep($file);
         ImageHelpers::downscaleToMaxSize($path);
         [$width, $height] = getimagesize($path);
+        // Made now, so listing many new files isn't slow
+        BlockMediaFile::copy($this, basename($path), $width, $height, BlockMediaFile::THUMBNAIL_WIDTH);
 
         return ['src' => basename($path), 'width' => $width, 'height' => $height];
     }
@@ -41,7 +44,8 @@ class BlockMediaDataService extends Storage
 
     /**
      * Moves an uploaded file into the block media folder, named after the uploaded file, made unique in the folder,
-     * with the extension of its content
+     * with the extension of its content. The name never starts with an underscore, as the names of images' smaller
+     * copies do, which aren't files of their own.
      *
      * @return string The path the file is kept at
      */
@@ -53,9 +57,10 @@ class BlockMediaDataService extends Storage
             throw new RuntimeException('The block media folder could not be made.');
         }
 
-        $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $name = ltrim(Helpers::slugify(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), '-', '-'), '_-');
         $fileName = $this->getUniqueFileName($folder, $name . '.' . $file->guessExtension());
         $file->move($folder, $fileName);
+        (new BlockMediaIndex($this))->add($fileName);
 
         return $folder . '/' . $fileName;
     }

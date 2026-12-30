@@ -52,6 +52,7 @@ class StateController extends Controller
             'entryGalleryUpload' => route('entry_gallery_upload'),
             'sectionBlocks' => route('section_blocks'),
             'sectionSubsections' => route('section_subsections'),
+            'blockMedia' => route('block_media'),
             'blockMediaUpload' => route('block_media_upload'),
             'blockAreas' => route('block_areas'),
         ];
