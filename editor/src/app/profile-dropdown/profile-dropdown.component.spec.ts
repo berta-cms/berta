@@ -1,5 +1,5 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, RouterModule } from '@angular/router';
 import { Store } from '@ngxs/store';
 import { of } from 'rxjs';
 
@@ -7,7 +7,7 @@ import { ProfileDropdownComponent } from './profile-dropdown.component';
 
 describe('ProfileDropdownComponent', () => {
   function renderLinks(
-    isBertaHosting: boolean,
+    isBertaHosting: boolean | null,
     accountUrl: string | false,
   ): HTMLAnchorElement[] {
     const state = {
@@ -15,8 +15,10 @@ describe('ProfileDropdownComponent', () => {
       user: { name: 'owner', accountUrl },
     };
     TestBed.configureTestingModule({
+      imports: [RouterModule],
       declarations: [ProfileDropdownComponent],
       providers: [
+        provideRouter([]),
         {
           provide: Store,
           useValue: {
@@ -25,7 +27,6 @@ describe('ProfileDropdownComponent', () => {
           },
         },
       ],
-      schemas: [NO_ERRORS_SCHEMA],
     });
     const fixture = TestBed.createComponent(ProfileDropdownComponent);
     fixture.detectChanges();
@@ -50,6 +51,10 @@ describe('ProfileDropdownComponent', () => {
     const links = renderLinks(false, false);
 
     expect(links.length).toBe(1);
-    expect(links[0].getAttribute('target')).toBeNull();
+    expect(links[0].getAttribute('href')).toBe('/account');
+  });
+
+  it('has no account link until it is known whether the site is hosted', () => {
+    expect(renderLinks(null, false).length).toBe(0);
   });
 });

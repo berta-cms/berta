@@ -16,7 +16,8 @@ export interface AppStateModel {
   forgotPasswordUrl: string;
   googleLoginUrl: string;
   facebookLoginUrl: string;
-  isBertaHosting: boolean;
+  /** null until the metadata is loaded */
+  isBertaHosting: boolean | null;
   plans: PlanModel[];
   loginUrl: string;
   authenticateUrl: string;

@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\SetupMiddleware;
 use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\withoutMiddleware;
 
 beforeEach(function () {
     $this->bertaRoot = sys_get_temp_dir() . '/berta-hosting-account-' . uniqid();
@@ -11,6 +13,9 @@ beforeEach(function () {
     linkBertaEngine($this->bertaRoot);
     givePlanFeatures($this->bertaRoot, []);
     config(['app.old_berta_root' => $this->bertaRoot]);
+
+    // SetupMiddleware reconciles the real .env file on every request.
+    withoutMiddleware(SetupMiddleware::class);
 
     // The legacy login reads it directly, and keeps the user in the PHP session
     $_SERVER['REMOTE_ADDR'] = '127.0.0.1';

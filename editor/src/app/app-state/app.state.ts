@@ -38,7 +38,7 @@ const defaultState: AppStateModel = {
   forgotPasswordUrl: '',
   googleLoginUrl: '',
   facebookLoginUrl: '',
-  isBertaHosting: false,
+  isBertaHosting: null,
   plans: [],
   loginUrl: '',
   authenticateUrl: '',
